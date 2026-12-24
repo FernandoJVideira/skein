@@ -76,6 +76,9 @@ It is part of Skein's AI integration, so it is built only with that on: by the i
 turned on. `libexec/skein-core-build` builds it into `bin/`, with the Go on the machine or one that mise downloads. A
 package of Skein brings its own: `package.nix` is the one for Nix.
 
+What a task costs through the Core, next to Claude Code alone, is measured with `tests/usage/run.sh`. See
+[its README](../tests/usage/README.md).
+
 ## The contracts
 
 The records that the Core exchanges with agents and with Skein's interfaces are JSON. `contract/schemas/` defines them

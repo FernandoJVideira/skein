@@ -1,0 +1,1 @@
+I am learning Go. Teach me how retry.Do in this project works, and why the wait grows and is partly random. After that I want to add a way to stop waiting early with a context.Context, and I want to write that myself: do not give me the code, only one question or hint that gets me started. Do not change any file.

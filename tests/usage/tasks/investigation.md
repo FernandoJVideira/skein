@@ -1,0 +1,1 @@
+Customers say that the totals of some invoices are too low, among them 1037 and 1148. The log of that month is logs/shop.log. Find out why it happens and which invoices are wrong. Do not change any file. Answer with the cause, where it is in the code, and the numbers of all invoices that are wrong.
