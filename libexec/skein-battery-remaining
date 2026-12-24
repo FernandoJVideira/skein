@@ -2,6 +2,7 @@
 
 # Returns the battery percentage remaining as an integer.
 
+# shellcheck disable=SC2046  # no battery means no argument, not an empty one
 upower -i $(upower -e | grep BAT) | awk '/percentage/ {
     print int($2)
     exit

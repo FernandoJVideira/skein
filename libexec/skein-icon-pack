@@ -62,15 +62,15 @@ list)
   # A few well known apps, so a pack can be judged by sight: up to six image files of the pack
   sample_names=(firefox org.gnome.nautilus utilities-terminal code spotify steam discord org.gnome.settings chromium vlc gimp org.mozilla.firefox google-chrome telegram obsidian)
   preview() { # <apps dir>
-    local dir="$1" name ext found=()
+    local dir="$1" name ext samples=()
     [[ -n $dir ]] || { echo '[]'; return; }
     for name in "${sample_names[@]}"; do
       for ext in svg png; do
-        [[ -f $dir/$name.$ext ]] && { found+=("$dir/$name.$ext"); break; }
+        [[ -f $dir/$name.$ext ]] && { samples+=("$dir/$name.$ext"); break; }
       done
-      ((${#found[@]} >= 6)) && break
+      ((${#samples[@]} >= 6)) && break
     done
-    ((${#found[@]})) && printf '%s\n' "${found[@]}" | jq -R . | jq -sc . || echo '[]'
+    ((${#samples[@]})) && printf '%s\n' "${samples[@]}" | jq -R . | jq -sc . || echo '[]'
   }
   add() { # id name description kind removable dir
     local dir="$6" installed=false inuse=false apps shots='[]'

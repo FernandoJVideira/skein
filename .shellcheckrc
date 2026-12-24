@@ -1,0 +1,8 @@
+# Read by ShellCheck for every script here. tests/check.sh runs it at warning level.
+
+# Sourced paths are built at run time, so ShellCheck cannot follow them
+disable=SC1090,SC1091
+# lib/ sets variables that only the scripts sourcing it use
+disable=SC2034
+# `local x="$(cmd)"` hides the exit status of cmd, which these scripts do not rely on
+disable=SC2155

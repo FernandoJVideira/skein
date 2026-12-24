@@ -9,7 +9,7 @@ require_cmd git
 # Pull over HTTPS when origin is a GitHub SSH remote: the update terminal is
 # started by the Hyprland session, which has no SSH agent, and the repo is
 # public. Pushing keeps using the SSH remote. Fall back to the plain remote.
-git -C "$SKEIN_ROOT" -c url."https://github.com/".insteadOf="git@github.com:" pull --autostash ||
+git -C "$SKEIN_ROOT" -c "url.https://github.com/.insteadOf=git@github.com:" pull --autostash ||
   git -C "$SKEIN_ROOT" pull --autostash ||
   die "failed to pull git updates"
 

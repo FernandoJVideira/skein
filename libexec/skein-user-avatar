@@ -25,7 +25,7 @@ fi
 [[ -f $image ]] || { echo "Not a file: $image" >&2; exit 1; }
 
 # A 256 px square crop keeps it light for greeters
-magick "$image[0]" -resize 256x256^ -gravity center -extent 256x256 "PNG:$face.tmp"
+magick "${image}[0]" -resize 256x256^ -gravity center -extent 256x256 "PNG:$face.tmp"
 mv "$face.tmp" "$face"
 ln -nsf "$face" "$HOME/.face.icon"
 notify-send -u low "Users" "Avatar updated"
