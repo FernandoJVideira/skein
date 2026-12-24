@@ -30,6 +30,21 @@ One agent does the work. No other agent plans it or decides whether it is simple
 `--project <id>` searches another project's notes, `--no-notes` does not look, and `--dry-run` prints the task, the notes
 and the command as JSON and starts nothing. Only Claude Code can be started so far.
 
+## A task without a conversation
+
+```bash
+skein-core run claude "List the tests that have no assertion"
+```
+
+`run` looks up notes in the same way, waits for the agent and prints a `result` record, with the agent's answer in
+`summary`. It takes the same options as `start`.
+
+- **The exit code is 0 only for `succeeded`.** The agent said so; the Core did not check the work.
+- **Nobody is there to answer.** The Core leaves the agent's permission settings alone, so what the agent would ask about is
+  refused. The result is then `partial` and names the tool, not what it was asked to do.
+- **`usage` counts every model that worked on the task,** also those of subagents. The cost is worked out from list prices.
+- **Stopping it** (Ctrl-C) stops the agent and gives a result that says `cancelled`.
+
 ## What each agent can do
 
 `skein-core agents` lists the agents in `PATH` and what each can do. `--json` gives `agent` records. It sends no prompt,
@@ -50,10 +65,16 @@ so it costs nothing.
 
 | Agent | Tried by hand | Seen |
 |---|---|---|
-| Claude Code | 2.1.331 | One unattended task: a JSON result with tokens and cost, and it followed the added context. One conversation started with a task and notes |
+| Claude Code | 2.1.331 | One unattended task: a JSON result with tokens and cost, and it followed the added context. One conversation started with a task and notes. A subagent's tokens were in the usage |
 
 The help does not tell that Claude's JSON reports usage. `usage` is therefore `yes` only for the version in the table
 and later patches of it (`claudeTested` in `agents.go`). After trying a newer series, change both.
+
+## Building it
+
+It is part of Skein's AI integration, so it is built only with that on: by the installer, by `skein-update` and when AI is
+turned on. `libexec/skein-core-build` builds it into `bin/`, with the Go on the machine or one that mise downloads. A
+package of Skein brings its own: `package.nix` is the one for Nix.
 
 ## The contracts
 

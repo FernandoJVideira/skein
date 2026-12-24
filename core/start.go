@@ -19,8 +19,10 @@ import (
 // become replaces this program with the agent, which gets the terminal to itself. A variable for the tests.
 var become = syscall.Exec
 
-func runStart(args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet("start", flag.ContinueOnError)
+// runStart does both `start`, a conversation, and `run`, a task without one.
+func runStart(command string, args []string, stdout, stderr io.Writer) int {
+	unattended := command == "run"
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	project := flags.String("project", "", "")
 	noNotes := flags.Bool("no-notes", false, "")
@@ -38,13 +40,16 @@ func runStart(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if flags.NArg() == 0 {
-		return fail(exitUsage, "start needs an agent, such as claude")
+		return fail(exitUsage, "%s needs an agent, such as claude", command)
 	}
 	id, rest := flags.Arg(0), flags.Args()[1:]
 	if len(rest) > 1 {
 		return fail(exitUsage, "give the task as one argument, in quotes")
 	}
 	objective := strings.TrimSpace(strings.Join(rest, ""))
+	if unattended && objective == "" {
+		return fail(exitUsage, "run needs a task")
+	}
 
 	name := ""
 	for _, k := range known {
@@ -73,6 +78,7 @@ func runStart(args []string, stdout, stderr io.Writer) int {
 		Context json.RawMessage `json:"context"` // null when nobody looked
 		Command []string        `json:"command"`
 	}{Command: []string{path}}
+	var task contract.Task
 
 	// Without a task there is nothing to look up. The agent does that itself once it has one.
 	if objective != "" {
@@ -80,9 +86,12 @@ func runStart(args []string, stdout, stderr io.Writer) int {
 		if agent.Can(contract.CanTask) != contract.Yes {
 			return fail(1, "the installed %s does not say that it can start with a task. Start it without one: %s", name, id)
 		}
-		task := contract.Task{
+		if unattended && agent.Can(contract.CanUnattended) != contract.Yes {
+			return fail(1, "the installed %s does not say that it can work without a conversation. Use: skein-core start %s", name, id)
+		}
+		task = contract.Task{
 			SchemaVersion: contract.Version, ID: newID(), Objective: objective, Folder: folder, Project: *project,
-			Mode: "direct", Notes: "auto",
+			Mode: "direct", Unattended: unattended, Notes: "auto",
 		}
 		notes := ""
 		if *noNotes {
@@ -99,7 +108,11 @@ func runStart(args []string, stdout, stderr io.Writer) int {
 			found, plan.Context = findNotes(task)
 			notes = notesText(found)
 		}
-		plan.Command = append(plan.Command, adapter.args(objective, notes)...)
+		with := adapter.args(objective, notes)
+		if unattended {
+			with = adapter.unattendedArgs(objective, notes)
+		}
+		plan.Command = append(plan.Command, with...)
 	}
 
 	if *dryRun {
@@ -108,6 +121,21 @@ func runStart(args []string, stdout, stderr io.Writer) int {
 		out.SetIndent("", "  ")
 		if err := out.Encode(plan); err != nil {
 			return fail(1, "%v", err)
+		}
+		return 0
+	}
+	if unattended {
+		result, err := runTask(task, id, adapter, plan.Command, stderr)
+		if err != nil {
+			return fail(1, "%s did not start: %v", name, err)
+		}
+		record, err := contract.Write(result)
+		if err != nil {
+			return fail(1, "%v", err)
+		}
+		fmt.Fprintf(stdout, "%s\n", record)
+		if result.Status != "succeeded" {
+			return 1
 		}
 		return 0
 	}

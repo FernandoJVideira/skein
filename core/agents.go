@@ -10,8 +10,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -41,10 +39,14 @@ type adapter struct {
 	probe func(path string) (version string, can map[string]contract.Answer)
 	// args start a conversation with a task, and with notes when there are any.
 	args func(objective, notes string) []string
+	// unattendedArgs do the same without a conversation.
+	unattendedArgs func(objective, notes string) []string
+	// report fills in the result from what the agent printed. It returns false when that is not a result.
+	report func(output []byte, result *contract.Result) bool
 }
 
 var adapters = map[string]adapter{
-	"claude": {probeClaude, claudeArgs},
+	"claude": {probeClaude, claudeArgs, claudeUnattendedArgs, claudeReport},
 }
 
 func runAgents(args []string, stdout, stderr io.Writer) int {
@@ -133,57 +135,6 @@ func downloads(path string) bool {
 	start, _ := io.ReadAll(io.LimitReader(file, 64<<10))
 	return bytes.HasPrefix(start, []byte("#!")) &&
 		(bytes.Contains(start, []byte("mise use")) || bytes.Contains(start, []byte("pnpm dlx")))
-}
-
-// claudeTested is the version whose JSON output was seen to report usage, which its help does not tell.
-var claudeTested = [3]int{2, 1, 331}
-
-// probeClaude believes the help of the installed version. What the help does not mention is unknown,
-// not no: it may only be undocumented.
-func probeClaude(path string) (string, map[string]contract.Answer) {
-	version := versionPattern.FindString(ask(path, "--version"))
-	help := ask(path, "--help")
-	words := map[string]bool{}
-	for _, word := range strings.FieldsFunc(help, func(r rune) bool { return strings.ContainsRune(" \t\r\n,()\"", r) }) {
-		words[word] = true
-	}
-	answer := func(yes bool) contract.Answer {
-		if yes {
-			return contract.Yes
-		}
-		return contract.Unknown
-	}
-	unattended := words["--print"] && words["--output-format"] && words["json"]
-	return version, map[string]contract.Answer{
-		contract.CanTask:       answer(words["[prompt]"]),
-		contract.CanContext:    answer(words["--append-system-prompt"]),
-		contract.CanUnattended: answer(unattended),
-		contract.CanUsage:      answer(unattended && sameSeries(version, claudeTested)),
-	}
-}
-
-// claudeArgs has no option that changes what Claude asks before it acts.
-func claudeArgs(objective, notes string) []string {
-	var args []string
-	if notes != "" {
-		args = append(args, "--append-system-prompt", notes)
-	}
-	return append(args, "--", objective)
-}
-
-var versionPattern = regexp.MustCompile(`\d+\.\d+\.\d+`)
-
-// sameSeries reports whether version is the tested one or a later patch of it.
-func sameSeries(version string, tested [3]int) bool {
-	parts := strings.Split(version, ".")
-	if len(parts) != 3 {
-		return false
-	}
-	var n [3]int
-	for i, part := range parts {
-		n[i], _ = strconv.Atoi(part)
-	}
-	return n[0] == tested[0] && n[1] == tested[1] && n[2] >= tested[2]
 }
 
 // askTimeout is a variable for the tests.
