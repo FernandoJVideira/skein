@@ -1,0 +1,168 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"skein-core/contract"
+)
+
+const fullHelp = `Usage: claude [options] [command] [prompt]
+  --append-system-prompt <prompt>  Add text
+  --output-format <format>  "text" (default), "json" (single result)
+  -p, --print  Print response and exit`
+
+// machine makes a PATH that holds only the given programs, by name and script.
+func machine(t *testing.T, programs map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, script := range programs {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+	return dir
+}
+
+func claude(version, help string) string {
+	return "case $1 in\n--version) echo '" + version + "' ;;\n--help) echo '" + help + "' ;;\nesac\n"
+}
+
+// answers runs the command and returns what it says about each agent.
+func answers(t *testing.T) map[string]contract.Agent {
+	t.Helper()
+	var out, errs bytes.Buffer
+	if code := run([]string{"agents", "--json"}, &out, &errs); code != 0 || errs.Len() > 0 {
+		t.Fatalf("code %d: %s", code, errs.String())
+	}
+	var list []json.RawMessage
+	if err := json.Unmarshal(out.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	agents := map[string]contract.Agent{}
+	for _, record := range list {
+		agent, err := contract.Read[contract.Agent](record)
+		if err != nil {
+			t.Fatal(err)
+		}
+		agents[agent.ID] = agent
+	}
+	return agents
+}
+
+func TestClaudeCapabilities(t *testing.T) {
+	const y, u = contract.Yes, contract.Unknown
+	without := func(text string) string { return strings.ReplaceAll(fullHelp, text, "") }
+	tests := []struct {
+		name, script, version            string
+		task, context, unattended, usage contract.Answer
+	}{
+		{"tested version", claude("2.1.331 (Claude Code)", fullHelp), "2.1.331", y, y, y, y},
+		{"later patch", claude("2.1.400 (Claude Code)", fullHelp), "2.1.400", y, y, y, y},
+		{"older", claude("2.1.99 (Claude Code)", fullHelp), "2.1.99", y, y, y, u},
+		{"next series", claude("2.2.0 (Claude Code)", fullHelp), "2.2.0", y, y, y, u},
+		{"no context option", claude("2.1.331", without("--append-system-prompt")), "2.1.331", y, u, y, y},
+		{"only a longer option", claude("2.1.331", strings.ReplaceAll(fullHelp, "--append-system-prompt", "--append-system-prompt-file")), "2.1.331", y, u, y, y},
+		{"no JSON", claude("2.1.331", without(`"json"`)), "2.1.331", y, y, u, u},
+		{"no version", claude("hello", fullHelp), "", y, y, y, u},
+		{"fails", "echo 2.1.331 " + "--append-system-prompt; exit 1", "", u, u, u, u},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			machine(t, map[string]string{"claude": test.script})
+			agent, ok := answers(t)["claude"]
+			if !ok {
+				t.Fatal("not found")
+			}
+			version := ""
+			if agent.Version != nil {
+				version = *agent.Version
+			}
+			if version != test.version {
+				t.Errorf("version %q, want %q", version, test.version)
+			}
+			for name, want := range map[string]contract.Answer{"task": test.task, "context": test.context, "unattended": test.unattended, "usage": test.usage} {
+				if got := agent.Can(name); got != want {
+					t.Errorf("%s: %s, want %s", name, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestOthersAreListedButNotRun(t *testing.T) {
+	dir := machine(t, map[string]string{"codex": `: >"$0.ran"`, "vim": ""})
+	agents := answers(t)
+	codex, ok := agents["codex"]
+	if !ok || len(agents) != 1 {
+		t.Fatalf("found %v", agents)
+	}
+	if codex.Version != nil || codex.Can(contract.CanTask) != contract.Unknown {
+		t.Errorf("something is claimed about an agent nobody checked: %+v", codex)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "codex.ran")); err == nil {
+		t.Error("codex was run")
+	}
+}
+
+func TestScriptsThatDownloadAreNotRun(t *testing.T) {
+	for _, line := range []string{"mise use -g claude", "pnpm dlx --package claude true"} {
+		dir := machine(t, map[string]string{"claude": `: >"$0.ran"` + "\nexit\n" + line + "\n"})
+		if agent := answers(t)["claude"]; agent.Can(contract.CanTask) != contract.Unknown {
+			t.Errorf("%s: %+v", line, agent)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "claude.ran")); err == nil {
+			t.Errorf("%s: the script was run", line)
+		}
+	}
+}
+
+func TestAgentThatHangs(t *testing.T) {
+	old := askTimeout
+	askTimeout = 100 * time.Millisecond
+	defer func() { askTimeout = old }()
+	machine(t, map[string]string{"claude": "/bin/sleep 20"})
+	start := time.Now()
+	if agent := answers(t)["claude"]; agent.Can(contract.CanTask) != contract.Unknown {
+		t.Errorf("%+v", agent)
+	}
+	if took := time.Since(start); took > 8*time.Second {
+		t.Errorf("took %s", took)
+	}
+}
+
+func TestText(t *testing.T) {
+	machine(t, map[string]string{"claude": claude("2.1.331", fullHelp), "codex": ""})
+	var out bytes.Buffer
+	run([]string{"agents"}, &out, &out)
+	want := "claude (Claude Code), 2.1.331\n  task yes, context yes, unattended yes, usage yes\n" +
+		"codex (Codex), version unknown\n  not checked: everything unknown\n"
+	if out.String() != want {
+		t.Errorf("got:\n%s", out.String())
+	}
+
+	machine(t, nil)
+	out.Reset()
+	if code := run([]string{"agents"}, &out, &out); code != 0 || out.String() != "no agent found\n" {
+		t.Errorf("code %d: %s", code, out.String())
+	}
+	out.Reset()
+	if run([]string{"agents", "--json"}, &out, &out); out.String() != "[]\n" {
+		t.Errorf("got %s", out.String())
+	}
+}
+
+func TestWrongUse(t *testing.T) {
+	for _, args := range [][]string{{}, {"nothing"}, {"agents", "claude"}, {"agents", "--what"}} {
+		var out, errs bytes.Buffer
+		if code := run(args, &out, &errs); code != exitUsage || out.Len() > 0 || errs.Len() == 0 {
+			t.Errorf("%v: code %d, %q", args, code, out.String())
+		}
+	}
+}
