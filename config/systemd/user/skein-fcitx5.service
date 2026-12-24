@@ -8,7 +8,7 @@ ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/fcitx5
+ExecStart=/usr/bin/env fcitx5
 Restart=on-failure
 RestartSec=2
 

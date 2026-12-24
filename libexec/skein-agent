@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Launch the default coding agent in a terminal (ported from Omarchy).
 #   skein-agent [--inline] [--pick] [--prompt <text>]

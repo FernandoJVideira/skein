@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Skein ships no default agent, so invite once rather than picking one for you.
 

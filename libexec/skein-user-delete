@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Delete an account, optionally with its home folder.
 #   skein-user-delete <name> [home]

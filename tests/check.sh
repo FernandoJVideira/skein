@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Checks for Skein. They run on every push (.github/workflows/check.yml) and by hand:
 #
@@ -10,10 +10,12 @@
 #   qml       the QML files parse, and qmllint has no warnings of the kinds it can judge
 #   distro    every adapter in distro/ has what the rest of Skein uses, and nothing outside it names
 #             a package manager
+#   paths     nothing expects programs or data in fixed folders, which NixOS does not have
+#   package   without Git, as a package installs it, Skein knows its version and leaves updating to the package
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
-#             logs no errors in its code
+#             logs no errors in its code. It runs from a copy of Skein that nothing may change
 #
 # This file is the same for every distribution; the packages it needs are in the workflow. That
 # runs packages and shell on each distribution, and the others on Fedora only: their answer depends
@@ -24,7 +26,7 @@ cd "$root" || exit 1
 git ls-files >/dev/null || exit 1 # says why, instead of finding nothing to check
 
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+trap 'chmod -R u+w "$work"; rm -rf "$work"' EXIT
 failed=()
 
 problem() { echo "  $*" >&2; bad=1; }
@@ -164,6 +166,46 @@ check_distro() {
   fi
 }
 
+# What a package manager would install: the files Git knows, read-only, and a version instead of Git
+installed_copy() { # <folder>
+  mkdir -p "$1"
+  git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' file; do
+    [[ -e $file || -L $file ]] && printf '%s\0' "$file"
+  done | tar -c --null -T - | tar -x -C "$1"
+  echo "test-version" >"$1/version"
+  chmod -R a-w "$1"
+}
+
+check_paths() {
+  # Left out, because NixOS declares these itself: the login screen's setup, the boot splash, new users and the
+  # shell's completion files. The NVIDIA check looks for the libraries of Fedora and Arch.
+  if git grep -nIP '^(?!\s*(#|//)).*(/usr/(?!bin/env )|/bin/bash)' -- bin config default lib libexec \
+    ':!config/hypr/.luarc.json' ':!default/bash/init' ':!default/bash/shell' ':!default/plymouth' \
+    ':!libexec/skein-greeter' ':!libexec/skein-refresh-plymouth' ':!libexec/skein-user-add' \
+    ':!libexec/skein-update-system-pkgs' ':!lib/data-dirs.sh' ':!libexec/skein-icon-pack' \
+    ':!config/quickshell/skein/Dock.qml'; then
+    problem "use the program's name, or lib/data-dirs.sh for data"
+  fi
+  if git grep -nIE '^#! ?(/usr)?/bin/bash'; then
+    problem "start scripts with #!/usr/bin/env bash"
+  fi
+
+  # Data is found in a folder only XDG_DATA_DIRS names, and one that does not exist is no problem
+  mkdir -p "$work/data/icons/only-here"
+  [[ "$(HOME="$work" XDG_DATA_DIRS="/nowhere:$work/data/" bash -euc 'source lib/data-dirs.sh; skein_data_find icons/only-here')" == \
+    "$work/data/icons/only-here" ]] || problem "XDG_DATA_DIRS is not searched"
+}
+
+check_package() {
+  local copy="$work/package" output
+  installed_copy "$copy"
+  [[ "$("$copy/libexec/skein-version")" == test-version ]] || problem "skein-version does not print the package's version"
+  output="$(HOME="$work" "$copy/libexec/skein-update-git" 2>&1)" || problem "skein-update-git fails: $output"
+  [[ $output == *"installed by a package"* ]] || problem "skein-update-git does not leave updating to the package"
+  output="$("$copy/libexec/skein-version-branch" 2>&1)" && problem "skein-version-branch finds a branch: $output"
+  return 0
+}
+
 adapter_packages() {
   distro_list base.packages
   printf '%s\n' "$DISTRO_VIM_PACKAGE" "${DISTRO_FIDO2_PACKAGES[@]}" "${DISTRO_FINGERPRINT_PACKAGES[@]}"
@@ -201,10 +243,12 @@ check_packages() {
 
 check_shell() {
   need qs sway dbus-run-session || return
-  local runtime="$work/run" home="$work/home" log="$work/qs.log"
+  local runtime="$work/run" home="$work/home" log="$work/qs.log" skein="$work/skein"
   mkdir -p "$home/.local/share" "$home/.config/quickshell"
   mkdir -m 700 "$runtime"
-  ln -s "$root" "$home/.local/share/skein"
+  installed_copy "$skein"
+  touch "$work/installed"
+  ln -s "$skein" "$home/.local/share/skein"
   cp -r config/quickshell/skein "$home/.config/quickshell/skein"
   echo 'output HEADLESS-1 resolution 1920x1080' >"$work/sway.conf"
 
@@ -212,6 +256,11 @@ check_shell() {
   env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$runtime" LANG=C.UTF-8 QT_QPA_PLATFORM=wayland \
     WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 \
     dbus-run-session bash "$root/tests/shell-session.sh" "$work" || bad=1
+
+  # Root may write to read-only files, so look for changes
+  if find "$skein" -newer "$work/installed" | grep .; then
+    problem "the shell changed Skein's own files"
+  fi
 
   # A mistake inside a function does not stop the shell, it only logs it
   if grep -E 'ReferenceError|TypeError|SyntaxError|is not a type|Failed to load' "$log"; then
@@ -221,7 +270,7 @@ check_shell() {
 }
 
 checks=("$@")
-((${#checks[@]})) || checks=(scripts data qml distro packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

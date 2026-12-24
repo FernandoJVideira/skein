@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Returns the battery time remaining (to empty or full) in a compact format.
 

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Display Tmux keybindings defined in your configuration using the picker for an interactive search menu.
 

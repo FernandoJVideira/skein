@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set the DNS provider of a NetworkManager connection and apply it without reconnecting.
 

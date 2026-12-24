@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Overwrite the user config for the Plymouth theme with the default and rebuild it.
 

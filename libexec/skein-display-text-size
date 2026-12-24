@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Scale text across the desktop (ported from Omarchy): the Quickshell shell, GTK apps and terminals.
 #   skein-display-text-size          print the current sizes

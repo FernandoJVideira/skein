@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set the default editor used by skein-launch-editor (ported from Omarchy).
 #   skein-default-editor                print the current default (the command that starts it)

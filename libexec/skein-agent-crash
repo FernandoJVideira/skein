@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Diagnose a crashed process with the default coding agent (ported from Omarchy).
 #   skein-agent-crash <pid> [comm] [exe] [signal]

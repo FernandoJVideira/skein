@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Show or set the scale of the focused Hyprland monitor (ported from Omarchy).
 #   skein-hyprland-monitor-scaling          print the current scale

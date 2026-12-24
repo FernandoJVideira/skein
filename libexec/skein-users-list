@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Print the human accounts on this machine (UID 1000 and up), as JSON, for the Settings Users page.
 

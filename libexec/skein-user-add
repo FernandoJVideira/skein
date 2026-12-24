@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Create an account and ask for its password. Meant to run in a terminal, it needs polkit authentication.
 #   skein-user-add <name> [full name] [admin]

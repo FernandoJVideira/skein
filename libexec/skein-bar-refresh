@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Ask the top bar to re-run status modules: update, weather, idle,
 # notification-silencing or screenrecording.

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Print the monitor scale of the internal monitor or first other monitor
 

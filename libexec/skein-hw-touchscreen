@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Print the detected Hyprland touchscreen or tablet device name
 

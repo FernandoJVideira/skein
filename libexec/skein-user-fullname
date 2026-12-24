@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set an account's full name.
 #   skein-user-fullname <name> <full name>

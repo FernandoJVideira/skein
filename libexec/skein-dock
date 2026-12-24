@@ -18,16 +18,16 @@ set -euo pipefail
 #   skein-dock launcher-remove <id>        delete one of those (id: skein-custom-<name>) and take it out of the dock
 #   skein-dock toggle                      show or hide the dock
 
+# shellcheck source=lib/data-dirs.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/data-dirs.sh"
+
 file="${XDG_CONFIG_HOME:-$HOME/.config}/skein/dock.json"
 
 seed_pinned() {
-  local dirs=(/usr/share/applications "$HOME/.local/share/applications" /var/lib/flatpak/exports/share/applications "$HOME/.local/share/flatpak/exports/share/applications")
-  local id dir found
+  local id
   local -a out=()
   for id in kitty brave-origin brave-browser org.mozilla.firefox org.gnome.Nautilus dev.zed.Zed discord spotify com.spotify.Client com.discordapp.Discord; do
-    for dir in "${dirs[@]}"; do
-      [[ -f $dir/$id.desktop ]] && { out+=("$id"); break; }
-    done
+    if skein_data_find "applications/$id.desktop" >/dev/null; then out+=("$id"); fi
   done
   printf '%s\n' "${out[@]}" | jq -R . | jq -sc .
 }

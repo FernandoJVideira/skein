@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Show or adjust brightness on the focused display: the laptop backlight, or DDC/CI for external monitors.
 #   skein-brightness-display [--no-osd] [--monitor <name>] [+N%|N%-|N%|off|on]

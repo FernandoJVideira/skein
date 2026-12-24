@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Install an pnpm dlx wrapper for a given npm package.
 
@@ -13,7 +13,7 @@ command=${2:-$1}
 mkdir -p "$HOME/.local/bin"
 
 cat >"$HOME/.local/bin/$command" <<EOF
-#!/bin/bash
+#!/usr/bin/env bash
 package="$package"
 command="$command"
 

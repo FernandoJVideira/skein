@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set and launch the default coding agent (ported from Omarchy).
 #   skein-default-agent                    print the current default

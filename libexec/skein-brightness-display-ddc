@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Show or adjust DDC/CI brightness of an external Hyprland monitor (ported from Omarchy).
 #   skein-brightness-display-ddc <monitor> [+N%|N%-|N%]
 

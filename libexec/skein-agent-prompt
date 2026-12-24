@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Launch the default coding agent with a prompt.
 #   skein-agent-prompt [--inline] <prompt...>

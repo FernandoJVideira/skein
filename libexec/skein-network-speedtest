@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Measure download and upload speed against Cloudflare's speed test endpoints.
 # Prints {"down": <Mbit/s>, "up": <Mbit/s>}. Only runs when asked: it sends a few MB.

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Display a "Done!" message with a spinner and wait for user to press any key.
 

@@ -15,8 +15,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 catalog="$here/../default/icon-packs.json"
 target="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
-system_icons=/usr/share/icons
 dock="$here/skein-dock"
+# shellcheck source=lib/data-dirs.sh
+source "$here/../lib/data-dirs.sh"
 dock_file="${XDG_CONFIG_HOME:-$HOME/.config}/skein/dock.json"
 
 notify() { command -v notify-send >/dev/null && notify-send -a "Skein" "$@" || true; }
@@ -33,13 +34,16 @@ apps_dir() { # <theme dir>
 
 catalog_get() { jq -r --arg id "$1" ".[] | select(.id == \$id) | $2" "$catalog"; }
 
+# Where an icon theme of the system is, or where it would usually be
+system_theme() { skein_data_find "icons/$1" || echo "/usr/share/icons/$1"; }
+
 # Where a pack lives, installed or not: <dir>
 theme_dir() { # <id>
   local id="$1" folder kind
   folder="$(catalog_get "$id" .folder)"
   kind="$(catalog_get "$id" .kind)"
   if [[ -n $folder ]]; then
-    [[ $kind == system ]] && echo "$system_icons/$folder" || echo "$target/$folder"
+    if [[ $kind == system ]]; then system_theme "$folder"; else echo "$target/$folder"; fi
   else
     echo "$target/$id"
   fi
@@ -82,7 +86,7 @@ list)
       --argjson i "$installed" --argjson a "$inuse" --argjson p "$shots" \
       '. + [{id: $id, name: $name, description: $d, kind: $k, removable: $r, installed: $i, active: $a, preview: $p}]' <<<"$out")"
   }
-  add system "System icons" "The icon theme of your desktop" system false "$system_icons/hicolor"
+  add system "System icons" "The icon theme of your desktop" system false "$(system_theme hicolor)"
   # system entry is "in use" when no pack is set
   [[ -z $active ]] && out="$(jq -c '(.[] | select(.id == "system") | .active) = true' <<<"$out")"
   known=""
