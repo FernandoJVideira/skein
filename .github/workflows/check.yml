@@ -34,6 +34,10 @@ jobs:
     steps:
       - name: Install what the check needs
         run: |
+          # CachyOS's pacman skips every package script when it cannot cut off their network, as in this container
+          if grep -q '^ID=cachyos' /etc/os-release; then
+            sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          fi
           pacman -Syu --noconfirm --needed git jq quickshell qt6-wayland mesa sway dbus
           setcap -r /usr/bin/sway
       - uses: actions/checkout@v4
