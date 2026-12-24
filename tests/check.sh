@@ -207,6 +207,8 @@ check_package() {
   [[ "$("$copy/libexec/skein-version")" == test-version ]] || problem "skein-version does not print the package's version"
   output="$(HOME="$work" "$copy/libexec/skein-update-git" 2>&1)" || problem "skein-update-git fails: $output"
   [[ $output == *"installed by a package"* ]] || problem "skein-update-git does not leave updating to the package"
+  output="$("$copy/libexec/skein-core-build" 2>&1)" || problem "skein-core-build fails: $output"
+  [[ $output == *"installed by a package"* ]] || problem "skein-core-build does not leave building to the package"
   output="$("$copy/libexec/skein-version-branch" 2>&1)" && problem "skein-version-branch finds a branch: $output"
   return 0
 }
@@ -264,6 +266,14 @@ check_core() {
   unformatted="$(gofmt -l core)" || bad=1
   [[ -z $unformatted ]] || problem "not formatted with gofmt: $unformatted"
   (cd core && go vet ./... && go test ./...) || bad=1
+
+  # A checkout builds it into bin/
+  local copy="$work/core-checkout" output
+  installed_copy "$copy"
+  chmod -R u+w "$copy"
+  mkdir "$copy/.git"
+  output="$("$copy/libexec/skein-core-build" 2>&1)" || problem "skein-core-build fails: $output"
+  "$copy/bin/skein-core" --help >/dev/null || problem "the built skein-core does not run"
 }
 
 adapter_packages() {

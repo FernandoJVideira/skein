@@ -1,2 +1,4 @@
 .stylua.toml
 core/skein-core
+bin/skein-core
+bin/skein-core.new
