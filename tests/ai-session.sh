@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+
+# The part of tests/check.sh that runs as a normal user with an empty home: turns Skein's AI integration
+# on and off, and looks at what appears, what goes away and what stays.
+
+set -eo pipefail
+skein="$HOME/.local/share/skein"
+settings="$HOME/.claude/settings.json"
+export SKEIN_PATH="$skein"
+export PATH="$HOME/agents:$PATH"
+fail() { echo "  $*" >&2; exit 1; }
+status_line() { jq -r '.statusLine.command' "$settings"; }
+links() { find "$HOME" -type l -lname '*/default/agents/skills/*' | wc -l; }
+
+# Agents that only say how they were started
+mkdir -p "$HOME/agents"
+for agent in pi omp opencode ori claude codex crush grok agy copilot muse cursor-agent wl-copy; do
+  printf '#!/bin/sh\necho "%s $*"\n' "$agent" >"$HOME/agents/$agent"
+done
+chmod +x "$HOME/agents"/*
+
+# What someone has of their own
+mkdir -p "$HOME/.claude/skills/diagnose-crash" "$HOME/.claude/skills/mine" "$HOME/.config/skein/defaults"
+echo mine >"$HOME/.claude/skills/diagnose-crash/SKILL.md"
+echo mine >"$HOME/.claude/skills/mine/SKILL.md"
+echo claude >"$HOME/.config/skein/defaults/agent"
+
+is_off() {
+  [[ "$("$skein/libexec/skein-ai")" == off ]] || fail "AI is not off $1"
+  [[ "$(links)" == 0 ]] || fail "skills are linked $1"
+  "$skein/libexec/skein-agent" --inline 2>/dev/null && fail "an agent starts $1"
+  "$skein/libexec/skein-default-agent" codex 2>/dev/null && fail "an agent can be installed $1"
+  [[ "$(status_line)" == my-status-line ]] || fail "Claude's status line is $(status_line) $1"
+  [[ "$(<"$HOME/.config/skein/defaults/agent")" == claude ]] || fail "the default agent is forgotten $1"
+  [[ "$(<"$HOME/.claude/skills/diagnose-crash/SKILL.md")" == mine && -f $HOME/.claude/skills/mine/SKILL.md ]] ||
+    fail "skills of your own are changed $1"
+}
+
+is_off "on a new install"
+(source "$skein/install/preflight/ai.sh") >/dev/null
+is_off "after an installation nobody answers"
+
+"$skein/libexec/skein-ai" on
+[[ "$("$skein/libexec/skein-ai")" == on ]] || fail "AI does not turn on"
+[[ "$(readlink "$HOME/.codex/skills/skein")" == "$skein/default/agents/skills/skein" ]] || fail "the skills are not linked"
+[[ -L $HOME/.claude/skills/diagnose-crash ]] && fail "a skill of your own is replaced"
+[[ "$(status_line)" == my-status-line ]] || fail "turning AI on hooks into Claude"
+
+# Every agent starts, with nothing but the question
+for agent in pi omp opencode ori claude codex crush grok agy copilot muse cursor-agent; do
+  echo "$agent" >"$HOME/.config/skein/defaults/agent"
+  "$skein/libexec/skein-agent" --inline --prompt "a question" >"$HOME/started" || fail "$agent does not start"
+  grep -q "^$agent" "$HOME/started" || fail "$agent does not start"
+done
+echo claude >"$HOME/.config/skein/defaults/agent"
+
+# Off takes the hook for Claude's limits away, and on brings it back for those who had it
+"$skein/libexec/agents/skein-agents-setup" claude >/dev/null
+"$skein/libexec/skein-ai" off
+is_off "after turning it off"
+"$skein/libexec/skein-ai" off
+is_off "after turning it off twice"
+"$skein/libexec/skein-ai" on
+[[ "$(status_line)" == "$skein/libexec/agents/skein-claude-statusline" ]] || fail "Claude's limits are not read again"
+(SKEIN_AI=off; source "$skein/install/preflight/ai.sh") >/dev/null
+is_off "after an installation with SKEIN_AI=off"

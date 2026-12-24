@@ -7,7 +7,7 @@ BarItem {
 
   required property var barWindow
 
-  text: panel.providers.length > 0 ? Skein.glyph(0xf06a9) : ""
+  text: Skein.ai && panel.providers.length > 0 ? Skein.glyph(0xf06a9) : ""
   tooltip: panel.summary
   onLeftClicked: panel.toggle()
   onRightClicked: Skein.run("skein-exec skein-agent --pick")
@@ -16,7 +16,7 @@ BarItem {
     target: Skein
 
     function onPanelRequested(name) {
-      if (name === "agents" && (panel.open || root.barWindow.screen.name === Hyprland.focusedMonitor?.name)) {
+      if (Skein.ai && name === "agents" && (panel.open || root.barWindow.screen.name === Hyprland.focusedMonitor?.name)) {
         panel.toggle();
       }
     }

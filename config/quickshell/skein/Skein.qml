@@ -44,6 +44,9 @@ Singleton {
   readonly property int radius: 9
   readonly property int radiusInner: 6
 
+  // Skein's AI integration (Settings > Agents): on when the file skein-ai makes exists
+  property bool ai: false
+
   // Menu bar settings (Settings > Menu Bar), read from shell.json. With controlCenter on, one Control
   // Center button and a notification center replace the row of indicators; off is the classic bar.
   property bool controlCenter: false
@@ -352,6 +355,20 @@ Singleton {
       root.glass = false;
       root.glassBlur = 1.0;
     }
+  }
+
+  // The file comes and goes, which cannot be watched, so skein-ai asks for this
+  function refreshAi(): void {
+    aiView.reload();
+  }
+
+  FileView {
+    id: aiView
+
+    path: `${root.home}/.local/state/skein/toggles/ai`
+    printErrors: false
+    onLoaded: root.ai = true
+    onLoadFailed: root.ai = false
   }
 
   FileView {

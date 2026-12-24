@@ -52,6 +52,11 @@ ShellRoot {
   IpcHandler {
     target: "bar"
 
+    // skein-ai turned the AI integration on or off
+    function ai(): void {
+      Skein.refreshAi();
+    }
+
     // Hide/show the bar
     function toggle(): void {
       root.barVisible = !root.barVisible;

@@ -36,17 +36,22 @@ if [[ $PWD == "$HOME" && -d $HOME/Work ]]; then
   cd "$HOME/Work" || exit
 fi
 
+if ! "$here/skein-ai" is-on; then
+  echo "Skein's AI integration is off. Turn it on in Settings > Agents, or with: skein-exec skein-ai on" >&2
+  exit 1
+fi
+
 agent=$("$here/skein-default-agent")
 
 # There is nothing to launch until a default is picked
 if [[ -z $agent ]]; then
-  [[ $pick == "true" ]] && exec "$here/skein-menu" agent
-  echo "Choose a default agent with: skein-default-agent <name>" >&2
+  [[ $pick == "true" ]] && exec qs -c skein ipc call settings page agents
+  echo "Choose a default agent with: skein-exec skein-default-agent <name>" >&2
   exit 1
 fi
 
 if "$here/skein-cmd-missing" "$agent"; then
-  echo "$agent is not installed. Choose an installed agent with: skein-default-agent <name>" >&2
+  echo "$agent is not installed. Choose an installed agent with: skein-exec skein-default-agent <name>" >&2
   exit 1
 fi
 

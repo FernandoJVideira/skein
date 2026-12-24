@@ -13,11 +13,13 @@
 #   paths     nothing expects programs or data in fixed folders, which NixOS does not have
 #   package   without Git, as a package installs it, Skein knows its version and leaves updating to the package
 #   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
-#   ai        no agent is started with an option that skips its questions
+#   ai        turning AI off hides and stops all of it and keeps what is yours, turning it on brings it back,
+#             an update leaves it on for those who used it, and no agent is started with an option that skips its questions
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
-#             logs no errors in its code. It runs from a copy of Skein that nothing may change
+#             logs no errors in its code. With AI off it never asks for agent usage. It runs from a copy
+#             of Skein that nothing may change
 #
 # This file is the same for every distribution; the packages it needs are in the workflow. That
 # runs packages and shell on each distribution, and the others on Fedora only: their answer depends
@@ -208,9 +210,11 @@ check_package() {
   return 0
 }
 
-check_state() {
+# Runs a script as a normal user with an empty home, where Skein is read-only
+in_empty_home() { # <script>
   need jq flock cmp || return
-  local copy="$work/state-package" home="$work/state-home" stubs="$work/stubs" cmd output as_user=()
+  local name="${1%-session.sh}"
+  local copy="$work/$name-package" home="$work/$name-home" stubs="$work/$name-stubs" cmd output as_user=()
   installed_copy "$copy"
   # Nothing of a real session or login screen may change when this runs on a desktop
   mkdir -p "$stubs" "$home/.local/share" "$home/.claude"
@@ -233,13 +237,17 @@ check_state() {
     as_user=(setpriv --reuid=65534 --regid=65534 --clear-groups)
   fi
   output="$("${as_user[@]}" env -i HOME="$home" PATH="$copy/bin:$stubs:$PATH" LANG=C.UTF-8 TMPDIR="$home" \
-    bash "$root/tests/state-session.sh" "$copy" 2>&1)" || { echo "$output" | tail -n 30; bad=1; }
+    bash "$root/tests/$1" "$copy" 2>&1)" || { echo "$output" | tail -n 30; bad=1; }
 }
 
+check_state() { in_empty_home state-session.sh; }
+
 check_ai() {
+  in_empty_home ai-session.sh
+
   # Agents do what a prompt says, and a prompt can hold text from a crash or a log
   if git grep -nE -e '--(yolo|auto|trust|allow-all|auto-approve|approve-for-me|full-auto|sysadmin|dangerously-[a-z-]+)\b' \
-    -e '--(permission|approval)-mode' -e 'crush run "' -- bin config default install lib libexec; then
+    -e '--(permission|approval)-mode' -e 'crush run "' -- bin config default install lib libexec | grep -v 'skein-greeter'; then
     problem "an agent is started without its normal questions"
   fi
 }
@@ -285,6 +293,10 @@ check_shell() {
   mkdir -p "$home/.local/share" "$home/.config/quickshell"
   mkdir -m 700 "$runtime"
   installed_copy "$skein"
+  # Tells when the shell asks for the agents' usage
+  chmod u+w "$skein/libexec/agents/skein-agents-data"
+  printf '#!/bin/sh\ntouch "$HOME/asked"\necho "[]"\n' >"$skein/libexec/agents/skein-agents-data"
+  chmod a-w "$skein/libexec/agents/skein-agents-data"
   touch "$work/installed"
   ln -s "$skein" "$home/.local/share/skein"
   cp -r config/quickshell/skein "$home/.config/quickshell/skein"

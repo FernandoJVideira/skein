@@ -4,6 +4,8 @@ PartOf=skein-session.target
 # Wants= from skein-session.target does not inherit its condition, so
 # repeat it here to stop this from starting under non-Hyprland sessions.
 ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland
+# Set by skein-ai.
+ConditionPathExists=%h/.local/state/skein/toggles/ai
 # Set by skein-toggle-crash-capture. Checked here so a disabled watcher stays
 # off across logins.
 ConditionPathExists=!%h/.local/state/skein/toggles/crash-capture-off

@@ -214,7 +214,7 @@ SettingsPage {
   }
 
   // Items in no section: hidden from the bar
-  readonly property var hidden: Skein.barItems.filter(item => Skein.sectionOf(item.id) === "")
+  readonly property var hidden: Skein.barItems.filter(item => Skein.sectionOf(item.id) === "" && (item.id !== "agents" || Skein.ai))
 
   // --- dragging rows of the side lists ---
   property string dragId: ""
@@ -618,6 +618,8 @@ SettingsPage {
 
           readonly property var info: root.item(modelData)
 
+          // Keeps its place for when AI is turned on again
+          visible: modelData !== "agents" || Skein.ai
           label: info?.label ?? modelData
           description: info ? root.note(info) : ""
           dimmed: info ? !root.applies(info) : false

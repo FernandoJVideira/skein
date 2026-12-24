@@ -66,7 +66,7 @@ Item {
   // Items that only exist in one of the two layouts are not drawn in the other
   function shown(id: string): bool {
     const item = Skein.barItems.find(i => i.id === id);
-    if (!item) {
+    if (!item || (id === "agents" && !Skein.ai)) {
       return false;
     }
     if (id === "notifications" && settings.notificationCenter === false) {

@@ -2,6 +2,9 @@
 
 # Make Skein's agent skills (skein, diagnose-crash) available to the coding agents you use,
 # by linking them into each agent's skills folder. Safe to run again.
+#   skein-agent-skills-link            link them
+#   skein-agent-skills-link --remove   remove the links
+# A skill of your own with the same name is left alone.
 
 set -euo pipefail
 
@@ -15,15 +18,22 @@ targets=(
   "$HOME/.gemini/config/skills"
 )
 
-for target in "${targets[@]}"; do
-  mkdir -p "$target"
-done
+# A link into Skein, also when it was made for another path
+is_ours() { [[ -L $1 && "$(readlink "$1")" == */default/agents/skills/"$(basename "$1")" ]]; }
 
 for skill in "$root"/default/agents/skills/*/; do
   # a folder without a SKILL.md is not a skill (an empty directory left behind by a rename, say)
   [[ -f ${skill}SKILL.md ]] || continue
   name="$(basename "$skill")"
   for target in "${targets[@]}"; do
-    ln -sfn "${skill%/}" "$target/$name"
+    link="$target/$name"
+    if is_ours "$link"; then
+      rm "$link"
+    elif [[ -e $link || -L $link ]]; then
+      continue
+    fi
+    [[ ${1:-} == --remove ]] && continue
+    mkdir -p "$target"
+    ln -s "${skill%/}" "$link"
   done
 done

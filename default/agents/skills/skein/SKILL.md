@@ -50,6 +50,7 @@ on its own. A reload that fails to parse keeps the old shell running, so check
 
 - **Theme**: `skeinctl theme set <name>`, list with `skein-theme-list`. New themes only need a `colors.toml`.
 - **Wallpaper**: `skein-theme-bg-next`, or `skein-theme-bg-set <image>`.
+- **AI integration**: `skein-ai on|off` (Settings > Agents). Off hides the agents panel and stops everything Skein does with agents, and removes the links to these skills; the user's agents and their settings stay.
 - **Defaults**: `skein-default-agent|browser|terminal|editor <name>`; with no argument they print the current one.
 - **Brightness / scale / text size**: `skein-brightness-display`, `skein-hyprland-monitor-scaling <1-4>`, `skein-display-text-size <9-20>`.
 - **Keybindings**: `default/hypr/bindings/*.lua`; the user's own go in `~/.config/hypr/bindings.lua`. Reload with `hyprctl reload`.

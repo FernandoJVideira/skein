@@ -111,7 +111,11 @@ o.bind(
 
 -- Control panels.
 o.bind("SUPER + CTRL + A", "Audio controls", "qs -c skein ipc call bar panel audio")
-o.bind("SUPER + SHIFT + CTRL + A", "Agent", o.libexec("skein-agent --pick"))
+local ai = io.open(require("default.hypr.paths").home .. "/.local/state/skein/toggles/ai") -- set by skein-ai
+if ai then
+  ai:close()
+  o.bind("SUPER + SHIFT + CTRL + A", "Agent", o.libexec("skein-agent --pick"))
+end
 o.bind("SUPER + CTRL + B", "Bluetooth controls", "qs -c skein ipc call bar panel bluetooth")
 o.bind("SUPER + CTRL + W", "Wifi controls", "qs -c skein ipc call bar panel network")
 o.bind("SUPER + CTRL + T", "Activity", o.libexec("skein-launch-system-monitor"))

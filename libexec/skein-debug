@@ -59,6 +59,7 @@ Date: $(date)
 Hostname: $(hostname)
 Skein: $(if skein_is_checkout "$here/.."; then git -C "$here/.." log -1 --format='%h %s (%cs)'; else skein_version "$here/.."; fi 2>/dev/null || echo unknown)
 Theme: $(cat "$HOME/.config/skein/current/theme.name" 2>/dev/null || echo unknown)
+AI integration: $("$here/skein-ai")
 Default agent: $("$here/skein-default-agent" 2>/dev/null || echo none)
 
 =========================================
@@ -103,7 +104,7 @@ if [[ $PRINT_ONLY == "true" ]]; then
 fi
 
 OPTIONS=("View log" "Save in current directory" "Copy to clipboard")
-if "$here/skein-default-agent" >/dev/null 2>&1 && [[ -n $("$here/skein-default-agent") ]]; then
+if "$here/skein-ai" is-on && [[ -n $("$here/skein-default-agent") ]]; then
   OPTIONS=("Ask my agent to analyze it" "${OPTIONS[@]}")
 fi
 
