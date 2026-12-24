@@ -1,10 +1,34 @@
 # Skein AI Core
 
-The part of Skein that works with coding agents and is the same on Linux and the Mac. It is becoming a program,
-`skein-core`, that starts an agent with the notes it needs and then steps aside. So far it has the contracts and
-`skein-core agents`, and nothing in Skein uses them yet.
+The part of Skein that works with coding agents and is the same on Linux and the Mac: a program, `skein-core`, that
+starts an agent with the notes it needs and then steps aside. Nothing in Skein uses it yet.
 
 It is written in Go with the standard library only. Run its checks with `tests/check.sh core`.
+
+## Starting an agent
+
+```bash
+skein-core start claude "Why is the invoice export a spreadsheet?"
+```
+
+One agent does the work. No other agent plans it or decides whether it is simple. `start` works in the current folder:
+
+1. It asks the installed agent what it can do, and says so when that is not enough.
+2. It runs `brain find` once with the task. The [Brain](https://github.com/FernandoJVideira/dotfiles/blob/master/docs/brain.md)
+   is the user's vault of notes. Without the command, the vault or a usable answer within five seconds, the agent starts
+   without notes.
+3. It becomes the agent. Nothing of the Core keeps running, so it sees no result and no usage.
+
+- **The agent gets short extracts, never whole notes:** at most five, each with its path, line, date and status. A note
+  that shares only one word with a task of three words or more is left out.
+- **The agent is told that the search was done,** so that it does not repeat it. `brain` compares words, and a task is often
+  worded differently from the note. So when nothing matched, the agent may search once more with better words.
+- **Without a task nothing is looked up.** The agent does that itself once it has one.
+- **The Core adds no option that changes what the agent asks before it acts.**
+- The task and the extracts are part of the agent's command line, which other users of the machine may be able to see.
+
+`--project <id>` searches another project's notes, `--no-notes` does not look, and `--dry-run` prints the task, the notes
+and the command as JSON and starts nothing. Only Claude Code can be started so far.
 
 ## What each agent can do
 
@@ -26,7 +50,7 @@ so it costs nothing.
 
 | Agent | Tried by hand | Seen |
 |---|---|---|
-| Claude Code | 2.1.331 | One unattended task: a JSON result with tokens and cost, and it followed the added context |
+| Claude Code | 2.1.331 | One unattended task: a JSON result with tokens and cost, and it followed the added context. One conversation started with a task and notes |
 
 The help does not tell that Claude's JSON reports usage. `usage` is therefore `yes` only for the version in the table
 and later patches of it (`claudeTested` in `agents.go`). After trying a newer series, change both.

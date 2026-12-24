@@ -12,8 +12,14 @@ const exitUsage = 64
 
 const usage = `usage: skein-core <command>
 
-  agents       the agents on this machine, and what each can do
-    --json     the answer for programs: a list of agent records
+  agents             the agents on this machine, and what each can do
+    --json           the answer for programs: a list of agent records
+
+  start <agent> [task]
+                     start an agent in this folder, with the notes that match the task
+    --project <id>   search the notes of this project instead of the folder's
+    --no-notes       do not look in the notes
+    --dry-run        show what would be started, as JSON, and start nothing
 `
 
 func main() {
@@ -28,6 +34,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "agents":
 		return runAgents(args[1:], stdout, stderr)
+	case "start":
+		return runStart(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0

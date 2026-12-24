@@ -35,9 +35,16 @@ var known = []struct{ id, name string }{
 	{"pi", "Pi"},
 }
 
-// probes find out what the installed version of an agent can do. An agent without one is only listed.
-var probes = map[string]func(path string) (version string, can map[string]contract.Answer){
-	"claude": probeClaude,
+// adapter is how the Core works with one agent. An agent without one is only listed.
+type adapter struct {
+	// probe finds out what the installed version can do.
+	probe func(path string) (version string, can map[string]contract.Answer)
+	// args start a conversation with a task, and with notes when there are any.
+	args func(objective, notes string) []string
+}
+
+var adapters = map[string]adapter{
+	"claude": {probeClaude, claudeArgs},
 }
 
 func runAgents(args []string, stdout, stderr io.Writer) int {
@@ -95,21 +102,24 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 func findAgents() []contract.Agent {
 	agents := []contract.Agent{}
 	for _, k := range known {
-		path, err := exec.LookPath(k.id)
-		if err != nil {
-			continue
+		if path, err := exec.LookPath(k.id); err == nil {
+			agents = append(agents, describe(k.id, k.name, path))
 		}
-		agent := contract.Agent{SchemaVersion: contract.Version, ID: k.id, Name: k.name, Capabilities: map[string]contract.Answer{}}
-		if probe := probes[k.id]; probe != nil && !downloads(path) {
-			version, can := probe(path)
-			if version != "" {
-				agent.Version = &version
-			}
-			agent.Capabilities = can
-		}
-		agents = append(agents, agent)
 	}
 	return agents
+}
+
+// describe asks the installed agent what it can do, when the Core knows how to ask.
+func describe(id, name, path string) contract.Agent {
+	agent := contract.Agent{SchemaVersion: contract.Version, ID: id, Name: name, Capabilities: map[string]contract.Answer{}}
+	if a, ok := adapters[id]; ok && !downloads(path) {
+		version, can := a.probe(path)
+		if version != "" {
+			agent.Version = &version
+		}
+		agent.Capabilities = can
+	}
+	return agent
 }
 
 // downloads reports whether the program is a script that fetches the agent when it is run, such as those
@@ -150,6 +160,15 @@ func probeClaude(path string) (string, map[string]contract.Answer) {
 		contract.CanUnattended: answer(unattended),
 		contract.CanUsage:      answer(unattended && sameSeries(version, claudeTested)),
 	}
+}
+
+// claudeArgs has no option that changes what Claude asks before it acts.
+func claudeArgs(objective, notes string) []string {
+	var args []string
+	if notes != "" {
+		args = append(args, "--append-system-prompt", notes)
+	}
+	return append(args, "--", objective)
 }
 
 var versionPattern = regexp.MustCompile(`\d+\.\d+\.\d+`)
