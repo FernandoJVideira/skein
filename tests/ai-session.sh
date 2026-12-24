@@ -43,6 +43,7 @@ is_off "after an installation nobody answers"
 "$skein/libexec/skein-ai" on
 [[ "$("$skein/libexec/skein-ai")" == on ]] || fail "AI does not turn on"
 [[ "$(readlink "$HOME/.codex/skills/skein")" == "$skein/default/agents/skills/skein" ]] || fail "the skills are not linked"
+[[ -f $HOME/.codex/skills/diagnose-crash/SKILL.md ]] || fail "the crash skill is not linked"
 [[ -L $HOME/.claude/skills/diagnose-crash ]] && fail "a skill of your own is replaced"
 [[ "$(status_line)" == my-status-line ]] || fail "turning AI on hooks into Claude"
 

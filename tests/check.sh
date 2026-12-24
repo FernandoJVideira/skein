@@ -245,6 +245,11 @@ check_state() { in_empty_home state-session.sh; }
 check_ai() {
   in_empty_home ai-session.sh
 
+  local skill
+  for skill in default/agents/skills/*/; do
+    [[ -f ${skill}SKILL.md && ! -L ${skill}SKILL.md ]] || problem "${skill}SKILL.md is not a file"
+  done
+
   # Agents do what a prompt says, and a prompt can hold text from a crash or a log
   if git grep -nE -e '--(yolo|auto|trust|allow-all|auto-approve|approve-for-me|full-auto|sysadmin|dangerously-[a-z-]+)\b' \
     -e '--(permission|approval)-mode' -e 'crush run "' -- bin config default install lib libexec | grep -v 'skein-greeter'; then
