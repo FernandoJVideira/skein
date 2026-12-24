@@ -64,3 +64,17 @@ is_off "after turning it off twice"
 [[ "$(status_line)" == "$skein/libexec/agents/skein-claude-statusline" ]] || fail "Claude's limits are not read again"
 (SKEIN_AI=off; source "$skein/install/preflight/ai.sh") >/dev/null
 is_off "after an installation with SKEIN_AI=off"
+
+# An update leaves it on for those who used it: they have a default agent, or Claude's limits
+migrate() { # <on|off> <who>
+  bash "$skein/migrations/1798097400.sh" >/dev/null || fail "the update fails for $2"
+  [[ "$("$skein/libexec/skein-ai")" == "$1" ]] || fail "after an update AI is not $1 for $2"
+  cmp -s "$skein/config/quickshell/skein/Skein.qml" "$HOME/.config/quickshell/skein/Skein.qml" || fail "the update does not bring the new shell"
+}
+migrate on "someone with a default agent"
+"$skein/libexec/skein-ai" off
+rm "$HOME/.config/skein/defaults/agent" "$HOME/.local/state/skein/toggles/ai-claude-limits"
+migrate off "someone without an agent"
+[[ "$(links)" == 0 ]] || fail "after an update with AI off the skills are still linked"
+"$skein/libexec/agents/skein-agents-setup" claude >/dev/null
+migrate on "someone with Claude's limits"
