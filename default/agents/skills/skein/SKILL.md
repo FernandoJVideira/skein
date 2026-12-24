@@ -1,7 +1,7 @@
 ---
 name: skein
 description: >
-  Work on this machine's Skein desktop: a Fedora/Nobara port of Omarchy built on
+  Work on this machine's Skein desktop: a Fedora and Arch port of Omarchy built on
   Hyprland (Lua config) and a Quickshell shell. Use for anything about the desktop:
   the top bar and its panels, notifications, launcher and menus, lock screen, themes,
   wallpapers, keybindings, monitors, defaults (agent, browser, terminal, editor),

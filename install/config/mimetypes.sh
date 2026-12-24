@@ -3,9 +3,6 @@ source "$SKEIN_PATH/lib/distro.sh"
 skein-exec skein-refresh-applications
 update-desktop-database ~/.local/share/applications
 
-# Keep the default apps already chosen in an existing desktop
-[[ -n $DISTRO_HAS_DESKTOP ]] && return 0
-
 # Open directories in file manager
 xdg-mime default org.gnome.Nautilus.desktop inode/directory
 

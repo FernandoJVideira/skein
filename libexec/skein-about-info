@@ -13,9 +13,8 @@ uptime_text="$(uptime -p | sed 's/^up //')"
 screens="$(hyprctl monitors -j 2>/dev/null | jq -r 'map("\(.name) \(.width)x\(.height)@\(.refreshRate | floor)Hz") | join("|")')"
 product="$(cat /sys/class/dmi/id/product_name 2>/dev/null)"
 vendor="$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)"
-# SkeinOS sits on top of whichever distro this branch is installed on: Nobara, Arch or CachyOS
+# SkeinOS sits on top of whichever distribution it is installed on: Fedora, Arch or CachyOS
 case "$(os_release ID)" in
-nobara) base="Nobara Linux $(os_release VERSION_ID)" ;;
 cachyos) base="CachyOS" ;;
 arch) base="Arch Linux" ;;
 *) base="$(os_release NAME) $(os_release VERSION_ID)" ;;

@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Fedora, and Nobara, which is built on it but ships its own desktop, drivers, repositories and updater.
+# Fedora: the official repositories and COPR, through dnf.
 
 DISTRO_PACKAGE_MANAGER="DNF"
 DISTRO_CHROMIUM="chromium-browser"
@@ -9,16 +9,7 @@ DISTRO_FIDO2_PACKAGES=(fido2-tools pamu2fcfg)
 DISTRO_FIDO2_REMOVE=("${DISTRO_FIDO2_PACKAGES[@]}")
 DISTRO_FINGERPRINT_PACKAGES=(fprintd fprintd-pam lsusb)
 DISTRO_OLD_LOGIN_MANAGER=""
-
-if [[ $DISTRO_ID == "nobara" ]]; then
-  DISTRO_WIFI="networkmanager"
-  DISTRO_HAS_DESKTOP=true
-  DISTRO_KWALLET=true
-else
-  DISTRO_WIFI="iwd"
-  DISTRO_HAS_DESKTOP=""
-  DISTRO_KWALLET=""
-fi
+DISTRO_WIFI="iwd"
 
 # --- Packages ---
 
@@ -70,14 +61,7 @@ distro_updates() {
 
 distro_advisories() { dnf5 -q advisory info --updates --json 2>/dev/null; }
 
-distro_upgrade() {
-  # Nobara's own updater applies required package fixups
-  if command -v nobara-sync >/dev/null; then
-    nobara-sync cli
-  else
-    sudo dnf5 --refresh makecache && sudo dnf5 upgrade -y
-  fi
-}
+distro_upgrade() { sudo dnf5 --refresh makecache && sudo dnf5 upgrade -y; }
 
 distro_restart_needed() { ! dnf5 needs-restarting >/dev/null 2>&1; }
 

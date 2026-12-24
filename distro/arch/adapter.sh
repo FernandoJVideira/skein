@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Arch Linux: the official repositories through pacman, and the AUR through yay.
+# Arch Linux and CachyOS: the official repositories through pacman, and the AUR through yay.
 
 DISTRO_PACKAGE_MANAGER="Pacman"
 DISTRO_CHROMIUM="chromium"
@@ -10,8 +10,6 @@ DISTRO_FIDO2_REMOVE=(pam-u2f) # other packages need libfido2
 DISTRO_FINGERPRINT_PACKAGES=(fprintd usbutils)
 DISTRO_OLD_LOGIN_MANAGER="sddm" # installed by earlier versions of Skein
 DISTRO_WIFI="networkmanager"
-DISTRO_HAS_DESKTOP=""
-DISTRO_KWALLET=""
 
 # --- Packages ---
 

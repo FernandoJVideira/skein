@@ -1,6 +1,3 @@
-# Nobara keeps its desktop, NetworkManager and multimedia groups
-[[ $DISTRO_ID == "nobara" ]] && return 0
-
 # Remove unwanted groups
 mapfile -t groups < <(distro_list removed.groups)
 sudo dnf group remove -y "${groups[@]}"

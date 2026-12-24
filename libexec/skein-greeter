@@ -100,27 +100,15 @@ command = "cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 quickshell -p $d
 user = "$greeter_user"
 TOML
 
-  # unlock the keyring at login, like the display manager it replaces did (SKEIN_KEYRING:
-  # gnome by default, kwallet where the distribution supports it)
-  local want=${SKEIN_KEYRING:-gnome} other m so pam=/etc/pam.d/greetd module="" lib
-  if [[ $want == kwallet && -z $DISTRO_KWALLET ]]; then
-    echo "WARNING: SKEIN_KEYRING=kwallet is not supported on this distribution, using gnome." >&2
-    want=gnome
-  fi
-  [[ $want == kwallet ]] && other=gnome || other=kwallet
-  for m in $want $other; do
-    [[ $m == kwallet ]] && so=pam_kwallet5.so || so=pam_gnome_keyring.so
-    for lib in /usr/lib64/security /usr/lib/security /usr/lib/x86_64-linux-gnu/security; do
-      [[ -f $lib/$so ]] && { module=$m; break 2; }
-    done
+  # unlock the keyring at login, like the display manager it replaces did
+  local pam=/etc/pam.d/greetd module="" lib
+  for lib in /usr/lib64/security /usr/lib/security /usr/lib/x86_64-linux-gnu/security; do
+    [[ -f $lib/pam_gnome_keyring.so ]] && module=pam_gnome_keyring.so
   done
-  [[ -n $module && $module != "$want" ]] && echo "WARNING: pam module for $want not found, using $module." >&2
-  if [[ -f $pam ]] && ! sudo grep -qE 'pam_kwallet5|pam_gnome_keyring' "$pam"; then
-    case $module in
-    kwallet) printf '%s\n' 'auth       optional    pam_kwallet5.so' 'session    optional    pam_kwallet5.so auto_start' | sudo tee -a "$pam" >/dev/null ;;
-    gnome) printf '%s\n' 'auth       optional    pam_gnome_keyring.so' 'session    optional    pam_gnome_keyring.so auto_start' | sudo tee -a "$pam" >/dev/null ;;
-    *) echo "WARNING: no keyring PAM module found - the keyring will ask for its password after login." >&2 ;;
-    esac
+  if [[ -z $module ]]; then
+    echo "WARNING: pam_gnome_keyring.so not found - the keyring will ask for its password after login." >&2
+  elif [[ -f $pam ]] && ! sudo grep -q "$module" "$pam"; then
+    printf '%s\n' "auth       optional    $module" "session    optional    $module auto_start" | sudo tee -a "$pam" >/dev/null
   fi
 
   # the greeter's earlier directories (the dotfiles repo's own, then Omadora's)

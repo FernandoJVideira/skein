@@ -25,7 +25,11 @@ jobs:
 
   arch:
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['archlinux:latest', 'cachyos/cachyos:latest']
+    container: ${{ matrix.image }}
     timeout-minutes: 20
     steps:
       - name: Install what the check needs

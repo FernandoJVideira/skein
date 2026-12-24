@@ -35,7 +35,7 @@ install_skein_keyring_policy() {
   rm -rf -- "$policy_build_dir"
 }
 
-# Skip when SELinux is disabled (the Nobara default)
+# Skip when SELinux is disabled
 if [[ "$(getenforce 2>/dev/null)" != "Disabled" ]]; then
   install_skein_keyring_policy
 fi
