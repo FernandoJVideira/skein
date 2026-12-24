@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/distro.sh"
+
+# Remove fingerprint authentication from sudo, polkit, and lock screen
+
+echo -e "\e[32mRemoving fingerprint authentication...\e[0m"
+
+sudo -v || exit 1
+
+echo
+echo -e "\e[32mRemoving fingerprints for $USER...\e[0m"
+sudo fprintd-delete "$USER"
+echo "Done."
+
+echo
+echo -e "\e[32mDisabling fingerprint authentication...\e[0m"
+distro_auth_disable fingerprint
+echo "Done."
+
+echo
+echo -e "\e[32mFingerprint authentication removed.\e[0m"

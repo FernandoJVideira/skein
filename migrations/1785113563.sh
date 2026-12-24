@@ -4,7 +4,7 @@ set -euo pipefail
 echo "Install SELinux support for socket-activated GNOME Keyring..."
 
 sudo dnf install -y selinux-policy-devel
-source "$OMADORA_PATH/install/login/selinux.sh"
+source "$SKEIN_PATH/distro/fedora/install/selinux.sh"
 
 echo "Enable socket-activated GNOME Keyring..."
 systemctl --user enable gnome-keyring-daemon.socket

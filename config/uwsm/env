@@ -1,8 +1,8 @@
 # Changes require a restart to take effect.
 
-# Omadora paths (also needed when Hyprland is started from a display manager)
-export OMADORA_PATH="$HOME/.local/share/omadora"
-export PATH="$OMADORA_PATH/bin:$HOME/.local/bin:$PATH"
+# Skein paths (also needed when Hyprland is started from a display manager)
+export SKEIN_PATH="$HOME/.local/share/skein"
+export PATH="$SKEIN_PATH/bin:$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 
 # Set default terminal and editor
 source ~/.config/uwsm/default

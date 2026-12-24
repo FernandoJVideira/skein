@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Password prompts for polkit. The agent's path differs per distribution.
+
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/distro.sh"
+
+exec "$DISTRO_POLKIT_AGENT"

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Drop KDE Plasma where the distribution ships it (Nobara): skein-remove-kde [schedule|remove|clean|status|list]
+set -euo pipefail
+
+# shellcheck source=lib/distro.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/distro.sh"
+
+if [[ ! -x $DISTRO_DIR/remove-kde ]]; then
+  echo "skein-remove-kde: there is no KDE removal for this distribution" >&2
+  exit 1
+fi
+exec "$DISTRO_DIR/remove-kde" "$@"

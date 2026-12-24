@@ -1,0 +1,37 @@
+name: Check
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    timeout-minutes: 20
+    steps:
+      - name: Install what the checks need
+        run: |
+          dnf -y install dnf5-plugins
+          for copr in lionheartp/Hyprland jdxcode/mise atim/starship; do dnf -y copr enable "$copr"; done
+          dnf -y install git ShellCheck lua python3 jq quickshell qt6-qtdeclarative-devel \
+            qt6-qtwayland mesa-dri-drivers sway dbus-daemon
+          # Containers do not start programs that ask for this extra right
+          setcap -r /usr/bin/sway
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: tests/check.sh
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      - name: Install what the check needs
+        run: |
+          pacman -Syu --noconfirm --needed git jq quickshell qt6-wayland mesa sway dbus
+          setcap -r /usr/bin/sway
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: tests/check.sh packages shell

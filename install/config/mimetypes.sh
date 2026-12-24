@@ -1,8 +1,10 @@
-omadora-exec omadora-refresh-applications
+source "$SKEIN_PATH/lib/distro.sh"
+
+skein-exec skein-refresh-applications
 update-desktop-database ~/.local/share/applications
 
-# Keep the default apps already chosen in the existing desktop on Nobara
-[[ -n "${OMADORA_NOBARA:-}" ]] && return 0
+# Keep the default apps already chosen in an existing desktop
+[[ -n $DISTRO_HAS_DESKTOP ]] && return 0
 
 # Open directories in file manager
 xdg-mime default org.gnome.Nautilus.desktop inode/directory
@@ -19,9 +21,9 @@ xdg-mime default imv.desktop image/tiff
 xdg-mime default org.gnome.Evince.desktop application/pdf
 
 # Use Chromium as the default browser
-xdg-settings set default-web-browser chromium-browser.desktop
-xdg-mime default chromium-browser.desktop x-scheme-handler/http
-xdg-mime default chromium-browser.desktop x-scheme-handler/https
+xdg-settings set default-web-browser "$DISTRO_CHROMIUM.desktop"
+xdg-mime default "$DISTRO_CHROMIUM.desktop" x-scheme-handler/http
+xdg-mime default "$DISTRO_CHROMIUM.desktop" x-scheme-handler/https
 
 # Open video files with mpv
 xdg-mime default mpv.desktop video/mp4

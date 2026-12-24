@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# shellcheck source=lib/common/init.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
+
+# shellcheck source=lib/update.sh
+source "$SKEIN_LIB_DIR/update.sh"
+
+# shellcheck source=lib/state.sh
+source "$SKEIN_LIB_DIR/state.sh"
+
+require_cmd gum
+
+# -----------------------------------------------------------------------------
+# Confirmation
+# -----------------------------------------------------------------------------
+update_confirm() {
+  # Wrap inside the terminal, otherwise long lines break the border
+  local width=$(($(tput cols 2>/dev/null || echo 80) - 2))
+
+  gum style \
+    --border normal \
+    --padding "1 2" \
+    --width "$width" \
+    "Ready to update?" \
+    "" \
+    "The update process includes: Skein, $DISTRO_PACKAGE_MANAGER packages, Flatpaks, Cargo bins, and firmware." \
+    "" \
+    "• You cannot stop the update once you start!" \
+    "• Make sure you're connected to power or have a full battery"
+
+  confirm "Continue with update?"
+}
+
+# -----------------------------------------------------------------------------
+# Cleanup
+# -----------------------------------------------------------------------------
+
+update_started=0
+state_refreshed=0
+
+cleanup() {
+  local exit_code=$?
+
+  if [[ -n "${sudo_pid:-}" ]]; then
+    kill "$sudo_pid" 2>/dev/null || true
+  fi
+
+  hyprctl dispatch 'hl.dsp.window.tag({ tag = "-noidle" })' &>/dev/null || hyprctl dispatch tagwindow -- -noidle &>/dev/null || true
+
+  if [[ "$update_started" == 1 && "$state_refreshed" != 1 ]]; then
+    update_state_refresh || true
+  fi
+
+  state_clear "update-running" || true
+
+  exit "$exit_code"
+}
+
+# -----------------------------------------------------------------------------
+# Update
+# -----------------------------------------------------------------------------
+
+update_perform() {
+  info_heading "Starting update..."
+
+  state_set "update-running"
+
+  hyprctl dispatch 'hl.dsp.window.tag({ tag = "+noidle" })' &>/dev/null || hyprctl dispatch tagwindow +noidle &>/dev/null || true
+
+  info_heading "Updating git..."
+  "$SKEIN_LIBEXEC_DIR/skein-update-git"
+
+  info_heading "Running migrations..."
+  "$SKEIN_LIBEXEC_DIR/skein-update-migrate"
+
+  info_heading "Updating system packages..."
+  "$SKEIN_LIBEXEC_DIR/skein-update-system-pkgs"
+
+  info_heading "Updating cargo packages..."
+  "$SKEIN_LIBEXEC_DIR/skein-update-cargo"
+
+  info_heading "Updating flatpaks..."
+  "$SKEIN_LIBEXEC_DIR/skein-update-flatpak"
+
+  info_heading "Updating firmware..."
+  "$SKEIN_LIBEXEC_DIR/skein-update-firmware"
+
+  info_heading "Running post-update hooks..."
+  "$SKEIN_LIBEXEC_DIR/skein-hook" post-update
+  info 'Done.'
+}
+
+# -----------------------------------------------------------------------------
+# State Refresh
+# -----------------------------------------------------------------------------
+
+update_state_refresh() {
+  info_heading "Refreshing update state..."
+
+  if ! flock -u 9; then
+    info "Could not drop update lock. Skipping."
+    state_refreshed=1
+    return 0
+  fi
+
+  if "$SKEIN_LIBEXEC_DIR/systemd/skein-update-check" >/dev/null 2>&1; then
+    info "Update state refreshed."
+  else
+    info "Failed to refresh update state. Skipped."
+  fi
+
+  state_refreshed=1
+}
+
+# -----------------------------------------------------------------------------
+# Reboot/Restart Check
+# -----------------------------------------------------------------------------
+
+update_restart_check() {
+  if [[ -f "/run/reboot-required" ]]; then
+    printf '\n'
+    confirm "Updates require reboot. Ready?" && skein_exec skein-system-reboot
+  fi
+
+  if state_exists "relaunch-required"; then
+    printf '\n'
+    confirm "Updates require Hyprland relaunch. Ready?" && skein_exec skein-system-logout
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+
+trap cleanup EXIT
+
+if [[ "${1:-}" != "-y" ]]; then
+  update_confirm || {
+    info "Update cancelled."
+    exit 0
+  }
+fi
+
+sudo_keepalive
+sudo_pid=$!
+
+update_dirs_init ||
+  die "failed to initialize update dirs"
+
+exec 9>"$SKEIN_UPDATE_LOCK_FILE"
+
+flock -n 9 ||
+  die "another update operation is already running"
+
+update_started=1
+update_perform
+
+update_state_refresh
+
+info_heading "Update complete."
+
+update_restart_check

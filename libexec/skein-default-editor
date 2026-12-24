@@ -1,0 +1,66 @@
+#!/bin/bash
+
+# Set the default editor used by skein-launch-editor (ported from Omarchy).
+#   skein-default-editor                print the current default (the command that starts it)
+#   skein-default-editor <editor>       nvim, vim, helix, emacs, code or zed
+
+installing=false
+if [[ ${1:-} == "--install" ]]; then
+  installing=true
+  shift
+fi
+
+here="$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=lib/distro.sh
+source "$here/../lib/distro.sh" || exit 1
+editor_file="$HOME/.local/state/skein/defaults/editor"
+uwsm_default="$HOME/.config/uwsm/default"
+
+if (($# == 0)); then
+  if [[ -f $editor_file ]]; then
+    read -r editor <"$editor_file"
+  fi
+  [[ -n ${editor:-} ]] && echo "$editor" || echo "${EDITOR:-nvim}"
+  exit 0
+fi
+
+# selection: what you pick; command: what starts it; present: a command that exists once installed
+case "$1" in
+nvim | neovim) selection="nvim"; command="nvim"; present="nvim"; name="Neovim"; package="neovim"; glyph= ;;
+vim) selection="vim"; command="vim"; present="vim"; name="Vim"; package="$DISTRO_VIM_PACKAGE"; glyph= ;;
+helix | hx) selection="helix"; command="hx"; present="hx"; name="Helix"; package="helix"; glyph= ;;
+emacs) selection="emacs"; command="emacs"; present="emacs"; name="Emacs"; package="emacs"; glyph= ;;
+code | vscode) selection="code"; command="flatpak run com.visualstudio.code"; flatpak_id="com.visualstudio.code"; name="VSCode"; glyph= ;;
+zed | zeditor) selection="zed"; command="flatpak run dev.zed.Zed"; flatpak_id="dev.zed.Zed"; name="Zed"; glyph= ;;
+*)
+  echo "Usage: skein-default-editor <nvim|vim|helix|emacs|code|zed>" >&2
+  exit 1
+  ;;
+esac
+
+if [[ -n ${flatpak_id:-} ]]; then
+  flatpak info "$flatpak_id" >/dev/null 2>&1 && have=true || have=false
+else
+  "$here/skein-cmd-present" "$present" && have=true || have=false
+fi
+
+if [[ $have == false ]]; then
+  if [[ $installing == "false" ]]; then
+    exec "$here/skein-launch-floating-terminal-with-presentation" "$here/skein-default-editor" --install "$selection"
+  fi
+  if [[ -n ${flatpak_id:-} ]]; then
+    flatpak install -y flathub "$flatpak_id" || exit 1
+  else
+    distro_pkg_install "$package" || exit 1
+  fi
+fi
+
+mkdir -p "$(dirname "$editor_file")"
+printf '%s\n' "$command" >"$editor_file"
+
+# Terminal editors also become $EDITOR for the next login, so git and friends follow
+case "$selection" in
+nvim | vim | helix) [[ -f $uwsm_default ]] && sed -i -E "s|^export EDITOR=.*|export EDITOR=$command|" "$uwsm_default" ;;
+esac
+
+"$here/skein-notification-send" "$glyph" "$name is now the default editor"

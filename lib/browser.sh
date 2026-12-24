@@ -1,10 +1,13 @@
 # shellcheck shell=bash
 
-omadora_browser_cache_dir() {
-  printf '%s\n' "${OMADORA_CACHE_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/omadora}"
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/distro.sh"
+
+skein_browser_cache_dir() {
+  printf '%s\n' "${SKEIN_CACHE_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/skein}"
 }
 
-omadora_browser_desktop_dirs() {
+skein_browser_desktop_dirs() {
   printf '%s\n' \
     "$HOME/.local/share/applications" \
     "$HOME/.local/share/flatpak/exports/share/applications" \
@@ -14,12 +17,12 @@ omadora_browser_desktop_dirs() {
     /var/lib/flatpak/exports/share/applications
 }
 
-omadora_browser_desktop_mtime() {
+skein_browser_desktop_mtime() {
   [[ -f "$1" ]] || return 1
   stat -c '%Y' "$1" 2>/dev/null
 }
 
-omadora_browser_find_desktop_file() {
+skein_browser_find_desktop_file() {
   local browser="$1"
   local dir path
 
@@ -30,14 +33,14 @@ omadora_browser_find_desktop_file() {
       printf '%s\n' "$path"
       return
     fi
-  done < <(omadora_browser_desktop_dirs)
+  done < <(skein_browser_desktop_dirs)
 }
 
-omadora_browser_desktop_exec() {
+skein_browser_desktop_exec() {
   sed -n 's/^Exec=//p' "$1" | head -n1
 }
 
-omadora_browser_private_flag() {
+skein_browser_private_flag() {
   local browser="$1"
 
   case "${browser,,}" in
@@ -53,7 +56,7 @@ omadora_browser_private_flag() {
   esac
 }
 
-omadora_browser_supports_app_mode() {
+skein_browser_supports_app_mode() {
   local browser="$1"
 
   case "$browser" in
@@ -62,17 +65,17 @@ omadora_browser_supports_app_mode() {
   esac
 }
 
-omadora_browser_app_mode_browser() {
+skein_browser_app_mode_browser() {
   local default_browser="$1"
 
-  if omadora_browser_supports_app_mode "$default_browser"; then
+  if skein_browser_supports_app_mode "$default_browser"; then
     printf '%s\n' "$default_browser"
   else
-    printf '%s\n' "chromium-browser.desktop"
+    printf '%s\n' "$DISTRO_CHROMIUM.desktop"
   fi
 }
 
-omadora_browser_resolve() {
+skein_browser_resolve() {
   local browser="$1"
   local cache_name="$2"
   local command_mode="${3:-default}"
@@ -82,7 +85,7 @@ omadora_browser_resolve() {
   local desktop_file desktop_mtime exec_line
   local -a exec_parts=()
 
-  cache_dir="$(omadora_browser_cache_dir)"
+  cache_dir="$(skein_browser_cache_dir)"
   cache_file="$cache_dir/$cache_name"
 
   if [[ -r "$cache_file" ]]; then
@@ -93,17 +96,17 @@ omadora_browser_resolve() {
   if [[ "$cached_browser" == "$browser" &&
     -n "$cached_desktop_file" &&
     -f "$cached_desktop_file" &&
-    "$cached_desktop_mtime" == "$(omadora_browser_desktop_mtime "$cached_desktop_file")" &&
+    "$cached_desktop_mtime" == "$(skein_browser_desktop_mtime "$cached_desktop_file")" &&
     -n "$cached_browser_command" ]]; then
-    OMADORA_BROWSER_COMMAND="$cached_browser_command"
-    OMADORA_BROWSER_PRIVATE_FLAG="$cached_private_flag"
+    SKEIN_BROWSER_COMMAND="$cached_browser_command"
+    SKEIN_BROWSER_PRIVATE_FLAG="$cached_private_flag"
     return 0
   fi
 
-  desktop_file="$(omadora_browser_find_desktop_file "$browser")"
+  desktop_file="$(skein_browser_find_desktop_file "$browser")"
   [[ -n "$desktop_file" ]] || return 1
 
-  exec_line="$(omadora_browser_desktop_exec "$desktop_file")"
+  exec_line="$(skein_browser_desktop_exec "$desktop_file")"
   [[ -n "$exec_line" ]] || return 1
 
   read -ra exec_parts <<<"$exec_line"
@@ -111,25 +114,25 @@ omadora_browser_resolve() {
   if [[ "$command_mode" == "flatpak-app-id" ]]; then
     case "${exec_parts[0]}" in
     flatpak | */flatpak)
-      OMADORA_BROWSER_COMMAND="${exec_parts[0]} run ${browser%.desktop}"
+      SKEIN_BROWSER_COMMAND="${exec_parts[0]} run ${browser%.desktop}"
       ;;
     *)
-      OMADORA_BROWSER_COMMAND="${exec_parts[0]}"
+      SKEIN_BROWSER_COMMAND="${exec_parts[0]}"
       ;;
     esac
   else
-    OMADORA_BROWSER_COMMAND="${exec_parts[0]}"
+    SKEIN_BROWSER_COMMAND="${exec_parts[0]}"
   fi
 
-  OMADORA_BROWSER_PRIVATE_FLAG="$(omadora_browser_private_flag "$browser")"
-  desktop_mtime="$(omadora_browser_desktop_mtime "$desktop_file")"
+  SKEIN_BROWSER_PRIVATE_FLAG="$(skein_browser_private_flag "$browser")"
+  desktop_mtime="$(skein_browser_desktop_mtime "$desktop_file")"
 
   mkdir -p "$cache_dir"
   {
     printf 'cached_browser=%q\n' "$browser"
     printf 'cached_desktop_file=%q\n' "$desktop_file"
     printf 'cached_desktop_mtime=%q\n' "$desktop_mtime"
-    printf 'cached_browser_command=%q\n' "$OMADORA_BROWSER_COMMAND"
-    printf 'cached_private_flag=%q\n' "$OMADORA_BROWSER_PRIVATE_FLAG"
+    printf 'cached_browser_command=%q\n' "$SKEIN_BROWSER_COMMAND"
+    printf 'cached_private_flag=%q\n' "$SKEIN_BROWSER_PRIVATE_FLAG"
   } >"$cache_file"
 }

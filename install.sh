@@ -4,24 +4,28 @@
 set -eEo pipefail
 
 # Define paths
-export OMADORA_PATH="$HOME/.local/share/omadora"
-export OMADORA_INSTALL="$OMADORA_PATH/install"
-export PATH="$OMADORA_PATH/bin:$PATH"
+export SKEIN_PATH="$HOME/.local/share/skein"
+export SKEIN_INSTALL="$SKEIN_PATH/install"
+export PATH="$SKEIN_PATH/bin:$PATH"
 
-# Detect Nobara (Fedora-based, ships its own desktop, drivers and repos)
-# shellcheck source=/dev/null
-source /etc/os-release
-if [[ "${ID:-}" == "nobara" ]]; then
-  export OMADORA_NOBARA=true
+# The adapter of this distribution (distro/)
+# shellcheck source=lib/distro.sh
+source "$SKEIN_PATH/lib/distro.sh"
+
+# Login keyring: gnome (default), or kwallet where the distribution supports it (Nobara)
+export SKEIN_KEYRING="${SKEIN_KEYRING:-gnome}"
+if [[ $SKEIN_KEYRING != "gnome" ]] && [[ $SKEIN_KEYRING != "kwallet" || -z $DISTRO_KWALLET ]]; then
+  echo "WARNING: SKEIN_KEYRING=$SKEIN_KEYRING is not supported here, using gnome." >&2
+  export SKEIN_KEYRING=gnome
 fi
 
-install_log="$HOME/omadora-install.log"
+install_log="$HOME/skein-install.log"
 exec > >(tee -a "$install_log") 2>&1
 echo "Logging install output to: $install_log"
 
 # Install
-source "$OMADORA_INSTALL/preflight/all.sh"
-source "$OMADORA_INSTALL/packaging/all.sh"
-source "$OMADORA_INSTALL/config/all.sh"
-source "$OMADORA_INSTALL/login/all.sh"
-source "$OMADORA_INSTALL/post-install/all.sh"
+source "$SKEIN_INSTALL/preflight/all.sh"
+source "$SKEIN_INSTALL/packaging/all.sh"
+source "$SKEIN_INSTALL/config/all.sh"
+source "$SKEIN_INSTALL/login/all.sh"
+source "$SKEIN_INSTALL/post-install/all.sh"

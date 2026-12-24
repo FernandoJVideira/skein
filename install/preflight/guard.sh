@@ -1,5 +1,5 @@
 abort() {
-  echo -e "\e[31mOmadora install requires: $1\e[0m"
+  echo -e "\e[31mSkein install requires: $1\e[0m"
   echo
 
   read -rp "Proceed anyway on your own accord and without assistance? [y/N] " response
@@ -9,27 +9,12 @@ abort() {
   esac
 }
 
-# Must be Fedora 44 (or Nobara 44, which is built on it)
-[[ -f /etc/os-release ]] || abort "Fedora 44"
-# shellcheck source=/dev/null
-source /etc/os-release
-[[ "${ID:-}" =~ ^(fedora|nobara)$ && "${VERSION_ID:-}" == "44" ]] || abort "Fedora 44 or Nobara 44"
-
 # Must not be running as root
 if [ "$EUID" -eq 0 ]; then
   abort "Running as user (not root)"
 fi
 
-# Must be x86_64 or aarch64
-if [ "$(uname -m)" != "x86_64" ] && [ "$(uname -m)" != "aarch64" ]; then
-  abort "x86_64 or aarch64 CPU"
-fi
-
-# Should be a core only install (Nobara installs alongside its existing desktop)
-if [[ -z "${OMADORA_NOBARA:-}" ]]; then
-  groups=$(dnf group list --installed --hidden -q | awk 'NR>1 {print $1}')
-  [ "$groups" != "core" ] && abort "Core only Fedora install"
-fi
+source "$DISTRO_DIR/install/guard.sh"
 
 # Cleared all guards
 echo "Guards: OK"

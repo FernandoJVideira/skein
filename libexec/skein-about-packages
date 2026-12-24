@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# Print how many packages are installed
+
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/distro.sh" || exit 1
+
+distro_pkg_count

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=lib/common/init.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/common/init.sh"
+
+# shellcheck source=lib/update.sh
+source "$SKEIN_LIB_DIR/update.sh"
+
+require_cmd jq
+
+# -----------------------------------------------------------------------------
+# Init
+# -----------------------------------------------------------------------------
+update_dirs_init ||
+  die "failed to initialize update dirs"
+
+# -----------------------------------------------------------------------------
+# Locking
+# -----------------------------------------------------------------------------
+exec 9>"$SKEIN_UPDATE_LOCK_FILE"
+
+# Exit silently if another check/update is already running
+flock -n 9 || exit 0
+
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
+waybar_module_refresh() {
+  skein_run skein-bar-refresh update
+}
+
+# -----------------------------------------------------------------------------
+# Perform Update Check
+# -----------------------------------------------------------------------------
+info 'Starting update check...'
+
+info 'Collecting skein updates...'
+update_collect_skein ||
+  error "failed to collect skein updates"
+
+info "Collecting $DISTRO_PACKAGE_MANAGER updates..."
+update_collect_packages ||
+  error "failed to collect $DISTRO_PACKAGE_MANAGER updates"
+
+info 'Collecting cargo updates...'
+update_collect_cargo ||
+  error "failed to collect cargo updates"
+
+info 'Collecting flatpak updates...'
+update_collect_flatpak ||
+  error "failed to collect flatpak updates"
+
+info 'Collecting firmware updates...'
+update_collect_firmware ||
+  error "failed to collect firmware updates"
+
+info 'Writing update state...'
+update_write_state ||
+  die "failed to write update state"
+
+waybar_module_refresh ||
+  debug "Failed to update Waybar module"
+
+info "Finished update check."

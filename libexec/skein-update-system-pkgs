@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=lib/common/init.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
+
+# shellcheck source=lib/distro.sh
+source "$SKEIN_LIB_DIR/distro.sh"
+
+# A driver update leaves the old kernel module loaded; the greeter then fails with "API mismatch"
+check_nvidia_mismatch() {
+  local version_file="${SKEIN_NVIDIA_VERSION_FILE:-/proc/driver/nvidia/version}"
+  local loaded installed lib
+  [[ -r $version_file ]] || return 0
+  loaded=$(grep -m1 'Module' "$version_file" | grep -oE -m1 '[0-9]+\.[0-9]+(\.[0-9]+)+') || return 0
+  for lib in ${SKEIN_NVIDIA_LIB_DIRS:-/usr/lib64 /usr/lib}; do
+    installed=$(compgen -G "$lib/libnvidia-ml.so.*.*.*" | head -n1) || continue
+    [[ -n $installed ]] && { installed=${installed#*libnvidia-ml.so.}; break; }
+    installed=""
+  done
+  [[ -n $installed && $loaded != "$installed" ]] || return 0
+  warn "NVIDIA driver updated (loaded $loaded, installed $installed): reboot before logging out or the login screen will fail"
+  sudo touch /run/reboot-required || true
+}
+
+info "Updating system packages"
+
+distro_upgrade ||
+  die "failed to upgrade system packages"
+
+if distro_restart_needed; then
+  sudo touch /run/reboot-required
+fi
+
+check_nvidia_mismatch || true
