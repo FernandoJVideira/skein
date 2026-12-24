@@ -8,7 +8,7 @@ configure_skein_login_keyring() {
   printf '%s\n' "$default_keyring" >"$keyrings_dir/default"
 
   # greetd's PAM file is handled by skein-greeter, so Nobara keeps its authselect profile
-  [[ -n "${SKEIN_NOBARA:-}" ]] && return 0
+  [[ $DISTRO_ID == "nobara" ]] && return 0
 
   local profile_name="skein"
   local profile_id="custom/$profile_name"
@@ -33,7 +33,19 @@ configure_skein_login_keyring() {
 }
 
 # Nobara with KWallet keeps the display manager's keyring setup
-if [[ -z "${SKEIN_NOBARA:-}" || "${SKEIN_KEYRING:-gnome}" == "gnome" ]]; then
+if [[ $DISTRO_ID != "nobara" || "${SKEIN_KEYRING:-gnome}" == "gnome" ]]; then
   configure_skein_login_keyring
 fi
 unset -f configure_skein_login_keyring
+
+source "$DISTRO_DIR/install/selinux.sh"
+
+# Nobara keeps its own boot splash, which also avoids rebuilding its initramfs
+if [[ $DISTRO_ID != "nobara" ]]; then
+  # Let PAM unlock a user-manager-owned keyring daemon before a graphical session starts
+  systemctl --user enable gnome-keyring-daemon.socket
+
+  if [[ "$(plymouth-set-default-theme)" != "sliced" ]]; then
+    skein-exec skein-refresh-plymouth
+  fi
+fi

@@ -1,15 +1,15 @@
 # Install base groups (Nobara already ships a full desktop and its own multimedia stack,
 # but still needs the development headers for the cargo builds)
-if [[ -n "${SKEIN_NOBARA:-}" ]]; then
+if [[ $DISTRO_ID == "nobara" ]]; then
   sudo dnf group install -y development-libs
 else
-  mapfile -t groups < <(grep -v '^#' "$SKEIN_INSTALL/skein-base.groups" | grep -v '^$')
+  mapfile -t groups < <(distro_list base.groups)
   sudo dnf group install -y "${groups[@]}"
 fi
 
 # Install base packages
-mapfile -t packages < <(grep -v '^#' "$SKEIN_INSTALL/skein-base.packages" | grep -v '^$')
-if [[ -n "${SKEIN_NOBARA:-}" ]]; then
+mapfile -t packages < <(distro_list base.packages)
+if [[ $DISTRO_ID == "nobara" ]]; then
   # Keep NetworkManager instead of iwd/systemd-networkd and Nobara's cardwire
   # conflicts with switcheroo-control
   skip='iwd|systemd-networkd-defaults|switcheroo-control'
@@ -20,7 +20,7 @@ fi
 sudo dnf install -y "${packages[@]}"
 
 # Drop KWallet when GNOME Keyring is the secret service, unless something else needs it
-if [[ -n "${SKEIN_NOBARA:-}" && "${SKEIN_KEYRING:-gnome}" == "gnome" ]]; then
+if [[ $DISTRO_ID == "nobara" && "${SKEIN_KEYRING:-gnome}" == "gnome" ]]; then
   kwallet_set=(pam-kwallet kf6-kwallet kf6-kwallet-libs kf5-kwallet kf5-kwallet-libs)
   kwallet_installed=()
   for pkg in "${kwallet_set[@]}"; do
@@ -38,11 +38,11 @@ if [[ -n "${SKEIN_NOBARA:-}" && "${SKEIN_KEYRING:-gnome}" == "gnome" ]]; then
 fi
 
 # Install copr packages
-mapfile -t packages < <(grep -v '^#' "$SKEIN_INSTALL/skein-copr.packages" | grep -v '^$')
+mapfile -t packages < <(distro_list copr.packages)
 sudo dnf install -y "${packages[@]}"
 
 # The COPR's hyprland-devel needs its own glaze-devel; hold it so Nobara's updater doesn't hit terra's newer one
-if [[ -n "${SKEIN_NOBARA:-}" ]]; then
+if [[ $DISTRO_ID == "nobara" ]]; then
   (
     if rpm -q glaze-devel >/dev/null 2>&1; then
       locks=$(dnf5 versionlock list 2>/dev/null) || exit 1

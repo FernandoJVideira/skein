@@ -4,6 +4,9 @@ set -euo pipefail
 # shellcheck source=lib/common/init.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
+# shellcheck source=lib/distro.sh
+source "$SKEIN_LIB_DIR/distro.sh"
+
 # A driver update leaves the old kernel module loaded; the greeter then fails with "API mismatch"
 check_nvidia_mismatch() {
   local version_file="${SKEIN_NVIDIA_VERSION_FILE:-/proc/driver/nvidia/version}"
@@ -20,31 +23,12 @@ check_nvidia_mismatch() {
   sudo touch /run/reboot-required || true
 }
 
-# Nobara ships its own updater that applies required package fixups
-if has_cmd nobara-sync; then
-  info "Updating system packages (nobara-sync)"
-  nobara-sync cli ||
-    die "failed to upgrade system packages"
-  if ! dnf5 needs-restarting >/dev/null 2>&1; then
-    sudo touch /run/reboot-required
-  fi
-  check_nvidia_mismatch || true
-  exit 0
-fi
-
-require_cmd dnf5
-
 info "Updating system packages"
 
-sudo dnf5 --refresh makecache ||
-  die "failed to update cache"
-
-sudo dnf5 upgrade -y ||
+distro_upgrade ||
   die "failed to upgrade system packages"
 
-# Fedora: use dnf needs-restarting to detect if a reboot is recommended/required.
-# Non-zero exit status indicates a reboot is needed.
-if ! dnf5 needs-restarting >/dev/null 2>&1; then
+if distro_restart_needed; then
   sudo touch /run/reboot-required
 fi
 

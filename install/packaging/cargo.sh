@@ -1,5 +1,5 @@
 # Build cargo bins
-# INFO: Dnf packages added for cargo builds:
+# INFO: Fedora packages added for cargo builds:
 #   cargo clang gtk4-devel libadwaita-devel libepoxy-devel
 cargo_bin_dir="$HOME/.cargo/bin"
 case ":$PATH:" in
@@ -21,6 +21,6 @@ install_cargo_bin() {
 
 install_cargo_bin cargo-update cargo-install-update
 install_cargo_bin bluetui
-# Impala manages iwd, which Nobara doesn't use (Wi-Fi goes through NetworkManager/nmtui)
-[[ -z "${SKEIN_NOBARA:-}" ]] && install_cargo_bin impala
+# Impala manages iwd; with NetworkManager, Wi-Fi goes through nmtui
+[[ $DISTRO_WIFI == "iwd" ]] && install_cargo_bin impala
 install_cargo_bin satty

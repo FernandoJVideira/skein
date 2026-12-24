@@ -14,6 +14,6 @@ source "$SKEIN_INSTALL/config/skein-toggles.sh"
 source "$SKEIN_INSTALL/config/icon-pack.sh"
 source "$SKEIN_INSTALL/config/share-picker.sh"
 
-source "$SKEIN_INSTALL/config/hardware/network.sh"
+source "$DISTRO_DIR/install/services.sh"
 source "$SKEIN_INSTALL/config/hardware/power.sh"
 source "$SKEIN_INSTALL/config/hardware/nvidia.sh"

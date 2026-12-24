@@ -4,6 +4,9 @@ set -euo pipefail
 # shellcheck source=lib/common/init.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../lib/common/init.sh"
 
+# shellcheck source=lib/distro.sh
+source "$SKEIN_LIB_DIR/distro.sh"
+
 require_cmd jq
 
 readonly STATE_FILE="${SKEIN_STATE_HOME}/update/state.json"
@@ -87,6 +90,7 @@ now="$(date +%s)"
 output=""
 if ! output="$(
   jq -c \
+    --arg package_manager "$DISTRO_PACKAGE_MANAGER" \
     --argjson now "$now" \
     --argjson reboot_required "$reboot_required" \
     --argjson relaunch_required "$relaunch_required" \
@@ -131,7 +135,7 @@ if ! output="$(
   ([0, ($now - .meta.timestamp | floor)] | max) as $age
   | ($age >= 43200) as $stale
   | [
-      {name:"DNF", data:.updates.dnf},
+      {name:$package_manager, data:.updates.dnf},
       {name:"Flatpak", data:.updates.flatpak},
       {name:"Cargo", data:.updates.cargo},
       {name:"Firmware", data:.updates.firmware}

@@ -7,7 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../lib/common/init.sh"
 # shellcheck source=lib/update.sh
 source "$SKEIN_LIB_DIR/update.sh"
 
-require_cmd dnf5 jq
+require_cmd jq
 
 # -----------------------------------------------------------------------------
 # Init
@@ -39,9 +39,9 @@ info 'Collecting skein updates...'
 update_collect_skein ||
   error "failed to collect skein updates"
 
-info 'Collecting dnf updates...'
-update_collect_dnf ||
-  error "failed to collect dnf updates"
+info "Collecting $DISTRO_PACKAGE_MANAGER updates..."
+update_collect_packages ||
+  error "failed to collect $DISTRO_PACKAGE_MANAGER updates"
 
 info 'Collecting cargo updates...'
 update_collect_cargo ||

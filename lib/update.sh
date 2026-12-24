@@ -1,3 +1,6 @@
+# shellcheck source=lib/distro.sh
+source "$SKEIN_LIB_DIR/distro.sh"
+
 readonly SKEIN_UPDATE_STATE_DIR="${SKEIN_STATE_HOME}/update"
 readonly SKEIN_UPDATE_CACHE_DIR="${SKEIN_CACHE_HOME}/update"
 
@@ -78,33 +81,21 @@ update_collect_skein() {
   fi
 }
 
-update_collect_dnf() {
-  if ! dnf5 -q --refresh makecache >/dev/null 2>&1; then
+# The distribution's own packages. The state keys keep their "dnf" names on every distribution, so
+# the JSON its consumers read stays the same.
+update_collect_packages() {
+  if ! distro_updates >"$SKEIN_UPDATE_DNF_UPGRADES_LIST"; then
     dnf_status="error"
     with_errors=true
     return 1
   fi
-
-  # check-upgrade honours repo priority; repoquery --upgrades does not and
-  # reports packages that `dnf upgrade` will never install. Exit 100 = updates.
-  local check_output check_rc=0
-  check_output="$(dnf5 -q check-upgrade 2>/dev/null)" || check_rc=$?
-  if ((check_rc != 0 && check_rc != 100)); then
-    dnf_status="error"
-    with_errors=true
-    return 1
-  fi
-  awk 'NF >= 3 && $1 ~ /\.[^.]+$/ { sub(/\.[^.]+$/, "", $1); print $1 }' \
-    <<<"$check_output" | sort -u >"$SKEIN_UPDATE_DNF_UPGRADES_LIST"
 
   dnf_package_total="$(
     grep -cve '^[[:space:]]*$' "$SKEIN_UPDATE_DNF_UPGRADES_LIST" ||
       true
   )"
 
-  if ! dnf5 -q advisory info --updates --json \
-    >"$SKEIN_UPDATE_DNF_ADVISORIES_JSON" \
-    2>/dev/null; then
+  if ! distro_advisories >"$SKEIN_UPDATE_DNF_ADVISORIES_JSON"; then
     dnf_status="error"
     with_errors=true
     return 1

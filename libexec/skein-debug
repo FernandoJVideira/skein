@@ -26,6 +26,8 @@ while (($# > 0)); do
 done
 
 here="$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=lib/distro.sh
+source "$here/../lib/distro.sh" || exit 1
 LOG_FILE="/tmp/skein-debug.log"
 
 if [[ $NO_SUDO == "true" ]]; then
@@ -90,7 +92,7 @@ $(coredumpctl list --no-pager 2>&1 | tail -n 15)
 =========================================
 INSTALLED PACKAGES
 =========================================
-$(rpm -qa --qf '%{NAME} %{VERSION}-%{RELEASE}\n' 2>/dev/null | sort)
+$(distro_pkg_versions)
 REPORT
 
 if [[ $PRINT_ONLY == "true" ]]; then

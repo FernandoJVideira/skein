@@ -1,6 +1,6 @@
 source "$SKEIN_INSTALL/preflight/sudo-keep-alive.sh"
 source "$SKEIN_INSTALL/preflight/trap-errors.sh"
 source "$SKEIN_INSTALL/preflight/guard.sh"
-source "$SKEIN_INSTALL/preflight/dnf.sh"
+source "$DISTRO_DIR/install/repositories.sh"
 source "$SKEIN_INSTALL/preflight/migrations.sh"
 source "$SKEIN_INSTALL/preflight/first-run-mode.sh"

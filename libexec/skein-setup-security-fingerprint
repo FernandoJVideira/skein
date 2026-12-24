@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/distro.sh"
+
 # Set up fingerprint authentication for sudo, polkit, and lock screen
 
 echo -e "\e[32mSetting up fingerprint reader for authentication.\e[0m"
@@ -9,7 +12,7 @@ sudo -v || exit 1
 
 echo
 echo -e "\e[32mChecking required packages installed...\e[0m"
-sudo dnf install -y fprintd fprintd-pam lsusb
+distro_pkg_install "${DISTRO_FINGERPRINT_PACKAGES[@]}"
 
 echo
 echo -e "\e[32mChecking for fingerprint reader...\e[0m"
@@ -22,10 +25,7 @@ fi
 
 echo
 echo -e "\e[32mEnabling fingerprint authentication...\e[0m"
-if ! authselect current | grep -q "with-fingerprint"; then
-  sudo authselect enable-feature with-fingerprint
-  sudo authselect apply-changes
-fi
+distro_auth_enable fingerprint
 echo "Done."
 
 echo

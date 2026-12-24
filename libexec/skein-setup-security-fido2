@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/distro.sh"
+
 # Set up FIDO2 authentication for sudo and polkit
 
 echo -e "\e[32mSetting up FIDO U2F device for authentication.\e[0m"
@@ -9,7 +12,7 @@ sudo -v || exit 1
 
 echo
 echo -e "\e[32mChecking required packages installed...\e[0m"
-sudo dnf install -y fido2-tools pamu2fcfg
+distro_pkg_install "${DISTRO_FIDO2_PACKAGES[@]}"
 
 echo
 echo -e "\e[32mChecking for device...\e[0m"
@@ -22,10 +25,7 @@ echo "U2F device detected."
 
 echo
 echo -e "\e[32mEnabling U2F authentication...\e[0m"
-if ! authselect current | grep -q "with-pam-u2f"; then
-  sudo authselect enable-feature with-pam-u2f
-  sudo authselect apply-changes
-fi
+distro_auth_enable fido2
 echo "Done."
 
 echo

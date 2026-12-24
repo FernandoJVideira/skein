@@ -2,7 +2,7 @@
 
 # Quickshell login screen on greetd, styled like Omarchy's: skein-greeter [install|sync [--auto]|rollback|status]
 #   install   install greetd and cage, deploy the greeter (default/greeter), make greetd the login manager
-#             (SDDM on Arch stays installed, just disabled). Takes effect at the next boot.
+#             (an older one stays installed, just disabled). Takes effect at the next boot.
 #   sync      write the colors, user name, logo and main monitor of the active Skein theme into the
 #             greeter. "--auto" (run on every theme change) does nothing when the greeter isn't installed.
 #   rollback  make the previous login manager the login manager again.
@@ -13,15 +13,9 @@ SKEIN_PATH="${SKEIN_PATH:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/..}"
 dir=/usr/local/share/skein-greeter
 current="${SKEIN_CONFIG_HOME:-$HOME/.config/skein}/current"
 
-if command -v pacman >/dev/null; then
-  old_dm=sddm
-  install_packages() { sudo pacman -S --needed --noconfirm greetd cage; }
-  package_installed() { pacman -Qq "$1" &>/dev/null; }
-else
-  old_dm=""
-  install_packages() { sudo dnf install -y greetd cage; }
-  package_installed() { rpm -q "$1" &>/dev/null; }
-fi
+# shellcheck source=lib/distro.sh
+source "$SKEIN_PATH/lib/distro.sh"
+old_dm="$DISTRO_OLD_LOGIN_MANAGER"
 
 die() { printf 'skein-greeter: %s\n' "$*" >&2; exit 1; }
 
@@ -84,8 +78,8 @@ QML
 # shellcheck disable=SC2033  # `sudo install` below is the program
 install() {
   echo "Installing greetd and cage..."
-  install_packages
-  for p in greetd cage quickshell; do package_installed "$p" || die "$p is not installed"; done
+  distro_pkg_install greetd cage
+  for p in greetd cage quickshell; do distro_pkg_installed "$p" || die "$p is not installed"; done
 
   echo "Installing the Quickshell greeter into $dir..."
   sudo install -d -o "$(id -un)" -g "$(id -gn)" "$dir"
@@ -107,10 +101,10 @@ user = "$greeter_user"
 TOML
 
   # unlock the keyring at login, like the display manager it replaces did (SKEIN_KEYRING:
-  # gnome by default, kwallet only on Nobara)
+  # gnome by default, kwallet where the distribution supports it)
   local want=${SKEIN_KEYRING:-gnome} other m so pam=/etc/pam.d/greetd module="" lib
-  if [[ $want == kwallet && -z ${SKEIN_NOBARA:-} ]]; then
-    echo "WARNING: SKEIN_KEYRING=kwallet is only supported on Nobara, using gnome." >&2
+  if [[ $want == kwallet && -z $DISTRO_KWALLET ]]; then
+    echo "WARNING: SKEIN_KEYRING=kwallet is not supported on this distribution, using gnome." >&2
     want=gnome
   fi
   [[ $want == kwallet ]] && other=gnome || other=kwallet
@@ -141,7 +135,7 @@ TOML
 
 rollback() {
   [[ -n $old_dm ]] || die "there is no previous login manager to go back to"
-  package_installed "$old_dm" || die "$old_dm isn't installed, install it first"
+  distro_pkg_installed "$old_dm" || die "$old_dm isn't installed, install it first"
   sudo systemctl disable greetd.service 2>/dev/null || true
   sudo systemctl enable --force "$old_dm.service"
   echo "$old_dm is the login manager from the next boot."
@@ -150,7 +144,7 @@ rollback() {
 status() {
   printf 'display manager: %s\n' "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null || echo none)"
   for p in greetd cage ${old_dm:+"$old_dm"}; do
-    package_installed "$p" && echo "$p installed" || echo "$p missing"
+    distro_pkg_installed "$p" && echo "$p installed" || echo "$p missing"
   done
   [[ -n ${XDG_SESSION_ID:-} ]] && printf 'this session came from: %s\n' "$(loginctl show-session "$XDG_SESSION_ID" -p Service --value 2>/dev/null)"
   return 0

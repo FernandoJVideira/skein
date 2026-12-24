@@ -8,7 +8,7 @@ ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland
 ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
-ExecStart=/usr/libexec/xfce-polkit
+ExecStart=%h/.local/share/skein/libexec/systemd/skein-polkitagent
 Slice=session.slice
 TimeoutStopSec=5sec
 Restart=on-failure

@@ -2,8 +2,7 @@
 # user-level GNOME Keyring socket without granting access to other user sockets.
 install_skein_keyring_policy() {
   local policy_name="local_skein_gnome_keyring"
-  local install_root="${SKEIN_INSTALL:-$SKEIN_PATH/install}"
-  local policy_source="$install_root/login/selinux/$policy_name.te"
+  local policy_source="$SKEIN_PATH/distro/fedora/install/selinux/$policy_name.te"
   local policy_makefile="/usr/share/selinux/devel/Makefile"
   local policy_build_dir
 

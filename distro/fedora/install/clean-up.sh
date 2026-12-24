@@ -1,12 +1,12 @@
 # Nobara keeps its desktop, NetworkManager and multimedia groups
-[[ -n "${SKEIN_NOBARA:-}" ]] && return 0
+[[ $DISTRO_ID == "nobara" ]] && return 0
 
 # Remove unwanted groups
-mapfile -t groups < <(grep -v '^#' "$SKEIN_INSTALL/skein-removed.groups" | grep -v '^$')
+mapfile -t groups < <(distro_list removed.groups)
 sudo dnf group remove -y "${groups[@]}"
 
 # Remove unwanted packages
-mapfile -t packages < <(grep -v '^#' "$SKEIN_INSTALL/skein-removed.packages" | grep -v '^$')
+mapfile -t packages < <(distro_list removed.packages)
 sudo dnf remove -y "${packages[@]}"
 
 # Remove NetworkManager configuration

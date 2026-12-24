@@ -1,5 +1,5 @@
 # Nobara keeps NetworkManager
-[[ -n "${SKEIN_NOBARA:-}" ]] && return 0
+[[ $DISTRO_ID == "nobara" ]] && return 0
 
 # systemd-networkd-defaults provides the DHCP network profiles for wired and WiFi.
 sudo systemctl enable systemd-networkd.service

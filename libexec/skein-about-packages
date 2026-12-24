@@ -1,26 +1,8 @@
 #!/bin/bash
 
-# Print how many packages are installed (rpm on Fedora and Nobara, pacman on Arch). Counting takes
-# over a second on rpm, so the result is cached until the package database changes.
+# Print how many packages are installed
 
-if command -v pacman >/dev/null; then
-  pacman -Qq 2>/dev/null | wc -l
-  exit 0
-fi
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/distro.sh" || exit 1
 
-db=/usr/lib/sysimage/rpm/rpmdb.sqlite
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/skein/package-count"
-stamp="$(stat -c %Y "$db" 2>/dev/null)"
-
-if [[ -n $stamp && -f $cache ]]; then
-  read -r cached_stamp count <"$cache"
-  if [[ $cached_stamp == "$stamp" && -n $count ]]; then
-    echo "$count"
-    exit 0
-  fi
-fi
-
-count="$(rpm -qa 2>/dev/null | wc -l)"
-mkdir -p "$(dirname "$cache")"
-echo "$stamp $count" >"$cache"
-echo "$count"
+distro_pkg_count

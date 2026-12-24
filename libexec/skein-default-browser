@@ -11,6 +11,8 @@ if [[ ${1:-} == "--install" ]]; then
 fi
 
 here="$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=lib/distro.sh
+source "$here/../lib/distro.sh" || exit 1
 
 if (($# == 0)); then
   case "$(env -u BROWSER xdg-settings get default-web-browser)" in
@@ -29,8 +31,8 @@ fi
 
 # Each browser: name, desktop file, a command that exists once installed, and how to install it
 case "$1" in
-chromium) browser="chromium"; name="Chromium"; desktop_id="chromium-browser.desktop"; present="chromium-browser"; dnf_package="chromium"; glyph= ;;
-firefox) browser="firefox"; name="Firefox"; desktop_id="firefox.desktop"; present="firefox"; dnf_package="firefox"; glyph=󰈹 ;;
+chromium) browser="chromium"; name="Chromium"; desktop_id="$DISTRO_CHROMIUM.desktop"; present="$DISTRO_CHROMIUM"; package="chromium"; glyph= ;;
+firefox) browser="firefox"; name="Firefox"; desktop_id="firefox.desktop"; present="firefox"; package="firefox"; glyph=󰈹 ;;
 helium) browser="helium"; name="Helium"; desktop_id="helium.desktop"; present="helium"; glyph=󰖟 ;;
 # Brave, Chrome and Edge installed from their own repos win over the Flatpak versions
 brave)
@@ -71,8 +73,8 @@ if ! installed; then
 
   if [[ -n ${flatpak_id:-} ]]; then
     flatpak install -y flathub "$flatpak_id" || exit 1
-  elif [[ -n ${dnf_package:-} ]]; then
-    sudo dnf install -y "$dnf_package" || exit 1
+  elif [[ -n ${package:-} ]]; then
+    distro_pkg_install "$package" || exit 1
   else
     echo "Install $name yourself, then choose it again." >&2
     exit 1

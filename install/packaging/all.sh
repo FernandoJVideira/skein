@@ -1,4 +1,4 @@
-source "$SKEIN_INSTALL/packaging/base.sh"
+source "$DISTRO_DIR/install/packages.sh"
 source "$SKEIN_INSTALL/packaging/cargo.sh"
 source "$SKEIN_INSTALL/packaging/flatpak.sh"
 source "$SKEIN_INSTALL/packaging/fonts.sh"

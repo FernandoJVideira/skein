@@ -11,6 +11,8 @@ if [[ ${1:-} == "--install" ]]; then
 fi
 
 here="$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=lib/distro.sh
+source "$here/../lib/distro.sh" || exit 1
 list="$HOME/.config/xdg-terminals.list"
 
 if (($# == 0)); then
@@ -41,7 +43,7 @@ if "$here/skein-cmd-missing" "$terminal"; then
   if [[ $installing == "false" ]]; then
     exec "$here/skein-launch-floating-terminal-with-presentation" "$here/skein-default-terminal" --install "$terminal"
   fi
-  sudo dnf install -y "$terminal" || exit 1
+  distro_pkg_install "$terminal" || exit 1
 fi
 
 # The chosen terminal first; the rest of the list stays as fallbacks

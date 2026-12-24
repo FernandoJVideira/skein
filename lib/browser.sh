@@ -1,5 +1,8 @@
 # shellcheck shell=bash
 
+# shellcheck source=lib/distro.sh
+source "$(dirname "${BASH_SOURCE[0]}")/distro.sh"
+
 skein_browser_cache_dir() {
   printf '%s\n' "${SKEIN_CACHE_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/skein}"
 }
@@ -68,7 +71,7 @@ skein_browser_app_mode_browser() {
   if skein_browser_supports_app_mode "$default_browser"; then
     printf '%s\n' "$default_browser"
   else
-    printf '%s\n' "chromium-browser.desktop"
+    printf '%s\n' "$DISTRO_CHROMIUM.desktop"
   fi
 }
 
