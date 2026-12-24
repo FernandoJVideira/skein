@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent",
+  "description": "An agent program on this machine, and what it was found to be able to do.",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "version", "capabilities"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "minLength": 1, "description": "Skein's short name for the program, such as claude. Not a model or a provider." },
+    "name": { "type": "string", "minLength": 1, "description": "The name to show." },
+    "version": { "type": ["string", "null"], "description": "The version the capabilities were checked for. Null when the program did not tell." },
+    "capabilities": {
+      "type": "object",
+      "description": "Each is yes, no or unknown. One that is missing is unknown.",
+      "properties": {
+        "task": { "enum": ["yes", "no", "unknown"], "description": "Can be started with a task." },
+        "context": { "enum": ["yes", "no", "unknown"], "description": "Takes notes for the task apart from the task itself." },
+        "unattended": { "enum": ["yes", "no", "unknown"], "description": "Can do a task without a conversation and return a result." },
+        "usage": { "enum": ["yes", "no", "unknown"], "description": "Reports the tokens of an unattended run." }
+      },
+      "additionalProperties": { "enum": ["yes", "no", "unknown"] }
+    }
+  }
+}

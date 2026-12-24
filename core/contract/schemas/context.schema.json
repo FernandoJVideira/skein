@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Context",
+  "description": "The notes found for a task: a few short extracts that say where they come from.",
+  "type": "object",
+  "required": ["schema_version", "task_id", "outcome", "items"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "outcome": { "enum": ["retrieve", "skip", "ambiguous", "unavailable"], "description": "The Brain's answer. Only retrieve comes with items." },
+    "root": { "type": "string", "minLength": 1, "description": "The full path of the folder that the items' paths start from." },
+    "items": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["path", "line", "date", "status", "extract"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "date": { "type": ["string", "null"], "description": "Null when the note has no date." },
+          "status": { "type": ["string", "null"], "description": "Of a decision, such as accepted or superseded. Null for other notes." },
+          "extract": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

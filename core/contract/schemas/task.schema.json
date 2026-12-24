@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Task",
+  "description": "One piece of work for an agent. Starting an agent without a task needs none.",
+  "type": "object",
+  "required": ["schema_version", "id", "objective", "folder", "mode", "unattended", "notes"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "objective": { "type": "string", "minLength": 1, "description": "What the user asked for, in their words." },
+    "constraints": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Limits the work has to keep to, when they are given apart from the objective." },
+    "expected_output": { "type": "string", "minLength": 1, "description": "What has to come back, when it is given apart from the objective." },
+    "folder": { "type": "string", "minLength": 1, "description": "The full path of the folder to work in." },
+    "project": { "type": "string", "minLength": 1, "description": "The project's id in the Brain, when the user named one. Otherwise the folder decides." },
+    "mode": { "enum": ["auto", "direct"], "description": "direct: the user chose one agent working alone. auto: the user did not choose." },
+    "unattended": { "type": "boolean", "description": "True to run without a conversation and return a result." },
+    "notes": { "enum": ["auto", "off"], "description": "off: do not look in the Brain." }
+  }
+}

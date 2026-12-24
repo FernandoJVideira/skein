@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "task_id": "t-1",
+  "agent": "claude",
+  "status": "partial",
+  "summary": "The accountant's program reads it.",
+  "changed_files": [],
+  "checks": [{ "name": "go test ./...", "passed": "yes", "source": "agent" }],
+  "limitations": ["the agent did not report its usage"],
+  "usage": { "schema_version": 1, "task_id": "t-1", "models": null, "cost_usd": null, "cost_basis": "unknown", "duration_ms": null, "turns": null }
+}

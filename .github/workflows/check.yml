@@ -15,7 +15,7 @@ jobs:
         run: |
           dnf -y install dnf5-plugins
           for copr in lionheartp/Hyprland jdxcode/mise atim/starship; do dnf -y copr enable "$copr"; done
-          dnf -y install git ShellCheck lua python3 jq quickshell qt6-qtdeclarative-devel \
+          dnf -y install git ShellCheck golang lua python3 jq quickshell qt6-qtdeclarative-devel \
             qt6-qtwayland mesa-dri-drivers sway dbus-daemon
           # Containers do not start programs that ask for this extra right
           setcap -r /usr/bin/sway
