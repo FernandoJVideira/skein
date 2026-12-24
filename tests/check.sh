@@ -8,12 +8,16 @@
 #   scripts   the shell scripts parse, and ShellCheck has no warnings
 #   data      the Lua, Python, JSON and TOML files parse
 #   qml       the QML files parse, and qmllint has no warnings of the kinds it can judge
+#   distro    every adapter in distro/ has what the rest of Skein uses, and nothing outside it names
+#             a package manager
+#   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
+#             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
 #             logs no errors in its code
 #
 # This file is the same for every distribution; the packages it needs are in the workflow. That
-# runs the first three on Fedora only: their answer depends on the version of the tools, not on
-# the distribution, and Arch's change without notice.
+# runs packages and shell on each distribution, and the others on Fedora only: their answer depends
+# on the version of the tools, not on the distribution, and Arch's change without notice.
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 1
@@ -110,6 +114,87 @@ check_qml() {
   done < <(files '*.qml')
 }
 
+# Runs a command with the adapter of the given system (an ID of os-release) loaded
+with_adapter() (
+  echo "ID=$1" >"$work/os-release"
+  [[ $1 == "nobara" ]] && echo "ID_LIKE=fedora" >>"$work/os-release"
+  SKEIN_OS_RELEASE="$work/os-release"
+  # shellcheck source=lib/distro.sh
+  source lib/distro.sh || exit 1
+  shift
+  "$@"
+)
+
+adapter_is_complete() {
+  local name missing=0
+  for name in "$@"; do
+    declare -F "$name" >/dev/null || declare -p "$name" &>/dev/null ||
+      { echo "  $DISTRO_ID: $name is missing" >&2; missing=1; }
+  done
+  for name in guard repositories packages services login clean-up; do
+    [[ -f $DISTRO_DIR/install/$name.sh ]] ||
+      { echo "  $DISTRO_ID: install/$name.sh is missing" >&2; missing=1; }
+  done
+  return "$missing"
+}
+
+check_distro() {
+  local id name names pattern
+  pattern='\bDISTRO_[A-Z0-9_]+|\bdistro_[a-z0-9_]+'
+  # The names an adapter has to have are the first column of the table in distro/README.md
+  mapfile -t names < <(grep '^|' distro/README.md | cut -d'|' -f2 | grep -oP "$pattern" | sort -u)
+  ((${#names[@]})) || { problem "found no names in distro/README.md"; return; }
+  for id in fedora nobara arch; do
+    with_adapter "$id" adapter_is_complete "${names[@]}" || bad=1
+  done
+
+  while IFS= read -r name; do
+    [[ " ${names[*]} DISTRO_ID DISTRO_DIR distro_list " == *" $name "* ]] ||
+      problem "$name is used, but is not in distro/README.md"
+  done < <(git grep -hoIP "$pattern" -- bin config default install install.sh lib libexec ':!lib/distro.sh' | sort -u)
+
+  # Migrations are history, boot.sh runs before there is an adapter, and comments may say anything
+  if git grep -nIP '^(?!\s*(#|//)).*(?<![\w.-])(dnf5?|rpm|pacman|yay|paru|nobara-sync|authselect)\s+-?[a-z]' \
+    -- bin config default install install.sh lib libexec ':!*.md'; then
+    problem "a package manager is named outside distro/"
+  fi
+}
+
+adapter_packages() {
+  distro_list base.packages
+  printf '%s\n' "$DISTRO_VIM_PACKAGE" "${DISTRO_FIDO2_PACKAGES[@]}" "${DISTRO_FINGERPRINT_PACKAGES[@]}"
+}
+
+check_packages() {
+  local id output packages aur
+  id="$(. /etc/os-release && echo "$ID")"
+  mapfile -t packages < <(with_adapter "$id" adapter_packages)
+  ((${#packages[@]})) || { problem "found no packages"; return; }
+
+  case "$id" in
+  fedora)
+    mapfile -t -O "${#packages[@]}" packages < <(with_adapter "$id" distro_list copr.packages)
+    mapfile -t -O "${#packages[@]}" packages < <(with_adapter "$id" distro_list base.groups | sed 's/^/@/')
+    # Works out the whole installation, then answers no
+    output="$(LC_ALL=C dnf install --assumeno "${packages[@]}" 2>&1)"
+    grep -q '^Transaction Summary' <<<"$output" || { grep -v 'is already installed' <<<"$output" | head -n 20; bad=1; }
+    ;;
+  arch)
+    need curl jq || return
+    output="$(LC_ALL=C pacman -Sp --noconfirm --print-format %n "${packages[@]}" 2>&1)" ||
+      { grep '^error' <<<"$output"; bad=1; }
+    mapfile -t aur < <(with_adapter "$id" distro_list aur.packages)
+    output="$(curl -fsSG https://aur.archlinux.org/rpc/v5/info "${aur[@]/#/-darg[]=}" | jq -r '.results[].Name')"
+    for id in "${aur[@]}"; do
+      grep -qxF "$id" <<<"$output" || problem "$id is not in the AUR"
+    done
+    packages+=("${aur[@]}")
+    ;;
+  *) problem "there is no package check for $id" ;;
+  esac
+  echo "  ${#packages[@]} packages and groups"
+}
+
 check_shell() {
   need qs sway dbus-run-session || return
   local runtime="$work/run" home="$work/home" log="$work/qs.log"
@@ -132,7 +217,7 @@ check_shell() {
 }
 
 checks=("$@")
-((${#checks[@]})) || checks=(scripts data qml shell)
+((${#checks[@]})) || checks=(scripts data qml distro packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

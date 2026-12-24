@@ -14,7 +14,7 @@ jobs:
       - name: Install what the checks need
         run: |
           dnf -y install dnf5-plugins
-          dnf -y copr enable lionheartp/Hyprland
+          for copr in lionheartp/Hyprland jdxcode/mise atim/starship; do dnf -y copr enable "$copr"; done
           dnf -y install git ShellCheck lua python3 jq quickshell qt6-qtdeclarative-devel \
             qt6-qtwayland mesa-dri-drivers sway dbus-daemon
           # Containers do not start programs that ask for this extra right
@@ -30,8 +30,8 @@ jobs:
     steps:
       - name: Install what the check needs
         run: |
-          pacman -Syu --noconfirm --needed git quickshell qt6-wayland mesa sway dbus
+          pacman -Syu --noconfirm --needed git jq quickshell qt6-wayland mesa sway dbus
           setcap -r /usr/bin/sway
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - run: tests/check.sh shell
+      - run: tests/check.sh packages shell
