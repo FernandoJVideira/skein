@@ -117,7 +117,10 @@ check_qml() {
 # Runs a command with the adapter of the given system (an ID of os-release) loaded
 with_adapter() (
   echo "ID=$1" >"$work/os-release"
-  [[ $1 == "nobara" ]] && echo "ID_LIKE=fedora" >>"$work/os-release"
+  case "$1" in
+  nobara) echo "ID_LIKE=fedora" ;;
+  cachyos) echo "ID_LIKE=arch" ;;
+  esac >>"$work/os-release"
   SKEIN_OS_RELEASE="$work/os-release"
   # shellcheck source=lib/distro.sh
   source lib/distro.sh || exit 1
@@ -144,9 +147,10 @@ check_distro() {
   # The names an adapter has to have are the first column of the table in distro/README.md
   mapfile -t names < <(grep '^|' distro/README.md | cut -d'|' -f2 | grep -oP "$pattern" | sort -u)
   ((${#names[@]})) || { problem "found no names in distro/README.md"; return; }
-  for id in fedora nobara arch; do
+  for id in fedora arch cachyos; do
     with_adapter "$id" adapter_is_complete "${names[@]}" || bad=1
   done
+  with_adapter nobara true 2>/dev/null && problem "Nobara is not refused"
 
   while IFS= read -r name; do
     [[ " ${names[*]} DISTRO_ID DISTRO_DIR distro_list " == *" $name "* ]] ||
@@ -154,7 +158,7 @@ check_distro() {
   done < <(git grep -hoIP "$pattern" -- bin config default install install.sh lib libexec ':!lib/distro.sh' | sort -u)
 
   # Migrations are history, boot.sh runs before there is an adapter, and comments may say anything
-  if git grep -nIP '^(?!\s*(#|//)).*(?<![\w.-])(dnf5?|rpm|pacman|yay|paru|nobara-sync|authselect)\s+-?[a-z]' \
+  if git grep -nIP '^(?!\s*(#|//)).*(?<![\w.-])(dnf5?|rpm|pacman|yay|paru|authselect)\s+-?[a-z]' \
     -- bin config default install install.sh lib libexec ':!*.md'; then
     problem "a package manager is named outside distro/"
   fi
@@ -179,7 +183,7 @@ check_packages() {
     output="$(LC_ALL=C dnf install --assumeno "${packages[@]}" 2>&1)"
     grep -q '^Transaction Summary' <<<"$output" || { grep -v 'is already installed' <<<"$output" | head -n 20; bad=1; }
     ;;
-  arch)
+  arch | cachyos)
     need curl jq || return
     output="$(LC_ALL=C pacman -Sp --noconfirm --print-format %n "${packages[@]}" 2>&1)" ||
       { grep '^error' <<<"$output"; bad=1; }

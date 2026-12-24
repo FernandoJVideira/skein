@@ -1,4 +1,4 @@
-// Login screen: a Quickshell greeter for greetd, run inside cage (see remove-kde.sh), styled after
+// Login screen: a Quickshell greeter for greetd, run inside cage (see libexec/skein-greeter), styled after
 // Omarchy's: a plain background, the logo and a lock next to an outlined entry box that fills with bullets.
 // Theme.qml (colors, users, logo, primary monitor) and the avatars are written by skein-greeter sync.
 // Your picture and name sit above the entry box; "Switch user" lists the other accounts.

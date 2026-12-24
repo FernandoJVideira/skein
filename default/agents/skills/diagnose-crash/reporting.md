@@ -4,7 +4,7 @@ Read this only after concluding that a crash is genuinely Skein's to fix.
 
 ## Is it even Skein's bug?
 
-Be strict here. Skein is a configuration layer over Fedora (Nobara), so a crash
+Be strict here. Skein is a configuration layer over Fedora or Arch, so a crash
 inside a third-party application — a file manager, a browser, a GNOME or Qt
 library — is almost always an upstream bug in **that** project, not in Skein.
 

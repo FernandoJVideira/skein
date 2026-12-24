@@ -12,13 +12,6 @@ export PATH="$SKEIN_PATH/bin:$PATH"
 # shellcheck source=lib/distro.sh
 source "$SKEIN_PATH/lib/distro.sh"
 
-# Login keyring: gnome (default), or kwallet where the distribution supports it (Nobara)
-export SKEIN_KEYRING="${SKEIN_KEYRING:-gnome}"
-if [[ $SKEIN_KEYRING != "gnome" ]] && [[ $SKEIN_KEYRING != "kwallet" || -z $DISTRO_KWALLET ]]; then
-  echo "WARNING: SKEIN_KEYRING=$SKEIN_KEYRING is not supported here, using gnome." >&2
-  export SKEIN_KEYRING=gnome
-fi
-
 install_log="$HOME/skein-install.log"
 exec > >(tee -a "$install_log") 2>&1
 echo "Logging install output to: $install_log"

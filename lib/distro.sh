@@ -12,6 +12,11 @@ distro_load() {
   ids="$(source "$os_release" 2>/dev/null && printf '%s' "${ID:-} ${ID_LIKE:-}")" || true
 
   case " $ids " in
+  *" nobara "*)
+    # It calls itself Fedora-like, but brings its own desktop, repositories and updater
+    echo "Skein does not support Nobara. Use Fedora, or Arch." >&2
+    return 1
+    ;;
   *" arch "*) name=arch ;;
   *" fedora "*) name=fedora ;;
   *)

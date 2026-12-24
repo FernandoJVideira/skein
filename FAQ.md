@@ -23,10 +23,6 @@ After installation, use `nmcli`, `nmtui` or the network panel in the bar to mana
 
 > **NOTE:** If WiFi hardware isn't detected after the Arch install, install the matching firmware package (for example `linux-firmware`, or a vendor package such as `broadcom-wl`) from a chroot or a wired connection.
 
-### Nobara
-
-Nobara uses NetworkManager and Skein keeps it, so the connection you set up in Nobara carries over.
-
 ## Where is the documentation for Skein?
 
 In general, Skein reimplements much of the same functionality, keybindings, etc., that is in Omarchy, and therefore the [The Omarchy Manual](https://learn.omacom.io/) can be used as a guide for Skein.
@@ -97,14 +93,7 @@ Forecast data is provided by [Open-Meteo](https://open-meteo.com/) under [CC BY 
 Try logging out and back in again.
 This should recreate the `login` keyring if it doesn't already exist in `~/.local/share/keyrings`.
 
-The login keyring is GNOME Keyring by default. On Nobara, set `SKEIN_KEYRING=kwallet` before installing to keep KWallet instead.
-
-## On Nobara, the updater fails with "Package conflicts prevent this update ... glaze-devel"?
-
-The error reads `cannot install both glaze-devel-9.x from terra and glaze-devel-8.x`, with `hyprland-devel requires glaze-static`.
-The Hyprland COPR's `hyprland-devel` (installed for Liquid Glass) needs `glaze-static`, which only the COPR's `glaze-devel` provides, and terra ships a newer `glaze-devel` that doesn't.
-Skein holds the COPR build with a version lock: `sudo dnf5 versionlock add glaze-devel`.
-Once the COPR's `hyprland-devel` works with the newer glaze, remove the lock with `sudo dnf5 versionlock delete glaze-devel`.
+The login keyring is GNOME Keyring.
 
 ## Where is the Skein default plymouth theme from?
 
