@@ -50,49 +50,50 @@ if "$here/skein-cmd-missing" "$agent"; then
   exit 1
 fi
 
-# Agents launched this way run unattended, so each starts with its own spelling of "don't stop to ask"
+# No option here may skip or loosen an agent's questions before it acts: a prompt can carry text from a
+# crash or a log. Anyone who wants fewer questions sets that in the agent's own settings.
 case "$agent" in
 opencode)
-  command=(opencode --auto)
+  command=(opencode)
   [[ -n ${prompt:-} ]] && command+=(--prompt "$prompt")
   ;;
 agy)
-  command=(agy --dangerously-skip-permissions)
+  command=(agy)
   [[ -n ${prompt:-} ]] && command+=(--prompt-interactive "$prompt")
   ;;
 copilot)
-  command=(copilot --allow-all)
+  command=(copilot)
   [[ -n ${prompt:-} ]] && command+=(--interactive "$prompt")
   ;;
 crush)
-  if [[ -n ${prompt:-} ]]; then
-    command=(crush run "$prompt")
-  else
-    command=(crush --yolo)
+  command=(crush)
+  # Crush only takes a prompt in "crush run", which approves everything itself
+  if [[ -n ${prompt:-} ]] && printf '%s' "$prompt" | wl-copy; then
+    notify-send "󰚩    Paste your question into Crush" "Crush cannot start with a question and still ask before it acts, so it is on the clipboard."
   fi
   ;;
 claude)
-  command=(claude --permission-mode auto)
+  command=(claude)
   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
   ;;
 grok)
-  command=(grok --permission-mode bypassPermissions)
+  command=(grok)
   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
   ;;
 codex)
-  command=(codex --approve-for-me)
+  command=(codex)
   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
   ;;
 cursor-agent)
-  command=(cursor-agent --yolo --trust)
+  command=(cursor-agent)
   [[ -n ${prompt:-} ]] && command+=(agent -- "$prompt")
   ;;
 muse)
-  command=(muse --approval-mode never)
+  command=(muse)
   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
   ;;
 omp)
-  command=(omp --auto-approve)
+  command=(omp)
   [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
   ;;
 ori)

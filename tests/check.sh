@@ -13,6 +13,7 @@
 #   paths     nothing expects programs or data in fixed folders, which NixOS does not have
 #   package   without Git, as a package installs it, Skein knows its version and leaves updating to the package
 #   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
+#   ai        no agent is started with an option that skips its questions
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
@@ -235,6 +236,14 @@ check_state() {
     bash "$root/tests/state-session.sh" "$copy" 2>&1)" || { echo "$output" | tail -n 30; bad=1; }
 }
 
+check_ai() {
+  # Agents do what a prompt says, and a prompt can hold text from a crash or a log
+  if git grep -nE -e '--(yolo|auto|trust|allow-all|auto-approve|approve-for-me|full-auto|sysadmin|dangerously-[a-z-]+)\b' \
+    -e '--(permission|approval)-mode' -e 'crush run "' -- bin config default install lib libexec; then
+    problem "an agent is started without its normal questions"
+  fi
+}
+
 adapter_packages() {
   distro_list base.packages
   printf '%s\n' "$DISTRO_VIM_PACKAGE" "${DISTRO_FIDO2_PACKAGES[@]}" "${DISTRO_FINGERPRINT_PACKAGES[@]}"
@@ -299,7 +308,7 @@ check_shell() {
 }
 
 checks=("$@")
-((${#checks[@]})) || checks=(scripts data qml distro paths package state packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package state ai packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done
