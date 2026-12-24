@@ -81,6 +81,7 @@ QML
   chmod -R a+rX "$dir"
 }
 
+# shellcheck disable=SC2033  # `sudo install` below is the program
 install() {
   echo "Installing greetd and cage..."
   install_packages
