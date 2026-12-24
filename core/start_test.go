@@ -124,6 +124,7 @@ func TestStartWithoutLooking(t *testing.T) {
 		{"no task", claude("2.1.331", fullHelp), []string{"claude"}, []string{"claude"}, ""},
 		{"empty task", claude("2.1.331", fullHelp), []string{"claude", "  "}, []string{"claude"}, ""},
 		{"no notes wanted", claude("2.1.331", fullHelp), []string{"--no-notes", "claude", "a task"}, []string{"claude", "--", "a task"}, ""},
+		{"says nothing about itself", "exit 1", []string{"claude", "a task"}, []string{"claude", "--", "a task"}, "starts without them"},
 		{"takes no notes", noContext, []string{"claude", "a task"}, []string{"claude", "--", "a task"}, "starts without them"},
 	}
 	for _, test := range tests {
@@ -143,6 +144,42 @@ func TestStartWithoutLooking(t *testing.T) {
 	}
 }
 
+func TestStartEveryAgent(t *testing.T) {
+	const task = "--yolo is a task, $(not) an option"
+	want := map[string][]string{
+		"claude":       {"--", task},
+		"codex":        {"--", task},
+		"opencode":     {"--prompt", task},
+		"agy":          {"--prompt-interactive", task},
+		"copilot":      {"--interactive", task},
+		"cursor-agent": {"agent", "--", task},
+		"grok":         {"--", task},
+		"muse":         {"--", task},
+		"omp":          {"--", task},
+		"ori":          {"code", "--interactive", "--prompt", task},
+		"pi":           {" " + task},
+	}
+	for _, k := range known {
+		dir := machine(t, map[string]string{k.id: `echo "$@" >>"${0%/*}/ran"`, "brain": brain(oneNote)})
+		alone := []string{k.id}
+		if k.id == "ori" {
+			alone = append(alone, "code")
+		}
+		if argv, code, errs := start(t, k.id); code != 0 || errs != "" || !slices.Equal(argv, alone) {
+			t.Errorf("%s: code %d, started %q, said %q", k.id, code, argv, errs)
+		}
+		if k.id == "crush" {
+			continue
+		}
+		if argv, code, _ := start(t, "--no-notes", k.id, task); code != 0 || !slices.Equal(argv, append([]string{k.id}, want[k.id]...)) {
+			t.Errorf("%s: code %d, started %q", k.id, code, argv)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "ran")); err == nil && k.id != "claude" {
+			t.Errorf("%s was run to ask what it can do", k.id)
+		}
+	}
+}
+
 func TestStartRefuses(t *testing.T) {
 	tests := []struct {
 		name string
@@ -155,20 +192,16 @@ func TestStartRefuses(t *testing.T) {
 		{"several arguments", []string{"claude", "fix", "it"}, exitUsage, "in quotes"},
 		{"wrong option", []string{"--what", "claude"}, exitUsage, "what"},
 		{"not installed", []string{"claude"}, 1, "not installed"},
-		{"no adapter", []string{"codex", "a task"}, 1, "not supported yet"},
+		{"no safe way to take a task", []string{"crush", "a task"}, 1, "cannot start with a task"},
 	}
 	for _, test := range tests {
-		machine(t, map[string]string{"codex": "", "vim": ""})
+		machine(t, map[string]string{"crush": "", "vim": ""})
 		if argv, code, errs := start(t, test.args...); argv != nil || code != test.code || !strings.Contains(errs, test.says) {
 			t.Errorf("%s: code %d, started %q, said %q", test.name, code, argv, errs)
 		}
 	}
 
-	machine(t, map[string]string{"claude": "exit 1"})
-	if argv, code, errs := start(t, "claude", "a task"); argv != nil || code != 1 || !strings.Contains(errs, "does not say") {
-		t.Errorf("no task: code %d, started %q, said %q", code, argv, errs)
-	}
-
+	machine(t, map[string]string{"claude": ""})
 	old := become
 	defer func() { become = old }()
 	become = func(string, []string, []string) error { return errors.New("no") }

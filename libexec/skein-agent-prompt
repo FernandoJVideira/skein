@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 
 # Launch the default coding agent with a prompt.
-#   skein-agent-prompt [--inline] <prompt...>
+#   skein-agent-prompt [--inline] [--no-notes] <prompt...>
 
 set -euo pipefail
 
-inline=()
-if [[ ${1:-} == "--inline" ]]; then
-  inline=(--inline)
+options=()
+while [[ ${1:-} == --inline || ${1:-} == --no-notes ]]; do
+  options+=("$1")
   shift
-fi
+done
 
 if (($# == 0)); then
-  echo "Usage: skein-agent-prompt [--inline] <prompt...>" >&2
+  echo "Usage: skein-agent-prompt [--inline] [--no-notes] <prompt...>" >&2
   exit 1
 fi
 
-exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent" "${inline[@]}" --prompt "$*"
+exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent" "${options[@]}" --prompt "$*"

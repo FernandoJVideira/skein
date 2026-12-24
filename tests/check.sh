@@ -247,6 +247,10 @@ in_empty_home() { # <script>
 check_state() { in_empty_home state-session.sh; }
 
 check_ai() {
+  # A package of Skein brings its own skein-core, which is then found in PATH
+  need go || return
+  mkdir -p "$work/ai-stubs"
+  (cd core && CGO_ENABLED=0 go build -buildvcs=false -o "$work/ai-stubs/skein-core" .) || { bad=1; return; }
   in_empty_home ai-session.sh
 
   local skill

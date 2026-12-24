@@ -76,11 +76,12 @@ func TestRunThatDoesNotSucceed(t *testing.T) {
 		{"other JSON", `{"type":"error"}`, "", "failed", []string{"the agent gave no result that could be read", "the agent did not report its usage"}},
 		{"no usage", `{"type":"result","is_error":false,"result":"ok"}`, "", "succeeded", []string{"the agent did not report its usage"}},
 	}
+	codes := map[string]int{"succeeded": 0, "partial": 3, "failed": 1}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			machine(t, map[string]string{"claude": worker(test.output, test.end)})
 			result, code := runs(t, "claude", "a task")
-			if result.Status != test.status || (code == 0) != (test.status == "succeeded") || !slices.Equal(result.Limitations, test.limitations) {
+			if result.Status != test.status || code != codes[test.status] || !slices.Equal(result.Limitations, test.limitations) {
 				t.Errorf("code %d: %+v", code, result)
 			}
 			if strings.HasSuffix(test.name, "usage") && (result.Usage.CostUSD != nil || result.Usage.Turns != nil || result.Usage.CostBasis != "unknown") {
@@ -122,5 +123,11 @@ func TestRunRefuses(t *testing.T) {
 		if code := run(args, &out, &errs); code == 0 || out.Len() > 0 || !strings.Contains(errs.String(), says) {
 			t.Errorf("%v: code %d, said %q", args, code, errs.String())
 		}
+	}
+
+	machine(t, map[string]string{"codex": ""})
+	var out, errs bytes.Buffer
+	if code := run([]string{"run", "codex", "a task"}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "not supported yet") {
+		t.Errorf("codex: code %d, said %q", code, errs.String())
 	}
 }

@@ -112,7 +112,7 @@ ACTION=$(gum choose "${OPTIONS[@]}")
 
 case "$ACTION" in
 "Ask my agent to analyze it")
-  exec "$here/skein-agent-prompt" "Read the system report at $LOG_FILE and look for problems on this Skein machine. Report what looks wrong, how sure you are, and what you would check next. Do not change anything."
+  exec "$here/skein-agent-prompt" --no-notes "Read the system report at $LOG_FILE and look for problems on this Skein machine. Report what looks wrong, how sure you are, and what you would check next. Do not change anything."
   ;;
 "View log")
   less "$LOG_FILE"
