@@ -23,7 +23,7 @@ your limits. Nothing starts it but you. It needs `claude`, `skein-core`, `brain`
 - The agent does not see the checks. They are copied in when it is done, and run with the project's own tests.
 - `investigation` and `tutoring` are wrong when a file was changed.
 - Nobody answers questions during a run. The script starts Claude with `settings.json`, both ways alike, which lets it
-  edit files in the copy and run `go`. The Core itself passes no permissions.
+  edit files in the copy, read the made-up notes and run `go`. The Core itself passes no permissions.
 - When it is done, a run removes its copy and the transcript Claude kept of it, after copying that to the results.
 
 **The answer to `investigation`:** `invoice.New` changes the order's own items, because `Lines` and `Items` share one
@@ -42,6 +42,30 @@ In `result.json`:
 - `tools` counts what the agent used, and `limitations` names the tools it was refused.
 - `seconds` includes starting the program and looking in the notes.
 - A value that Claude did not report is `null`.
+
+## The baseline
+
+One run of each on a Mac, in December 2026, with Claude Code 2.1.331 and Claude Opus 5.5.
+
+| Task | Right, plain / Core | Cost, plain / Core | Seconds | Turns | Output tokens | First request, tokens |
+|---|---|---|---|---|---|---|
+| `edit` | yes / yes | $0.188 / $0.175 | 25 / 25 | 11 / 10 | 2,004 / 1,823 | 17,210 / 17,349 |
+| `feature` | yes / yes | $0.456 / $0.381 | 84 / 73 | 19 / 15 | 9,924 / 7,883 | 17,470 / 17,929 |
+| `investigation` | yes / yes | $0.242 / $0.271 | 40 / 45 | 8 / 9 | 3,262 / 4,005 | 17,275 / 17,644 |
+| `tutoring` | yes / yes | $0.160 / $0.181 | 27 / 31 | 6 / 7 | 2,174 / 2,654 | 17,264 / 17,556 |
+| `money` | yes / yes, see below | $0.751 / $0.893 | 166 / 202 | 27 / 33 | 18,520 / 21,529 | 17,570 / 18,025 |
+| Together | | $1.796 / $1.901 | 342 / 376 | 71 / 74 | 35,884 / 37,894 | |
+
+- The Core adds 139 to 459 tokens to the first request. About 7,750 tokens of it were cached both ways.
+- The other differences may well be chance, with one run each. In an earlier pair of `edit`, the Core cost 34 % more
+  ($0.183 / $0.245), with nothing cached in its first request.
+- **`money` through the Core was judged wrong by its check, and that was the check's mistake.** The agent let
+  `invoice.New` return an error too, which the task did not forbid, so the check did not compile. With that one call
+  adapted, its work passes. The task now says that functions keep their parameters and results.
+- In these runs Claude could not open the made-up notes in full. Now it can. So compare a new mode with new runs of
+  both ways, not with this table alone.
+- Four of the five runs through the Core ended as `partial`, though the work was right: Claude was refused a command
+  and found another way.
 
 One run says little: the same task takes a different path each time. What one run puts in the cache is cheaper for the
 next, so change which way goes first.

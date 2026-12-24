@@ -74,9 +74,10 @@ measure() { # <results folder> <plain|core> <task>
   prepare "$work/run" "$3"
   objective="$(<"$here/tasks/$3.md")"
   # Claude does not believe what a new folder says about permissions. So this script gives them, for both ways alike:
-  # skein-core has no option for it, and should not.
+  # skein-core has no option for it, and should not. The notes are outside the project, so they are named too.
   mkdir "$work/bin"
-  printf '#!/usr/bin/env bash\nexec %q --settings %q "$@"\n' "$(command -v claude)" "$here/settings.json" >"$work/bin/claude"
+  printf '#!/usr/bin/env bash\nexec %q --add-dir %q --settings %q "$@"\n' \
+    "$(command -v claude)" "$work/run/notes" "$here/settings.json" >"$work/bin/claude"
   chmod +x "$work/bin/claude"
   begin="$(date +%s)"
   (
