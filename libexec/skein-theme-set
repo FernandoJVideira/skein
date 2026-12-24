@@ -73,7 +73,7 @@ stage_installed_dir() {
     if [[ -d $entry ]]; then
       stage_installed_dir "$entry" "$dest/$name"
     else
-      cp "$entry" "$dest/$name"
+      cp --no-preserve=mode "$entry" "$dest/$name"
     fi
   done
 }
@@ -104,7 +104,7 @@ stage_installed_theme() {
     elif [[ -d $entry ]]; then
       stage_installed_dir "$entry" "$SKEIN_NEXT_THEME_DIR/$name"
     else
-      cp "$entry" "$SKEIN_NEXT_THEME_DIR/$name"
+      cp --no-preserve=mode "$entry" "$SKEIN_NEXT_THEME_DIR/$name"
     fi
   done
 
@@ -141,16 +141,17 @@ fi
 rm -rf "$SKEIN_NEXT_THEME_DIR"
 ensure_dir "$SKEIN_NEXT_THEME_DIR"
 
-# Copy the system theme first, then overlay user customizations.
+# Copy the system theme first, then overlay user customizations. The copies must be writable, also when
+# a package manager installed the originals read-only.
 if [[ -d $system_theme_path ]]; then
-  cp -r "$system_theme_path/." "$SKEIN_NEXT_THEME_DIR/"
+  cp -r --no-preserve=mode "$system_theme_path/." "$SKEIN_NEXT_THEME_DIR/"
 fi
 
 if theme_came_from_a_repo "$local_theme_path"; then
   stage_installed_theme "$local_theme_path"
   report_ignored_theme_files
 elif [[ -d $local_theme_path ]]; then
-  cp -r "$local_theme_path/." "$SKEIN_NEXT_THEME_DIR/"
+  cp -r --no-preserve=mode "$local_theme_path/." "$SKEIN_NEXT_THEME_DIR/"
 fi
 
 # Generate colors.toml from alacritty.toml if the theme is missing one.

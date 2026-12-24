@@ -12,7 +12,8 @@ set -uo pipefail
 #   skein-share-picker disable   go back to the standard picker
 #   skein-share-picker status    print "enabled" or "disabled"
 
-self="$(readlink -f "${BASH_SOURCE[0]}")"
+# Not the resolved path: a package manager may move the real folder with every update
+self="${SKEIN_PATH:-$HOME/.local/share/skein}/libexec/skein-share-picker"
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/xdph.conf"
 marker="# skein-share-picker"
 

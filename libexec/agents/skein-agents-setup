@@ -11,7 +11,8 @@ set -euo pipefail
 
 readonly settings="$HOME/.claude/settings.json"
 readonly store="${XDG_CONFIG_HOME:-$HOME/.config}/skein/agents.json"
-readonly hook="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/skein-claude-statusline"
+# Not the resolved path: a package manager may move the real folder with every update
+readonly hook="${SKEIN_PATH:-$HOME/.local/share/skein}/libexec/agents/skein-claude-statusline"
 
 [[ ${1:-} == claude ]] || {
   echo "Usage: skein-agents-setup claude [--remove]" >&2
@@ -30,8 +31,11 @@ write() { # <file> <jq filter> [jq args...]
   jq "$@" "$filter" "$file" >"$file.tmp" && mv "$file.tmp" "$file"
 }
 
+# Ours, even when it was saved with another path
+is_ours() { [[ $current == */agents/skein-claude-statusline ]]; }
+
 if [[ ${2:-} == --remove ]]; then
-  if [[ $current != "$hook" ]]; then
+  if ! is_ours; then
     echo "The status line is not set to skein-claude-statusline; nothing to do."
     exit 0
   fi
@@ -52,6 +56,6 @@ if [[ $current == "$hook" ]]; then
 fi
 
 cp "$settings" "$settings.skein-backup"
-[[ -n $current ]] && write "$store" '.claudeStatusline = $command' --arg command "$current"
+[[ -n $current ]] && ! is_ours && write "$store" '.claudeStatusline = $command' --arg command "$current"
 write "$settings" '.statusLine = {type: "command", command: $command}' --arg command "$hook"
 echo "Claude Code status line now records rate limits (backup: $settings.skein-backup)."
