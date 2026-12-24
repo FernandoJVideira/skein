@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 )
 
 // known is every agent Skein can start. The id is also the name of its program.
-// Until Skein's scripts use the Core, libexec/skein-default-agent has the same list.
+// libexec/skein-default-agent, which installs them on Linux, has the same list.
 var known = []struct{ id, name string }{
 	{"claude", "Claude Code"},
 	{"codex", "Codex"},
@@ -33,11 +34,13 @@ var known = []struct{ id, name string }{
 	{"pi", "Pi"},
 }
 
-// adapter is how the Core works with one agent. An agent without one is only listed.
+// adapter is how the Core works with one agent. What is nil is not supported for that agent.
 type adapter struct {
 	// probe finds out what the installed version can do.
 	probe func(path string) (version string, can map[string]contract.Answer)
-	// args start a conversation with a task, and with notes when there are any.
+	// always is what a conversation needs, with a task or without.
+	always []string
+	// args start a conversation with a task, and with notes when the agent was found to take them.
 	args func(objective, notes string) []string
 	// unattendedArgs do the same without a conversation.
 	unattendedArgs func(objective, notes string) []string
@@ -45,8 +48,33 @@ type adapter struct {
 	report func(output []byte, result *contract.Result) bool
 }
 
+// No option here may skip or loosen an agent's questions before it acts: a task can carry text from a crash
+// or a log. Anyone who wants fewer questions sets that in the agent's own settings.
 var adapters = map[string]adapter{
-	"claude": {probeClaude, claudeArgs, claudeUnattendedArgs, claudeReport},
+	"claude":       {probe: probeClaude, args: claudeArgs, unattendedArgs: claudeUnattendedArgs, report: claudeReport},
+	"codex":        {args: taskAfter("--")},
+	"opencode":     {args: taskAfter("--prompt")},
+	"agy":          {args: taskAfter("--prompt-interactive")},
+	"copilot":      {args: taskAfter("--interactive")},
+	"crush":        {}, // takes a task only in `crush run`, which approves everything itself
+	"cursor-agent": {args: taskAfter("agent", "--")},
+	"grok":         {args: taskAfter("--")},
+	"muse":         {args: taskAfter("--")},
+	"omp":          {args: taskAfter("--")},
+	"ori":          {always: []string{"code"}, args: taskAfter("--interactive", "--prompt")},
+	"pi":           {args: piArgs},
+}
+
+func taskAfter(options ...string) func(objective, notes string) []string {
+	return func(objective, _ string) []string { return append(slices.Clone(options), objective) }
+}
+
+// piArgs keeps a task that starts with a dash from being read as an option. Pi has no "--" for that.
+func piArgs(objective, _ string) []string {
+	if strings.HasPrefix(objective, "-") {
+		objective = " " + objective
+	}
+	return []string{objective}
 }
 
 func runAgents(args []string, stdout, stderr io.Writer) int {
@@ -114,7 +142,7 @@ func findAgents() []contract.Agent {
 // describe asks the installed agent what it can do, when the Core knows how to ask.
 func describe(id, name, path string) contract.Agent {
 	agent := contract.Agent{SchemaVersion: contract.Version, ID: id, Name: name, Capabilities: map[string]contract.Answer{}}
-	if a, ok := adapters[id]; ok && !downloads(path) {
+	if a := adapters[id]; a.probe != nil && !downloads(path) {
 		version, can := a.probe(path)
 		if version != "" {
 			agent.Version = &version

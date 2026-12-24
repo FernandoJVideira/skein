@@ -48,12 +48,25 @@ is_off "after an installation nobody answers"
 [[ "$(status_line)" == my-status-line ]] || fail "turning AI on hooks into Claude"
 
 # Every agent starts, with nothing but the question
+command -v skein-core >/dev/null || fail "there is no skein-core to test with"
 for agent in pi omp opencode ori claude codex crush grok agy copilot muse cursor-agent; do
   echo "$agent" >"$HOME/.config/skein/defaults/agent"
   "$skein/libexec/skein-agent" --inline --prompt "a question" >"$HOME/started" || fail "$agent does not start"
   grep -q "^$agent" "$HOME/started" || fail "$agent does not start"
+  [[ $agent == crush ]] || grep -q "a question$" "$HOME/started" || fail "$agent does not get the question"
 done
 echo claude >"$HOME/.config/skein/defaults/agent"
+
+# In a window of its own it gets the same question, which uwsm must not see: it writes what it starts to the journal
+mkdir -p "$HOME/runtime"
+printf '#!/bin/sh\necho "$*" >"$HOME/journal"\nls -l "$XDG_RUNTIME_DIR" >"$HOME/files"\nwhile [ "$1" != -e ]; do shift; done\nshift\nexec "$@"\n' >"$HOME/agents/uwsm-app"
+chmod +x "$HOME/agents/uwsm-app"
+question=$'--a "private"\nquestion'
+XDG_RUNTIME_DIR="$HOME/runtime" "$skein/libexec/skein-agent-prompt" --no-notes "$question" >"$HOME/started" 2>/dev/null || fail "no agent starts in a window"
+[[ "$(<"$HOME/started")" == "claude -- $question" ]] || fail "in a window the agent gets: $(<"$HOME/started")"
+grep -q private "$HOME/journal" && fail "the question is in the journal"
+grep -q '^-rw------- .*skein-prompt' "$HOME/files" || fail "others can read the question: $(<"$HOME/files")"
+[[ -z "$(ls "$HOME/runtime")" ]] || fail "the file with the question stays"
 
 # Off takes the hook for Claude's limits away, and on brings it back for those who had it
 "$skein/libexec/agents/skein-agents-setup" claude >/dev/null

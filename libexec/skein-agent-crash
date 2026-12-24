@@ -50,4 +50,5 @@ mechanism, read the skill files directly and follow them instead:
 PROMPT
 )
 
-exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent" --prompt "$prompt"
+# Without notes: the words of this prompt are mostly Skein's own, and match notes about something else.
+exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent" --no-notes --prompt "$prompt"

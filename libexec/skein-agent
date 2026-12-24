@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 
-# Launch the default coding agent in a terminal (ported from Omarchy).
-#   skein-agent [--inline] [--pick] [--prompt <text>]
-# --inline runs it in the current terminal; --pick offers the choice when no default is set.
+# Start the default coding agent in a terminal, through skein-core (core/), which knows how each agent is started.
+#   skein-agent [--inline] [--pick] [--no-notes] [--prompt <text>]
+# --inline runs it in the current terminal; --pick offers the choice when no default is set; --no-notes does
+# not look for notes that match the prompt.
 
-here="$(dirname "${BASH_SOURCE[0]}")"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 inline=false
 pick=false
+notes=()
 
 while (($#)); do
   case "$1" in
@@ -18,8 +20,17 @@ while (($#)); do
     pick=true
     shift
     ;;
+  --no-notes)
+    notes=(--no-notes)
+    shift
+    ;;
   --prompt)
     prompt=${2:?--prompt needs a value}
+    shift 2
+    ;;
+  --prompt-file) # what this script gives itself, see below
+    prompt="$(<"${2:?--prompt-file needs a value}")" || exit 1
+    rm -f "$2"
     shift 2
     ;;
   *)
@@ -55,69 +66,32 @@ if "$here/skein-cmd-missing" "$agent"; then
   exit 1
 fi
 
-# No option here may skip or loosen an agent's questions before it acts: a prompt can carry text from a
-# crash or a log. Anyone who wants fewer questions sets that in the agent's own settings.
-case "$agent" in
-opencode)
-  command=(opencode)
-  [[ -n ${prompt:-} ]] && command+=(--prompt "$prompt")
-  ;;
-agy)
-  command=(agy)
-  [[ -n ${prompt:-} ]] && command+=(--prompt-interactive "$prompt")
-  ;;
-copilot)
-  command=(copilot)
-  [[ -n ${prompt:-} ]] && command+=(--interactive "$prompt")
-  ;;
-crush)
-  command=(crush)
-  # Crush only takes a prompt in "crush run", which approves everything itself
-  if [[ -n ${prompt:-} ]] && printf '%s' "$prompt" | wl-copy; then
-    notify-send "󰚩    Paste your question into Crush" "Crush cannot start with a question and still ask before it acts, so it is on the clipboard."
-  fi
-  ;;
-claude)
-  command=(claude)
-  [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
-  ;;
-grok)
-  command=(grok)
-  [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
-  ;;
-codex)
-  command=(codex)
-  [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
-  ;;
-cursor-agent)
-  command=(cursor-agent)
-  [[ -n ${prompt:-} ]] && command+=(agent -- "$prompt")
-  ;;
-muse)
-  command=(muse)
-  [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
-  ;;
-omp)
-  command=(omp)
-  [[ -n ${prompt:-} ]] && command+=(-- "$prompt")
-  ;;
-ori)
-  command=(ori code)
-  [[ -n ${prompt:-} ]] && command+=(--interactive --prompt "$prompt")
-  ;;
-pi)
-  command=(pi)
-  [[ -n ${prompt:-} ]] && command+=("$prompt")
-  ;;
-*)
-  echo "Unsupported default agent: $agent" >&2
+# In a checkout it is built into bin/. A package brings its own.
+core="$here/../bin/skein-core"
+[[ -x $core ]] || core="$(command -v skein-core)" || {
+  echo "Skein's program for agents is not built. Build it with: skein-exec skein-core-build" >&2
+  notify-send "󰚩    The agent cannot start" "Skein's program for agents is not built. Run: skein-exec skein-core-build" 2>/dev/null
   exit 1
-  ;;
-esac
+}
 
 if [[ $inline == "true" ]]; then
-  exec "${command[@]}"
-else
-  # A fixed app-id rather than org.skein.<binary>, so every agent window shares one class
-  exec uwsm-app -S both -- xdg-terminal-exec --app-id=org.skein.agent -e "${command[@]}"
+  # Crush cannot start with a question and still ask before it acts
+  if [[ $agent == crush && -n ${prompt:-} ]]; then
+    printf '%s' "$prompt" | wl-copy &&
+      notify-send "󰚩    Paste your question into Crush" "Crush cannot start with a question and still ask before it acts, so it is on the clipboard."
+    prompt=
+  fi
+  exec "$core" start "${notes[@]}" "$agent" ${prompt:+"$prompt"}
 fi
+
+# uwsm writes the command it starts to the journal, and a prompt may hold something private. So it gets a file
+# that only this user can read, which is gone once the agent starts.
+command=("$here/skein-agent" --inline "${notes[@]}")
+if [[ -n ${prompt:-} ]]; then
+  file="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/skein-prompt.XXXXXX")" || exit 1
+  printf '%s' "$prompt" >"$file"
+  command+=(--prompt-file "$file")
+fi
+
+# A fixed app-id rather than org.skein.<binary>, so every agent window shares one class
+exec uwsm-app -S both -- xdg-terminal-exec --app-id=org.skein.agent -e "${command[@]}"

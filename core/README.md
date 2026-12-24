@@ -1,7 +1,7 @@
 # Skein AI Core
 
 The part of Skein that works with coding agents and is the same on Linux and the Mac: a program, `skein-core`, that
-starts an agent with the notes it needs and then steps aside. Nothing in Skein uses it yet.
+starts an agent with the notes it needs and then steps aside. Skein's own scripts start every agent through it.
 
 It is written in Go with the standard library only. Run its checks with `tests/check.sh core`.
 
@@ -28,7 +28,17 @@ One agent does the work. No other agent plans it or decides whether it is simple
 - The task and the extracts are part of the agent's command line, which other users of the machine may be able to see.
 
 `--project <id>` searches another project's notes, `--no-notes` does not look, and `--dry-run` prints the task, the notes
-and the command as JSON and starts nothing. Only Claude Code can be started so far.
+and the command as JSON and starts nothing.
+
+| Agent | With a task | With notes | Without a conversation |
+|---|---|---|---|
+| Claude Code | yes | yes | yes |
+| Codex, OpenCode, Antigravity, Copilot, Cursor CLI, Grok, Muse Code, Oh My Pi, Ori, Pi | yes | no | no |
+| Crush | no: it only takes one in a mode that approves everything itself | no | no |
+
+On Linux, `libexec/skein-agent` starts the default agent this way. It gives the task to the agent's window in a file that
+only the user can read, because uwsm writes every command it starts to the journal. The questions that Skein writes
+itself, about a crash or a system report, are asked with `--no-notes`: their words match notes about something else.
 
 ## A task without a conversation
 
@@ -39,9 +49,11 @@ skein-core run claude "List the tests that have no assertion"
 `run` looks up notes in the same way, waits for the agent and prints a `result` record, with the agent's answer in
 `summary`. It takes the same options as `start`.
 
-- **The exit code is 0 only for `succeeded`.** The agent said so; the Core did not check the work.
+- **The exit code is 0 for `succeeded`, 3 for `partial` and 1 for anything else.** The agent said that it finished; the
+  Core did not check the work.
 - **Nobody is there to answer.** The Core leaves the agent's permission settings alone, so what the agent would ask about is
-  refused. The result is then `partial` and names the tool, not what it was asked to do.
+  refused. The result is then `partial` and names the tool, not what it was asked to do. The work may still be right,
+  because the agent often finds another way. A script that gets a 3 has to look at the work itself, or show the answer.
 - **`usage` counts every model that worked on the task,** also those of subagents. The cost is worked out from list prices.
 - **Stopping it** (Ctrl-C) stops the agent and gives a result that says `cancelled`.
 

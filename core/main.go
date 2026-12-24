@@ -8,7 +8,10 @@ import (
 	"os"
 )
 
-const exitUsage = 64
+const (
+	exitPartial = 3
+	exitUsage   = 64
+)
 
 const usage = `usage: skein-core <command>
 
@@ -19,7 +22,8 @@ const usage = `usage: skein-core <command>
                      start an agent in this folder, with the notes that match the task
   run <agent> <task>
                      do a task without a conversation, and print a result record as JSON.
-                     Succeeds only when the agent says that it finished
+                     Exits with 0 when the agent says that it finished, 3 when it was also
+                     refused something, and 1 when it failed
 
   Both take these options, before the agent:
     --project <id>   search the notes of this project instead of the folder's

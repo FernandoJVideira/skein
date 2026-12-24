@@ -60,9 +60,12 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 	if name == "" {
 		return fail(exitUsage, "no such agent: %s", id)
 	}
-	adapter, ok := adapters[id]
-	if !ok {
-		return fail(1, "starting %s is not supported yet. Start it yourself with: %s", name, id)
+	adapter := adapters[id]
+	if unattended && adapter.unattendedArgs == nil {
+		return fail(1, "%s without a conversation is not supported yet", name)
+	}
+	if objective != "" && adapter.args == nil {
+		return fail(1, "%s cannot start with a task and still ask before it acts. Start it without one", name)
 	}
 	path, err := exec.LookPath(id)
 	if err != nil {
@@ -77,15 +80,12 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 		Task    json.RawMessage `json:"task"`    // null without a task
 		Context json.RawMessage `json:"context"` // null when nobody looked
 		Command []string        `json:"command"`
-	}{Command: []string{path}}
+	}{Command: append([]string{path}, adapter.always...)}
 	var task contract.Task
 
 	// Without a task there is nothing to look up. The agent does that itself once it has one.
 	if objective != "" {
 		agent := describe(id, name, path)
-		if agent.Can(contract.CanTask) != contract.Yes {
-			return fail(1, "the installed %s does not say that it can start with a task. Start it without one: %s", name, id)
-		}
 		if unattended && agent.Can(contract.CanUnattended) != contract.Yes {
 			return fail(1, "the installed %s does not say that it can work without a conversation. Use: skein-core start %s", name, id)
 		}
@@ -98,7 +98,7 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 			task.Notes = "off"
 		} else if agent.Can(contract.CanContext) != contract.Yes {
 			task.Notes = "off"
-			fmt.Fprintf(stderr, "skein-core: the installed %s does not say that it can take notes, so it starts without them\n", name)
+			fmt.Fprintf(stderr, "skein-core: Skein does not know that this %s can take notes, so it starts without them\n", name)
 		}
 		if plan.Task, err = contract.Write(task); err != nil {
 			return fail(1, "%v", err)
@@ -134,10 +134,13 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 			return fail(1, "%v", err)
 		}
 		fmt.Fprintf(stdout, "%s\n", record)
-		if result.Status != "succeeded" {
-			return 1
+		switch result.Status {
+		case "succeeded":
+			return 0
+		case "partial":
+			return exitPartial
 		}
-		return 0
+		return 1
 	}
 	argv := append([]string{id}, plan.Command[1:]...)
 	if err := become(path, argv, os.Environ()); err != nil {
