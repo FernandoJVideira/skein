@@ -17,6 +17,11 @@ const usage = `usage: skein-core <command>
 
   start <agent> [task]
                      start an agent in this folder, with the notes that match the task
+  run <agent> <task>
+                     do a task without a conversation, and print a result record as JSON.
+                     Succeeds only when the agent says that it finished
+
+  Both take these options, before the agent:
     --project <id>   search the notes of this project instead of the folder's
     --no-notes       do not look in the notes
     --dry-run        show what would be started, as JSON, and start nothing
@@ -34,8 +39,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "agents":
 		return runAgents(args[1:], stdout, stderr)
-	case "start":
-		return runStart(args[1:], stdout, stderr)
+	case "start", "run":
+		return runStart(args[0], args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0

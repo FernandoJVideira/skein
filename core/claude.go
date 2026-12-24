@@ -1,0 +1,133 @@
+package main
+
+import (
+	"encoding/json"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"skein-core/contract"
+)
+
+// claudeTested is the version whose JSON output was seen to report usage, which its help does not tell.
+var claudeTested = [3]int{2, 1, 331}
+
+// probeClaude believes the help of the installed version. What the help does not mention is unknown,
+// not no: it may only be undocumented.
+func probeClaude(path string) (string, map[string]contract.Answer) {
+	version := versionPattern.FindString(ask(path, "--version"))
+	help := ask(path, "--help")
+	words := map[string]bool{}
+	for _, word := range strings.FieldsFunc(help, func(r rune) bool { return strings.ContainsRune(" \t\r\n,()\"", r) }) {
+		words[word] = true
+	}
+	answer := func(yes bool) contract.Answer {
+		if yes {
+			return contract.Yes
+		}
+		return contract.Unknown
+	}
+	unattended := words["--print"] && words["--output-format"] && words["json"]
+	return version, map[string]contract.Answer{
+		contract.CanTask:       answer(words["[prompt]"]),
+		contract.CanContext:    answer(words["--append-system-prompt"]),
+		contract.CanUnattended: answer(unattended),
+		contract.CanUsage:      answer(unattended && sameSeries(version, claudeTested)),
+	}
+}
+
+// claudeArgs has no option that changes what Claude asks before it acts.
+func claudeArgs(objective, notes string) []string {
+	var args []string
+	if notes != "" {
+		args = append(args, "--append-system-prompt", notes)
+	}
+	return append(args, "--", objective)
+}
+
+// claudeUnattendedArgs leaves Claude's permission settings alone too. What Claude would ask about is then refused.
+func claudeUnattendedArgs(objective, notes string) []string {
+	return append([]string{"--print", "--output-format", "json"}, claudeArgs(objective, notes)...)
+}
+
+// claudeReport reads the JSON that `claude --print --output-format json` ends with.
+func claudeReport(output []byte, result *contract.Result) bool {
+	var report struct {
+		Type              string   `json:"type"`
+		IsError           *bool    `json:"is_error"`
+		Result            string   `json:"result"`
+		Errors            []string `json:"errors"`
+		PermissionDenials []struct {
+			ToolName string `json:"tool_name"`
+		} `json:"permission_denials"`
+		TotalCostUSD *float64 `json:"total_cost_usd"`
+		DurationMS   *int64   `json:"duration_ms"`
+		NumTurns     *int64   `json:"num_turns"`
+		// Every model that worked on the task, those of subagents too.
+		ModelUsage map[string]struct {
+			Provider                 *string `json:"provider"`
+			CostBasis                string  `json:"costBasis"`
+			InputTokens              *int64  `json:"inputTokens"`
+			OutputTokens             *int64  `json:"outputTokens"`
+			CacheReadInputTokens     *int64  `json:"cacheReadInputTokens"`
+			CacheCreationInputTokens *int64  `json:"cacheCreationInputTokens"`
+		} `json:"modelUsage"`
+	}
+	if json.Unmarshal(output, &report) != nil || report.Type != "result" || report.IsError == nil {
+		return false
+	}
+
+	result.Summary = report.Result
+	result.Status = "succeeded"
+	for _, denied := range report.PermissionDenials {
+		result.Status = "partial"
+		// Only the tool's name: what it was asked to do may be private.
+		if text := "not allowed: " + denied.ToolName; !slices.Contains(result.Limitations, text) {
+			result.Limitations = append(result.Limitations, text)
+		}
+	}
+	if *report.IsError {
+		result.Status = "failed"
+		for _, text := range report.Errors {
+			if text != "" {
+				result.Limitations = append(result.Limitations, text)
+			}
+		}
+	}
+
+	usage := &result.Usage
+	usage.CostUSD, usage.DurationMS, usage.Turns = report.TotalCostUSD, report.DurationMS, report.NumTurns
+	if report.ModelUsage == nil {
+		return true
+	}
+	usage.Models = []contract.ModelUsage{}
+	estimated := len(report.ModelUsage) > 0
+	for model, used := range report.ModelUsage {
+		estimated = estimated && used.CostBasis == "list"
+		usage.Models = append(usage.Models, contract.ModelUsage{
+			Model: model, Provider: used.Provider, InputTokens: used.InputTokens, OutputTokens: used.OutputTokens,
+			CacheReadTokens: used.CacheReadInputTokens, CacheWriteTokens: used.CacheCreationInputTokens,
+		})
+	}
+	slices.SortFunc(usage.Models, func(a, b contract.ModelUsage) int { return strings.Compare(a.Model, b.Model) })
+	if estimated && usage.CostUSD != nil {
+		usage.CostBasis = "estimated"
+	}
+	return true
+}
+
+var versionPattern = regexp.MustCompile(`\d+\.\d+\.\d+`)
+
+// sameSeries reports whether version is the tested one or a later patch of it.
+func sameSeries(version string, tested [3]int) bool {
+	parts := strings.Split(version, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	var n [3]int
+	for i, part := range parts {
+		n[i], _ = strconv.Atoi(part)
+	}
+	return n[0] == tested[0] && n[1] == tested[1] && n[2] >= tested[2]
+}

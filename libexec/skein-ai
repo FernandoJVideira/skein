@@ -6,7 +6,8 @@
 #   skein-ai is-on     succeed if it is on
 #
 # On brings back the Agents panel, menus and shortcuts, links Skein's skills into your agents' skill
-# folders and offers a diagnosis when a program crashes. It chooses, installs and signs in to nothing.
+# folders and offers a diagnosis when a program crashes. It also builds Skein's own program for working with
+# agents (skein-core-build). It chooses, installs and signs in to no agent.
 # Off takes all of that away again and stops what ran for it. Your agents, their settings and logins,
 # your own skills and your choice of default agent stay.
 
@@ -39,6 +40,11 @@ on)
   fi
   systemctl --quiet --user start skein-crash-watch.service 2>/dev/null || true
   refresh_desktop
+  # Last, because the first time this may download Go. The installer turns AI on before there is a Go or a mise,
+  # and builds this later.
+  if command -v go mise >/dev/null; then
+    "$here/skein-core-build" || echo "Skein's AI integration is on, but skein-core was not built. Try again with: skein-exec skein-core-build" >&2
+  fi
   ;;
 off)
   mkdir -p "$toggles"

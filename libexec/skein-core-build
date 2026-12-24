@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build skein-core (core/), Skein's program for working with coding agents, into Skein's bin folder.
+# It is part of the AI integration, so skein-ai on, the installer and skein-update run this only with that on.
+# Uses the Go on this machine, or else one that mise downloads.
+
+# shellcheck source=lib/common/init.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
+
+# shellcheck source=lib/version.sh
+source "$SKEIN_LIB_DIR/version.sh"
+
+if ! skein_is_checkout "$SKEIN_ROOT"; then
+  info "Skein was installed by a package, which also brings skein-core. Skipped."
+  exit 0
+fi
+
+if go version &>/dev/null; then
+  go=(go)
+elif has_cmd mise; then
+  go=(mise exec go@latest -- go)
+else
+  die "skein-core needs Go or mise to be built"
+fi
+
+# Beside its place first, so that nothing runs a half-written file
+bin="$SKEIN_ROOT/bin/skein-core"
+cd "$SKEIN_ROOT/core"
+CGO_ENABLED=0 "${go[@]}" build -trimpath -buildvcs=false -o "$bin.new" . || die "failed to build skein-core"
+mv "$bin.new" "$bin"
+info "Built skein-core."

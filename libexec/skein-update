@@ -81,6 +81,11 @@ update_perform() {
   info_heading "Updating cargo packages..."
   "$SKEIN_LIBEXEC_DIR/skein-update-cargo"
 
+  if "$SKEIN_LIBEXEC_DIR/skein-ai" is-on; then
+    info_heading "Building skein-core..."
+    "$SKEIN_LIBEXEC_DIR/skein-core-build" || info "skein-core was not built. The rest of the update goes on."
+  fi
+
   info_heading "Updating flatpaks..."
   "$SKEIN_LIBEXEC_DIR/skein-update-flatpak"
 
