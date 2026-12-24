@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "task_id": "t-1",
+  "models": [
+    { "model": "model-a", "provider": "firstParty", "input_tokens": 2, "output_tokens": 0, "cache_read_tokens": 17937, "cache_write_tokens": null }
+  ],
+  "cost_usd": 0.0036,
+  "cost_basis": "estimated",
+  "duration_ms": 964,
+  "turns": 1
+}

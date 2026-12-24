@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result",
+  "description": "How an unattended task ended. A conversation has none, because the agent then takes the Core's place.",
+  "type": "object",
+  "required": ["schema_version", "task_id", "agent", "status", "summary", "limitations", "usage"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "agent": { "type": "string", "minLength": 1, "description": "The id of the agent that did it." },
+    "status": { "enum": ["succeeded", "partial", "failed", "cancelled", "blocked"], "description": "What the program reported. The Core does not check the work." },
+    "summary": { "type": "string", "description": "The agent's own words: a claim, not a checked fact." },
+    "changed_files": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Files changed or made, from the task's folder. Left out when nobody reported them; an empty list means none." },
+    "checks": {
+      "type": "array",
+      "description": "Tests and other checks that were run. Left out when nobody reported them; an empty list means none.",
+      "items": {
+        "type": "object",
+        "required": ["name", "passed", "source"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "passed": { "enum": ["yes", "no", "unknown"] },
+          "source": { "enum": ["agent", "core"], "description": "agent: it says so. core: the Core saw it." }
+        }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "What was refused, left out or not supported." },
+    "usage": { "$ref": "usage.schema.json" }
+  }
+}

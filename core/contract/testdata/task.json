@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "t-1",
+  "objective": "Why is the invoice export a spreadsheet?",
+  "constraints": ["change no files"],
+  "expected_output": "One sentence, with the date of the decision",
+  "folder": "/home/you/Work/shop",
+  "project": "shop",
+  "mode": "auto",
+  "unattended": true,
+  "notes": "auto"
+}

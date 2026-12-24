@@ -15,6 +15,7 @@
 #   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
 #   ai        turning AI off hides and stops all of it and keeps what is yours, turning it on brings it back,
 #             an update leaves it on for those who used it, and no agent is started with an option that skips its questions
+#   core      the Go code of Skein AI Core is formatted, vet has no complaints and its tests pass
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
@@ -257,6 +258,14 @@ check_ai() {
   fi
 }
 
+check_core() {
+  need go || return
+  local unformatted
+  unformatted="$(gofmt -l core)" || bad=1
+  [[ -z $unformatted ]] || problem "not formatted with gofmt: $unformatted"
+  (cd core && go vet ./... && go test ./...) || bad=1
+}
+
 adapter_packages() {
   distro_list base.packages
   printf '%s\n' "$DISTRO_VIM_PACKAGE" "${DISTRO_FIDO2_PACKAGES[@]}" "${DISTRO_FINGERPRINT_PACKAGES[@]}"
@@ -325,7 +334,7 @@ check_shell() {
 }
 
 checks=("$@")
-((${#checks[@]})) || checks=(scripts data qml distro paths package state ai packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package state ai core packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "id": "claude",
+  "name": "Claude Code",
+  "version": "2.1.0",
+  "capabilities": { "task": "yes", "context": "yes", "unattended": "yes", "usage": "unknown", "voice": "no" }
+}
