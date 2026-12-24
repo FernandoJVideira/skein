@@ -12,6 +12,7 @@
 #             a package manager
 #   paths     nothing expects programs or data in fixed folders, which NixOS does not have
 #   package   without Git, as a package installs it, Skein knows its version and leaves updating to the package
+#   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
@@ -206,6 +207,34 @@ check_package() {
   return 0
 }
 
+check_state() {
+  need jq flock cmp || return
+  local copy="$work/state-package" home="$work/state-home" stubs="$work/stubs" cmd output as_user=()
+  installed_copy "$copy"
+  # Nothing of a real session or login screen may change when this runs on a desktop
+  mkdir -p "$stubs" "$home/.local/share" "$home/.claude"
+  for cmd in gsettings gtk-update-icon-cache hyprctl killall localectl notify-send pkill qs sudo systemctl tmux update-desktop-database; do
+    printf '#!/bin/sh\n' >"$stubs/$cmd"
+  done
+  printf '#!/bin/sh\nexit 1\n' >"$stubs/pgrep"
+  chmod +x "$stubs"/*
+  chmod u+w "$copy/libexec/skein-greeter"
+  printf '#!/bin/sh\n' >"$copy/libexec/skein-greeter"
+  chmod a-w "$copy/libexec/skein-greeter"
+  ln -s "$copy" "$home/.local/share/skein"
+  echo '{"statusLine": {"type": "command", "command": "my-status-line"}}' >"$home/.claude/settings.json"
+
+  # Read-only means nothing to root
+  if ((EUID == 0)); then
+    need setpriv || return
+    chmod a+x "$work"
+    chown -R 65534:65534 "$home"
+    as_user=(setpriv --reuid=65534 --regid=65534 --clear-groups)
+  fi
+  output="$("${as_user[@]}" env -i HOME="$home" PATH="$copy/bin:$stubs:$PATH" LANG=C.UTF-8 TMPDIR="$home" \
+    bash "$root/tests/state-session.sh" "$copy" 2>&1)" || { echo "$output" | tail -n 30; bad=1; }
+}
+
 adapter_packages() {
   distro_list base.packages
   printf '%s\n' "$DISTRO_VIM_PACKAGE" "${DISTRO_FIDO2_PACKAGES[@]}" "${DISTRO_FINGERPRINT_PACKAGES[@]}"
@@ -270,7 +299,7 @@ check_shell() {
 }
 
 checks=("$@")
-((${#checks[@]})) || checks=(scripts data qml distro paths package packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package state packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

@@ -16,7 +16,7 @@ unset backup_dir file rel
 
 # Copy over configs
 mkdir -p ~/.config
-cp -R "$SKEIN_PATH/config/." ~/.config/
+cp -R --no-preserve=mode "$SKEIN_PATH/config/." ~/.config/
 
 # Use default bashrc
-cp "$SKEIN_PATH/default/bashrc" ~/.bashrc
+cp --no-preserve=mode "$SKEIN_PATH/default/bashrc" ~/.bashrc

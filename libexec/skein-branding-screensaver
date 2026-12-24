@@ -18,7 +18,7 @@ text)
   skein_run skein-launch-editor ~/.config/skein/branding/screensaver.txt >/dev/null 2>&1 && skein_run skein-launch-screensaver force >/dev/null 2>&1
   ;;
 reset)
-  cp "$SKEIN_PATH/logo.txt" ~/.config/skein/branding/screensaver.txt && skein_run skein-launch-screensaver force >/dev/null 2>&1
+  cp --no-preserve=mode "$SKEIN_PATH/logo.txt" ~/.config/skein/branding/screensaver.txt && skein_run skein-launch-screensaver force >/dev/null 2>&1
   ;;
 *)
   echo "Usage: skein-branding-screensaver <image|text|reset>" >&2

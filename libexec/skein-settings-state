@@ -18,7 +18,7 @@ if [[ -n "$("$here/skein-hw-touchpad" 2>/dev/null)" ]]; then
 fi
 
 claude_hook=false
-[[ "$(jq -r ".statusLine.command // empty" "$HOME/.claude/settings.json" 2>/dev/null)" == "$(readlink -f "$here")/agents/skein-claude-statusline" ]] && claude_hook=true
+[[ "$(jq -r ".statusLine.command // empty" "$HOME/.claude/settings.json" 2>/dev/null)" == */agents/skein-claude-statusline ]] && claude_hook=true
 
 jq -nc \
   --argjson claudeHook "$claude_hook" \
