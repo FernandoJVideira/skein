@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Collect a system report for debugging (ported from Omarchy, minus its upload to Omarchy's log server).
 #   skein-debug [--no-sudo] [--print]
@@ -28,6 +28,8 @@ done
 here="$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=lib/distro.sh
 source "$here/../lib/distro.sh" || exit 1
+# shellcheck source=lib/version.sh
+source "$here/../lib/version.sh"
 LOG_FILE="/tmp/skein-debug.log"
 
 if [[ $NO_SUDO == "true" ]]; then
@@ -55,7 +57,7 @@ system_info() {
 cat >"$LOG_FILE" <<REPORT
 Date: $(date)
 Hostname: $(hostname)
-Skein: $(git -C "${SKEIN_PATH:-$HOME/.local/share/skein}" log -1 --format='%h %s (%cs)' 2>/dev/null || echo unknown)
+Skein: $(if skein_is_checkout "$here/.."; then git -C "$here/.." log -1 --format='%h %s (%cs)'; else skein_version "$here/.."; fi 2>/dev/null || echo unknown)
 Theme: $(cat "$HOME/.config/skein/current/theme.name" 2>/dev/null || echo unknown)
 Default agent: $("$here/skein-default-agent" 2>/dev/null || echo none)
 

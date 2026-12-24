@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set the default terminal used by xdg-terminal-exec (ported from Omarchy).
 #   skein-default-terminal                print the current default

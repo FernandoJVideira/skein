@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Write a Wi-Fi sharing QR code for a connection to a PNG and print its path.
 

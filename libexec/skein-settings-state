@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Print the state of the switches and defaults the Settings window shows, as JSON.
 

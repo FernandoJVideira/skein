@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Print facts about this computer and OS, as JSON, for the Settings About page.
 
@@ -21,15 +21,6 @@ arch) base="Arch Linux" ;;
 esac
 
 logo="${SKEIN_PATH:-$HOME/.local/share/skein}/default/branding/skein-logo.png"
-[[ -f $logo ]] || logo=""
-logo_name="$(os_release LOGO)"
-for candidate in ${logo:+/dev/null} /usr/share/icons/hicolor/{256x256,128x128,scalable,64x64,48x48}/apps/"$logo_name".{png,svg} /usr/share/pixmaps/"$logo_name".{png,svg} /usr/share/pixmaps/fedora-logo-sprite.png; do
-  [[ -n $logo ]] && break
-  if [[ -n $logo_name || $candidate == */fedora-logo-sprite.png ]] && [[ -f $candidate ]]; then
-    logo="$candidate"
-    break
-  fi
-done
 
 jq -nc \
   --arg host "$(hostname)" \

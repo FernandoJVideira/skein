@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Copies the named config from ~/.local/share/skein/config/X/Y/Z -> ~/.config/X/Y/Z.
 

@@ -7,7 +7,7 @@ After=graphical-session.target
 ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland
 
 [Service]
-ExecStart=/usr/bin/qs -c skein -n
+ExecStart=/usr/bin/env qs -c skein -n
 Restart=on-failure
 Slice=app-graphical.slice
 

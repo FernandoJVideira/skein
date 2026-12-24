@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Make Skein's agent skills (skein, diagnose-crash) available to the coding agents you use,
 # by linking them into each agent's skills folder. Safe to run again.

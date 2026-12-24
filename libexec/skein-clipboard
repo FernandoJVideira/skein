@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Text clipboard history for the launcher.
 #   watch       run in the session: stores every text copy (wl-paste calls "store" on each one)

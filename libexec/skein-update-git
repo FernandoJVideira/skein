@@ -4,6 +4,14 @@ set -euo pipefail
 # shellcheck source=lib/common/init.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
+# shellcheck source=lib/version.sh
+source "$SKEIN_LIB_DIR/version.sh"
+
+if ! skein_is_checkout "$SKEIN_ROOT"; then
+  info "Skein was installed by a package, which also updates it. Skipped."
+  exit 0
+fi
+
 require_cmd git
 
 # Pull over HTTPS when origin is a GitHub SSH remote: the update terminal is

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Silence crash notifications for one program, or list what is silenced (ported from Omarchy).
 #   skein-crash-mute [--] [<program>] [on|off|toggle]

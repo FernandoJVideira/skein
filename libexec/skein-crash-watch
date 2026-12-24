@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Watch for process crashes and offer an AI diagnosis (ported from Omarchy).
 # systemd-coredump journals every core dump under a known MESSAGE_ID with

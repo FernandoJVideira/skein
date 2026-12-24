@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Run a named hook from ~/.config/skein/hooks/<name> and ~/.config/skein/hooks/<name>.d/.
 

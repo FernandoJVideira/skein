@@ -2,19 +2,11 @@
 
 # shellcheck source=lib/distro.sh
 source "$(dirname "${BASH_SOURCE[0]}")/distro.sh"
+# shellcheck source=lib/data-dirs.sh
+source "$(dirname "${BASH_SOURCE[0]}")/data-dirs.sh"
 
 skein_browser_cache_dir() {
   printf '%s\n' "${SKEIN_CACHE_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/skein}"
-}
-
-skein_browser_desktop_dirs() {
-  printf '%s\n' \
-    "$HOME/.local/share/applications" \
-    "$HOME/.local/share/flatpak/exports/share/applications" \
-    "$HOME/.nix-profile/share/applications" \
-    /usr/local/share/applications \
-    /usr/share/applications \
-    /var/lib/flatpak/exports/share/applications
 }
 
 skein_browser_desktop_mtime() {
@@ -23,17 +15,7 @@ skein_browser_desktop_mtime() {
 }
 
 skein_browser_find_desktop_file() {
-  local browser="$1"
-  local dir path
-
-  while IFS= read -r dir; do
-    path="$dir/$browser"
-
-    if [[ -f "$path" ]]; then
-      printf '%s\n' "$path"
-      return
-    fi
-  done < <(skein_browser_desktop_dirs)
+  skein_data_find "applications/$1" || true
 }
 
 skein_browser_desktop_exec() {

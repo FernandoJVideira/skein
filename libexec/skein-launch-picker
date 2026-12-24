@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Open the Quickshell picker: an app launcher (--show drun) or a dmenu-style
 # chooser reading options from stdin and printing the choice (--dmenu).

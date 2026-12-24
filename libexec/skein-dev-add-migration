@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Creates a new Skein migration named after the unix timestamp of the last commit.
 

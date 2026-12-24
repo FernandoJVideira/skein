@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Set the default browser for Skein and XDG handlers (ported from Omarchy).
 #   skein-default-browser                print the current default

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Toggle crash capture: the watcher that offers an AI diagnosis when a process crashes
 

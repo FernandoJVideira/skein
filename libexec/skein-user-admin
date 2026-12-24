@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Give or take administrator rights (the wheel group).
 #   skein-user-admin <name> on|off

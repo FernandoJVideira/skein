@@ -47,6 +47,10 @@ Scope {
     onTriggered: root.refreshTrash()
   }
 
+  // Where the system keeps its icons; NixOS has none in /usr and announces its folders instead
+  readonly property var iconDirs: ["/usr/share", ...(Quickshell.env("XDG_DATA_DIRS") ?? "").split(":")]
+    .map(dir => dir.replace(/\/$/, "")).filter((dir, i, all) => dir !== "" && all.indexOf(dir) === i).map(dir => `${dir}/icons`)
+
   // Files to try, in order, for the Downloads and Trash icons: the icon pack's own, then Papirus and Adwaita
   function placeIcons(names: var): var {
     const list = [];
@@ -58,11 +62,13 @@ Scope {
           full: true
         });
       }
-      for (const dir of ["/usr/share/icons/Papirus/64x64/places", "/usr/share/icons/Adwaita/scalable/places", "/usr/share/icons/Adwaita/scalable/status"]) {
-        list.push({
-          url: `file://${dir}/${name}.svg`,
-          full: false
-        });
+      for (const theme of ["Papirus/64x64/places", "Adwaita/scalable/places", "Adwaita/scalable/status"]) {
+        for (const dir of root.iconDirs) {
+          list.push({
+            url: `file://${dir}/${theme}/${name}.svg`,
+            full: false
+          });
+        }
       }
     }
     return list;

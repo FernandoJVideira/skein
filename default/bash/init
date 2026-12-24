@@ -16,7 +16,7 @@ fi
 if command -v try &>/dev/null; then
   try() {
     unset -f try
-    eval "$(SHELL=/bin/bash command try init ~/Work/tries)"
+    eval "$(SHELL="$BASH" command try init ~/Work/tries)"
     try "$@"
   }
 fi

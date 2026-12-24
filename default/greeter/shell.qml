@@ -10,8 +10,8 @@ import Quickshell.Services.Greetd
 ShellRoot {
   id: root
 
-  // the Skein session, same command as /usr/share/wayland-sessions/skein.desktop
-  readonly property var sessionCommand: ["uwsm", "start", "-e", "-D", "Hyprland", "-N", "Hyprland", "--", "/usr/bin/start-hyprland"]
+  // the Skein session, same command as in default/bash/fns/skein
+  readonly property var sessionCommand: ["uwsm", "start", "-e", "-D", "Hyprland", "-N", "Hyprland", "--", "start-hyprland"]
 
   property string notice: ""
   property bool failed: false

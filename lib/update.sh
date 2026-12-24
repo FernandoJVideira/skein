@@ -1,5 +1,7 @@
 # shellcheck source=lib/distro.sh
 source "$SKEIN_LIB_DIR/distro.sh"
+# shellcheck source=lib/version.sh
+source "$SKEIN_LIB_DIR/version.sh"
 
 readonly SKEIN_UPDATE_STATE_DIR="${SKEIN_STATE_HOME}/update"
 readonly SKEIN_UPDATE_CACHE_DIR="${SKEIN_CACHE_HOME}/update"
@@ -53,6 +55,13 @@ update_dirs_init() {
 }
 
 update_collect_skein() {
+  if ! skein_is_checkout "$SKEIN_ROOT"; then
+    # The package manager that installed Skein also updates it
+    skein_current_version="$(skein_version "$SKEIN_ROOT" 2>/dev/null || true)"
+    skein_latest_version="$skein_current_version"
+    return 0
+  fi
+
   skein_latest_version="$(
     git -C "$SKEIN_ROOT" ls-remote --tags origin |
       grep -v "{}" |
@@ -66,10 +75,7 @@ update_collect_skein() {
     return 0
   fi
 
-  skein_current_version="$(
-    git -C "$SKEIN_ROOT" describe --tags \
-      "$(git -C "$SKEIN_ROOT" rev-list --tags --max-count=1)"
-  )"
+  skein_current_version="$(skein_version "$SKEIN_ROOT")"
   if [[ -z "$skein_current_version" ]]; then
     skein_status="error"
     with_errors=true

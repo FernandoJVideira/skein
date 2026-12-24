@@ -1,5 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Print the current Skein git branch
 
-git -C "$SKEIN_PATH" rev-parse --abbrev-ref HEAD
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=lib/version.sh
+source "$root/lib/version.sh"
+skein_is_checkout "$root" || { echo "Skein was installed by a package, so it has no branch" >&2; exit 1; }
+git -C "$root" rev-parse --abbrev-ref HEAD

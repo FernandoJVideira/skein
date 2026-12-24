@@ -13,7 +13,8 @@ set -uo pipefail
 #   skein-notification-sound current         print the current choice
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}/skein/shell.json"
-theme_dirs=("$HOME/.local/share/sounds/freedesktop/stereo" "/usr/share/sounds/freedesktop/stereo")
+# shellcheck source=lib/data-dirs.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/data-dirs.sh"
 default_sound=message-new-instant
 
 current() {
@@ -32,14 +33,14 @@ resolve() { # <choice> -> path of the file to play, nothing for "off"
     [[ -f $choice ]] && echo "$choice"
     return
   fi
-  for dir in "${theme_dirs[@]}"; do
+  while IFS= read -r dir; do
     for ext in oga ogg wav; do
-      if [[ -f $dir/$choice.$ext ]]; then
-        echo "$dir/$choice.$ext"
+      if [[ -f $dir/sounds/freedesktop/stereo/$choice.$ext ]]; then
+        echo "$dir/sounds/freedesktop/stereo/$choice.$ext"
         return
       fi
     done
-  done
+  done < <(skein_data_dirs)
 }
 
 play() { # <file>
