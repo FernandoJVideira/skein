@@ -17,7 +17,7 @@ Skein's sphere of control is roughly:
 - its install and migration scripts
 - how it packages and configures what it installs
 
-A crash in a program Skein merely installs is **not** an Skein bug unless
+A crash in a program Skein merely installs is **not** a Skein bug unless
 Skein's own packaging or configuration is implicated.
 
 If it is not Skein's, say so and stop. Suggesting the right upstream project is
@@ -26,20 +26,20 @@ useful; filing there yourself is not part of this.
 ## Three conditions, all required
 
 1. **It is a verified bug in Skein's sphere**, established on evidence. Issues
-   are for verified bugs only. An "is this even a bug?" and feature ideas belong in GitHub Discussions.
+   are for verified bugs only, not for questions or feature ideas.
 2. **The user has explicitly agreed.** Show them the exact title and body you
    propose, and wait for a yes. Never file unprompted.
 3. **The machine can file it** — `gh auth status` must succeed. If `gh` is missing
-   or unauthenticated, do not install or authenticate it. Say so, and hand the
-   user the finished text to submit themselves.
+   or unauthenticated, or says that the repository has issues disabled, do not
+   work around it. Say so, and hand the user the finished text.
 
 ## Search before filing
 
 A duplicate issue costs a maintainer more time than no report at all.
 
 ```bash
-gh search issues --repo elpritchos/omadora "<program> crash"
-gh issue list --repo elpritchos/omadora --state all --search "<signal> <program>"
+gh search issues --repo FernandoJVideira/skein "<program> crash"
+gh issue list --repo FernandoJVideira/skein --state all --search "<signal> <program>"
 ```
 
 Search on the crashing program, the signal, and distinctive symbols from the
@@ -57,7 +57,7 @@ more than another duplicate.
 If a plausible match comes back, read it properly first:
 
 ```bash
-gh issue view <number> --repo elpritchos/omadora --comments
+gh issue view <number> --repo FernandoJVideira/skein --comments
 ```
 
 Confirm it is genuinely the same failure. The same program crashing is not the
@@ -72,7 +72,7 @@ A comment that only says the bug happens to you too is noise. If that is all you
 have, tell the user so and file nothing.
 
 ```bash
-gh issue comment <number> --repo elpritchos/omadora --body "..."
+gh issue comment <number> --repo FernandoJVideira/skein --body "..."
 ```
 
 ## Filing a new issue
@@ -80,11 +80,11 @@ gh issue comment <number> --repo elpritchos/omadora --body "..."
 Only when the search turns up nothing that matches:
 
 ```bash
-gh issue create --repo elpritchos/omadora --title "..." --body "..."
+gh issue create --repo FernandoJVideira/skein --title "..." --body "..."
 ```
 
 Include what happened, what was expected, steps to reproduce, system details from
-`git -C "$SKEIN_PATH" log -1 --oneline`, and diagnostics from `skein-debug --no-sudo --print`
+`skein-exec skein-version`, and diagnostics from `skein-exec skein-debug --no-sudo --print`
 (which also writes `/tmp/skein-debug.log`; attach the relevant parts).
 
 `gh` cannot attach media. If a screenshot would help, save one and give the user

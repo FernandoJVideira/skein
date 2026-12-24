@@ -48,8 +48,9 @@ SettingsPage {
     }
 
     SwitchRow {
+      visible: Skein.ai
       label: "Crash capture"
-      description: "Save a report when a program crashes"
+      description: "Offer a diagnosis by your agent when a program crashes"
       checked: root.sys.crashCapture ?? true
       onToggled: value => root.backend.set("crashCapture", value, "skein-toggle-crash-capture")
     }

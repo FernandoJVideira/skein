@@ -47,17 +47,21 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 
 # Tools
-alias a='skein-agent --inline'
-alias c='opencode'
-alias cx='printf "\033[2J\033[3J\033[H" && claude --permission-mode bypassPermissions'
-alias cy='codex --approve-for-me'
 alias d='docker'
 alias r='rails'
 alias t='tmux attach || tmux new -s Work'
-alias ic='tdl c'
-alias ix='tdl cx'
-alias icx='tdl c cx'
 n() { if [ "$#" -eq 0 ]; then command nvim .; else command nvim "$@"; fi; }
+
+# Coding agents, with Skein's AI integration on (skein-ai)
+if [[ -f ~/.local/state/skein/toggles/ai ]]; then
+  alias a='skein-exec skein-agent --inline'
+  alias c='opencode'
+  alias cx='printf "\033[2J\033[3J\033[H" && claude'
+  alias cy='codex'
+  alias ic='tdl c'
+  alias ix='tdl cx'
+  alias icx='tdl c cx'
+fi
 
 # Git
 alias g='git'

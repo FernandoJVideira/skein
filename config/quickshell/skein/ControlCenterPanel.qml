@@ -32,7 +32,7 @@ Panel {
   property string defaultAgent: ""
   property real now: Date.now()
   // Only the default agent is shown (skein-default-agent); nothing if it reports no usage data
-  readonly property var shownProviders: providers.filter(p => p.id === defaultAgent)
+  readonly property var shownProviders: Skein.ai ? providers.filter(p => p.id === defaultAgent) : []
 
   function formatReset(epoch: real): string {
     const minutes = Math.max(0, Math.round((epoch * 1000 - now) / 60000));
@@ -76,10 +76,10 @@ Panel {
     if (!monitorProc.running) {
       monitorProc.running = true;
     }
-    if (!agentsProc.running) {
+    if (Skein.ai && !agentsProc.running) {
       agentsProc.running = true;
     }
-    if (!defaultAgentProc.running) {
+    if (Skein.ai && !defaultAgentProc.running) {
       defaultAgentProc.running = true;
     }
   }

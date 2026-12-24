@@ -23,7 +23,7 @@ Read more about Omarchy itself at [omarchy.org](https://omarchy.org).
 
 - **Quickshell shell**: one Quickshell config provides the top bar and its panels (audio, network, Bluetooth, weather, calendar, display, agents), notifications, OSD, launcher and menus, lock screen, and the theme and wallpaper switchers. It replaces Waybar, wofi, mako and hyprlock.
 - **Quickshell login screen**: greetd with a Quickshell greeter styled after Omarchy's login (the Skein logo, a lock and an entry box that fills with bullets), in `default/greeter`. It runs in cage, lays the monitors out itself (the form goes on the main one), takes the active theme's colors and follows theme changes, and unlocks the keyring at login (GNOME Keyring).
-- **Default agent and crash diagnosis**: set a default coding agent with `skein-default-agent`, and get notified with a diagnosis when an app crashes.
+- **Optional AI integration**, off unless you choose it: an agents panel with usage and limits, a default coding agent with a shortcut, Skein's skills for your agents, and a diagnosis when an app crashes. The installer asks, and Settings > Agents (or `skein-exec skein-ai on|off`) changes it at any time. Turning it off hides and stops all of it, and keeps your agents, their logins and settings, and your own skills. Skein starts agents with their normal permission questions.
 - **More themes**: Catppuccin, Gruvbox, Nord, Tokyo Night, Rose Pine and others (see [themes/THIRD_PARTY.md](themes/THIRD_PARTY.md)).
 
 ## Installation
@@ -38,6 +38,8 @@ To install, run the following:
 ```
 curl -fsSL https://raw.githubusercontent.com/FernandoJVideira/skein/master/boot.sh | bash
 ```
+
+The installer asks whether to turn on the AI integration. Set `SKEIN_AI=on` or `SKEIN_AI=off` to answer beforehand.
 
 Or install manually:
 

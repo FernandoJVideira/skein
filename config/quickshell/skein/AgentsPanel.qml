@@ -24,7 +24,7 @@ Panel {
   }
 
   function refresh(): void {
-    if (!load.running) {
+    if (Skein.ai && !load.running) {
       load.running = true;
     }
   }
@@ -68,6 +68,16 @@ Panel {
   }
   Component.onCompleted: refresh()
 
+  Connections {
+    target: Skein
+
+    function onAiChanged(): void {
+      root.open = false;
+      root.providers = [];
+      root.refresh();
+    }
+  }
+
   Process {
     id: load
 
@@ -85,7 +95,7 @@ Panel {
 
   Timer {
     interval: root.open ? 15000 : 120000
-    running: true
+    running: Skein.ai
     repeat: true
     onTriggered: root.refresh()
   }

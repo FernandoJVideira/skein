@@ -23,6 +23,11 @@ if (($# == 0)); then
   exit 0
 fi
 
+if ! "$(dirname "${BASH_SOURCE[0]}")/skein-ai" is-on; then
+  echo "Skein's AI integration is off. Turn it on in Settings > Agents, or with: skein-exec skein-ai on" >&2
+  exit 1
+fi
+
 case "$1" in
 pi) agent="pi"; name="Pi" ;;
 omp | oh-my-pi) agent="omp"; name="Oh My Pi"; agent_package="github:can1357/oh-my-pi" ;;

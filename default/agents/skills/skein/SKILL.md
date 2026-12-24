@@ -19,7 +19,7 @@ developing Skein itself.
 
 | What | Where |
 |---|---|
-| Commands | `libexec/skein-*`, driven by `skeinctl <group> <command>` (`skeinctl` lists them) |
+| Commands | `libexec/skein-*`, run with `skein-exec <command>`, or driven by `skeinctl <group> <command>` (`skeinctl` lists them) |
 | Hyprland config | `~/.config/hypr/*.lua` (user) over `default/hypr/*.lua` (Skein's defaults) |
 | Shell (bar, panels, notifications, OSD, lock, launcher, switchers) | `config/quickshell/skein/*.qml`, deployed to `~/.config/quickshell/skein/`, run as `skein-bar.service` |
 | Themes | `themes/<name>/colors.toml` + `backgrounds/` + `preview.png`; user themes in `~/.config/skein/themes/` |
@@ -50,6 +50,7 @@ on its own. A reload that fails to parse keeps the old shell running, so check
 
 - **Theme**: `skeinctl theme set <name>`, list with `skein-theme-list`. New themes only need a `colors.toml`.
 - **Wallpaper**: `skein-theme-bg-next`, or `skein-theme-bg-set <image>`.
+- **AI integration**: `skein-ai on|off` (Settings > Agents). Off hides the agents panel and stops everything Skein does with agents, and removes the links to these skills; the user's agents and their settings stay.
 - **Defaults**: `skein-default-agent|browser|terminal|editor <name>`; with no argument they print the current one.
 - **Brightness / scale / text size**: `skein-brightness-display`, `skein-hyprland-monitor-scaling <1-4>`, `skein-display-text-size <9-20>`.
 - **Keybindings**: `default/hypr/bindings/*.lua`; the user's own go in `~/.config/hypr/bindings.lua`. Reload with `hyprctl reload`.

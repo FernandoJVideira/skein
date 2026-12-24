@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+# The switch for Skein's AI integration. It is off on a new install. From a terminal: skein-exec skein-ai
+#   skein-ai           print "on" or "off"
+#   skein-ai on|off    change it
+#   skein-ai is-on     succeed if it is on
+#
+# On brings back the Agents panel, menus and shortcuts, links Skein's skills into your agents' skill
+# folders and offers a diagnosis when a program crashes. It chooses, installs and signs in to nothing.
+# Off takes all of that away again and stops what ran for it. Your agents, their settings and logins,
+# your own skills and your choice of default agent stay.
+
+set -euo pipefail
+
+here="$(dirname "${BASH_SOURCE[0]}")"
+toggles="$HOME/.local/state/skein/toggles"
+flag="$toggles/ai"                         # also read by Skein.qml, the key bindings and skein-crash-watch.service
+claude_limits="$toggles/ai-claude-limits" # Skein was reading Claude's limits when AI was turned off
+
+reads_claude_limits() {
+  [[ "$(jq -r '.statusLine.command // empty' "$HOME/.claude/settings.json" 2>/dev/null)" == */agents/skein-claude-statusline ]]
+}
+
+refresh_desktop() {
+  qs -c skein ipc call bar ai &>/dev/null || true
+  hyprctl reload &>/dev/null || true
+}
+
+case "${1:-}" in
+"") [[ -f $flag ]] && echo on || echo off ;;
+is-on) [[ -f $flag ]] ;;
+on)
+  mkdir -p "$toggles"
+  touch "$flag"
+  "$here/skein-agent-skills-link"
+  if [[ -f $claude_limits ]]; then
+    "$here/agents/skein-agents-setup" claude >/dev/null
+    rm "$claude_limits"
+  fi
+  systemctl --quiet --user start skein-crash-watch.service 2>/dev/null || true
+  refresh_desktop
+  ;;
+off)
+  mkdir -p "$toggles"
+  rm -f "$flag"
+  "$here/skein-agent-skills-link" --remove
+  if reads_claude_limits; then
+    touch "$claude_limits"
+    "$here/agents/skein-agents-setup" claude --remove >/dev/null
+  fi
+  systemctl --quiet --user stop skein-crash-watch.service 2>/dev/null || true
+  refresh_desktop
+  ;;
+*)
+  echo "Usage: skein-ai [on|off|is-on]" >&2
+  exit 1
+  ;;
+esac

@@ -2,8 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Agents: the default coding agent, and each agent's rate limits and token usage
-// (the same data as the bar's agents panel, from libexec/agents/skein-agents-data).
+// Settings > Agents: the switch for Skein's AI integration and, with it on, the default coding agent and
+// each agent's rate limits and token usage (the same data as the bar's agents panel, from
+// libexec/agents/skein-agents-data).
 SettingsPage {
   id: root
 
@@ -38,7 +39,21 @@ SettingsPage {
     return percent >= 95 ? "#ff453a" : (percent >= 80 ? "#ff9f0a" : Skein.accent);
   }
 
-  Component.onCompleted: load.running = true
+  function refresh(): void {
+    if (Skein.ai && !load.running) {
+      load.running = true;
+    }
+  }
+
+  Component.onCompleted: refresh()
+
+  Connections {
+    target: Skein
+
+    function onAiChanged(): void {
+      root.refresh();
+    }
+  }
 
   Process {
     id: load
@@ -58,15 +73,25 @@ SettingsPage {
 
   Timer {
     interval: 15000
-    running: true
+    running: Skein.ai
     repeat: true
-    onTriggered: if (!load.running) {
-      load.running = true;
+    onTriggered: root.refresh()
+  }
+
+  SettingsSection {
+    title: "AI integration"
+
+    SwitchRow {
+      label: "Enable Skein AI integration"
+      description: "On: the Agents panel, its shortcut and usage, Skein's skills for your agents, and a diagnosis when a program crashes. It does not choose, install or sign in to an agent.\nOff: all of that is hidden and stopped. Your agents stay installed, and their settings, logins, skills and your choices here are kept."
+      checked: Skein.ai
+      onToggled: value => root.backend.run("skein-ai", [value ? "on" : "off"])
     }
   }
 
   SettingsSection {
     title: "Default agent"
+    visible: Skein.ai
 
     ComboRow {
       label: "Coding agent"
@@ -83,7 +108,7 @@ SettingsPage {
 
   SettingsSection {
     title: "Claude Code limits"
-    visible: root.providers.some(p => p.id === "claude")
+    visible: Skein.ai && root.providers.some(p => p.id === "claude")
 
     SwitchRow {
       label: "Track session and weekly limits"
@@ -96,7 +121,7 @@ SettingsPage {
   }
 
   Repeater {
-    model: root.providers
+    model: Skein.ai ? root.providers : []
 
     Column {
       id: provider
