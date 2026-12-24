@@ -2,6 +2,8 @@
 
 ## How do I perform a WiFi only install?
 
+### Fedora
+
 If performing a WiFi only install, you will likely need to select and install the `networkmanager-submodules` group temporarily during the Fedora installation steps.
 After the Fedora OS installation, `nmcli` can be used to connect to your WiFi network.
 
@@ -11,6 +13,19 @@ During the install Network Manager will be completely removed and replaced with 
 After installation, use `iwctl` or the Wiremix TUI to reconnect to your WiFi network as usual.
 
 > **NOTE:** There is also a chance you may be missing the correct WiFi device drivers after the initial Fedora installation, in this case, you can use the bootable media to boot into Recovery Mode and get a shell, then `chroot /mnt/sysimage`, and from there connect and install the Hardware Support package group `sudo dnf group install -y hardware-support`, or determine and install the specific drivers needed.
+
+### Arch
+
+During `archinstall`, choose **NetworkManager** as the network configuration and connect to your WiFi (`nmcli device wifi connect <ssid> --ask` from the live environment or after first boot).
+The Skein installer enables NetworkManager and disables `systemd-networkd`, so the connection carries over.
+
+After installation, use `nmcli`, `nmtui` or the network panel in the bar to manage connections.
+
+> **NOTE:** If WiFi hardware isn't detected after the Arch install, install the matching firmware package (for example `linux-firmware`, or a vendor package such as `broadcom-wl`) from a chroot or a wired connection.
+
+### Nobara
+
+Nobara uses NetworkManager and Skein keeps it, so the connection you set up in Nobara carries over.
 
 ## Where is the documentation for Skein?
 

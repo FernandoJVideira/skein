@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=XFCE PolicyKit Agent
+# Skein runs xfce-polkit itself (skein-polkitagent.service). The package also ships an XDG
+# autostart entry, and two agents for one session makes the second fail with a dialog.
+Hidden=true

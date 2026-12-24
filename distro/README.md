@@ -6,6 +6,7 @@ Everything that depends on the distribution lives here, one folder each. The res
 | Folder | For |
 |---|---|
 | `fedora/` | Fedora, and Nobara, which is built on it |
+| `arch/` | Arch Linux, with `yay` for the AUR |
 
 ## What a folder has
 

@@ -20,7 +20,11 @@ clear
 echo -e "\n$ansi_art\n"
 
 echo "Installing git to clone the Skein repo..."
-sudo dnf install -y git
+if command -v dnf >/dev/null; then
+  sudo dnf install -y git
+else
+  sudo pacman -Sy --needed --noconfirm git
+fi
 
 # Use custom repo if specified, otherwise default
 SKEIN_REPO="${SKEIN_REPO:-FernandoJVideira/skein}"
