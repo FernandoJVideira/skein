@@ -89,7 +89,8 @@ turned on. `libexec/skein-core-build` builds it into `bin/`, with the Go on the 
 package of Skein brings its own: `package.nix` is the one for Nix.
 
 What a task costs through the Core, next to Claude Code alone, is measured with `tests/usage/run.sh`. See
-[its README](../tests/usage/README.md).
+[its README](../tests/usage/README.md). `tests/scenarios/run.sh` checks how whole tasks go with the real Claude Code:
+[its README](../tests/scenarios/README.md).
 
 ## The contracts
 
