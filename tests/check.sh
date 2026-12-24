@@ -15,7 +15,8 @@
 #   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
 #   ai        turning AI off hides and stops all of it and keeps what is yours, turning it on brings it back,
 #             an update leaves it on for those who used it, and no agent is started with an option that skips its questions
-#   core      the Go code of Skein AI Core is formatted, vet has no complaints and its tests pass
+#   core      the Go code of Skein AI Core is formatted, vet has no complaints and its tests pass. The same for the
+#             made-up project in tests/usage, whose own checks fail before the work is done
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
@@ -263,9 +264,20 @@ check_ai() {
 check_core() {
   need go || return
   local unformatted
-  unformatted="$(gofmt -l core)" || bad=1
+  unformatted="$(gofmt -l core tests/usage)" || bad=1
   [[ -z $unformatted ]] || problem "not formatted with gofmt: $unformatted"
   (cd core && go vet ./... && go test ./...) || bad=1
+
+  # The project that tasks are measured with
+  local task
+  for task in edit feature money investigation; do
+    tests/usage/run.sh --prepare "$work/usage-$task" "$task" || { bad=1; continue; }
+    (cd "$work/usage-$task/shop" && go vet ./... && go test ./...) >"$work/usage.txt" 2>&1 ||
+      { cat "$work/usage.txt"; problem "tests/usage: the project for $task is broken"; }
+    [[ -d tests/usage/checks/$task ]] || continue
+    cp "tests/usage/checks/$task/check_test.go" "$work/usage-$task/shop/"
+    (cd "$work/usage-$task/shop" && go test .) &>/dev/null && problem "tests/usage: $task passes before the work is done"
+  done
 
   # A checkout builds it into bin/
   local copy="$work/core-checkout" output

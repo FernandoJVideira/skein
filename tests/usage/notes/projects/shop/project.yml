@@ -1,0 +1,6 @@
+id: shop
+name: Shop
+status: active
+remotes: []
+aliases:
+  - shop
