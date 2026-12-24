@@ -1,10 +1,35 @@
 # Skein AI Core
 
 The part of Skein that works with coding agents and is the same on Linux and the Mac. It is becoming a program,
-`skein-core`, that starts an agent with the notes it needs and then steps aside. So far it has the contracts only, and
-nothing in Skein uses them yet.
+`skein-core`, that starts an agent with the notes it needs and then steps aside. So far it has the contracts and
+`skein-core agents`, and nothing in Skein uses them yet.
 
 It is written in Go with the standard library only. Run its checks with `tests/check.sh core`.
+
+## What each agent can do
+
+`skein-core agents` lists the agents in `PATH` and what each can do. `--json` gives `agent` records. It sends no prompt,
+so it costs nothing.
+
+| Capability | The agent can |
+|---|---|
+| `task` | start a conversation with a task |
+| `context` | take the Core's notes apart from the task |
+| `unattended` | do a task without a conversation and report the end as JSON |
+| `usage` | say in that report what it used |
+
+- **`yes`** needs evidence from the installed version: its own `--help` lists the options that the Core needs.
+- **`unknown`** is everything else. An option that the help does not mention may only be undocumented, so that is not a
+  `no`. A `no` is for something that was tried and failed.
+- **Agents that the Core does not know how to ask are listed, never run.** Some commands in `~/.local/bin` install the
+  agent when they are run, even for `--version`. The Core recognises those scripts and does not run them for any agent.
+
+| Agent | Tried by hand | Seen |
+|---|---|---|
+| Claude Code | 2.1.331 | One unattended task: a JSON result with tokens and cost, and it followed the added context |
+
+The help does not tell that Claude's JSON reports usage. `usage` is therefore `yes` only for the version in the table
+and later patches of it (`claudeTested` in `agents.go`). After trying a newer series, change both.
 
 ## The contracts
 
