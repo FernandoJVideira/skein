@@ -142,6 +142,11 @@ adapter_is_complete() {
     declare -F "$name" >/dev/null || declare -p "$name" &>/dev/null ||
       { echo "  $DISTRO_ID: $name is missing" >&2; missing=1; }
   done
+  if [[ $DISTRO_ID == nixos ]]; then
+    if distro_require_mutable 2>/dev/null; then echo "NixOS allowed the imperative installer" >&2; return 1; fi
+    return "$missing"
+  fi
+  distro_require_mutable || return 1
   for name in guard repositories packages services login clean-up; do
     [[ -f $DISTRO_DIR/install/$name.sh ]] ||
       { echo "  $DISTRO_ID: install/$name.sh is missing" >&2; missing=1; }
@@ -155,9 +160,30 @@ check_distro() {
   # The names an adapter has to have are the first column of the table in distro/README.md
   mapfile -t names < <(grep '^|' distro/README.md | cut -d'|' -f2 | grep -oP "$pattern" | sort -u)
   ((${#names[@]})) || { problem "found no names in distro/README.md"; return; }
-  for id in fedora arch cachyos; do
+  for id in fedora arch cachyos nixos; do
     with_adapter "$id" adapter_is_complete "${names[@]}" || bad=1
   done
+  for name in distro_pkg_install distro_pkg_install_ask distro_pkg_remove_ask distro_upgrade distro_auth_enable distro_auth_disable distro_updates; do
+    with_adapter nixos "$name" 2>/dev/null && problem "NixOS unexpectedly allowed $name"
+  done
+  # Even a direct invocation must stop before prompting for privileges or touching the home.
+  local home="$work/nixos-home" script output
+  mkdir -p "$home/.local/share" "$home/bin"
+  # Never expose historical migration scripts to a regression in the guard.
+  local fixture="$home/.local/share/skein"
+  mkdir -p "$fixture/migrations"
+  ln -s "$root/lib" "$root/distro" "$fixture/"
+  echo 'exit 1' >"$fixture/migrations/example.sh"
+  printf 'ID=nixos\n' >"$work/os-release"
+  printf '#!/bin/sh\ntouch "$HOME/sudo-called"\nexit 1\n' >"$home/bin/sudo"
+  chmod +x "$home/bin/sudo"
+  for script in install.sh libexec/skein-update libexec/skein-update-migrate libexec/skein-{setup,remove}-security-{fingerprint,fido2}; do
+    if output=$(SKEIN_ROOT="$fixture" HOME="$home" XDG_RUNTIME_DIR="" SKEIN_OS_RELEASE="$work/os-release" PATH="$home/bin:$PATH" bash "$script" </dev/null 2>&1); then
+      problem "$script ran on NixOS"
+    fi
+    [[ $output == *"NixOS"* ]] || problem "$script did not explain how to use NixOS"
+  done
+  [[ ! -e $home/sudo-called && ! -e $home/skein-install.log ]] || problem "NixOS guard ran too late"
   with_adapter nobara true 2>/dev/null && problem "Nobara is not refused"
 
   while IFS= read -r name; do

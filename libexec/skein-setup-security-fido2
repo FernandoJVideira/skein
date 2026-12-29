@@ -3,6 +3,7 @@ set -euo pipefail
 
 # shellcheck source=lib/distro.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/distro.sh"
+distro_require_mutable || exit 1
 
 # Set up FIDO2 authentication for sudo and polkit
 

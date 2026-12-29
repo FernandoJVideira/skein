@@ -5,6 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
 # shellcheck source=lib/distro.sh
 source "$SKEIN_LIB_DIR/distro.sh"
+distro_require_mutable || exit 1
 
 # Show a fuzzy-finder TUI for picking new packages to install.
 

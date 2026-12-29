@@ -4,6 +4,10 @@ set -euo pipefail
 # shellcheck source=lib/common/init.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
+# shellcheck source=lib/distro.sh
+source "$SKEIN_LIB_DIR/distro.sh"
+distro_require_mutable || exit 1
+
 # Run all pending migrations to bring the system in line with the installed version.
 
 # Migrations call Skein's helper scripts by name, whatever PATH this was started with.
