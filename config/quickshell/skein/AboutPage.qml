@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.impl as ControlsImpl
 import Quickshell
 import Quickshell.Io
 
@@ -47,7 +48,7 @@ SettingsPage {
     width: parent.width
     height: Math.round(130 * Skein.textScale)
 
-    Image {
+    ControlsImpl.IconImage {
       id: logo
 
       anchors.left: parent.left
@@ -59,6 +60,7 @@ SettingsPage {
       sourceSize: Qt.size(256, 256)
       fillMode: Image.PreserveAspectFit
       smooth: true
+      color: Skein.accent
     }
 
     Column {
