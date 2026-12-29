@@ -11,6 +11,7 @@ export PATH="$SKEIN_PATH/bin:$PATH"
 # The adapter of this distribution (distro/)
 # shellcheck source=lib/distro.sh
 source "$SKEIN_PATH/lib/distro.sh"
+distro_require_mutable || exit 1
 
 install_log="$HOME/skein-install.log"
 exec > >(tee -a "$install_log") 2>&1

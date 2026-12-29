@@ -4,6 +4,10 @@ set -Eeuo pipefail
 # shellcheck source=lib/common/init.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
+# shellcheck source=lib/distro.sh
+source "$SKEIN_LIB_DIR/distro.sh"
+distro_require_mutable || exit 1
+
 # shellcheck source=lib/update.sh
 source "$SKEIN_LIB_DIR/update.sh"
 

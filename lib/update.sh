@@ -1,5 +1,3 @@
-# shellcheck source=lib/distro.sh
-source "$SKEIN_LIB_DIR/distro.sh"
 # shellcheck source=lib/version.sh
 source "$SKEIN_LIB_DIR/version.sh"
 

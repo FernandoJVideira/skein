@@ -2,6 +2,9 @@
 # Loads the adapter of the running distribution, distro/<name>/adapter.sh. distro/README.md lists what an
 # adapter provides. Everything outside distro/ uses those names and never asks which system it is on.
 
+# Declarative systems override this before any installer or update side effects.
+distro_require_mutable() { return 0; }
+
 distro_load() {
   local os_release="${SKEIN_OS_RELEASE:-/etc/os-release}" root ids name
 
@@ -17,6 +20,7 @@ distro_load() {
     echo "Skein does not support Nobara. Use Fedora, or Arch." >&2
     return 1
     ;;
+  *" nixos "*) name=nixos ;;
   *" arch "*) name=arch ;;
   *" fedora "*) name=fedora ;;
   *)

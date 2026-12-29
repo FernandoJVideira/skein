@@ -2,6 +2,11 @@
 
 set -e
 
+if [[ -f /etc/NIXOS ]]; then
+  echo "On NixOS, install Skein through the system configuration." >&2
+  exit 1
+fi
+
 # Set install mode to online since boot.sh is used for curl installations
 export SKEIN_ONLINE_INSTALL=true
 
