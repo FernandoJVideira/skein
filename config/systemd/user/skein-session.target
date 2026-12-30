@@ -15,7 +15,6 @@ Wants=skein-update-check.timer
 Wants=skein-weather-check.timer
 
 Wants=hypridle.service
-Wants=hyprpaper.service
 Wants=hyprsunset.service
 Wants=skein-bar.service
 

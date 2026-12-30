@@ -27,8 +27,8 @@ if ((total == 0)); then
 
   rm -f "$SKEIN_CURRENT_BACKGROUND_LINK"
 
-  systemctl --user restart hyprpaper.service ||
-    die "failed to restart hyprpaper"
+  theme_apply_background ||
+    die "failed to clear the wallpaper"
 
   exit 0
 fi
