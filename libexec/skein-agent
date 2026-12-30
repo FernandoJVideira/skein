@@ -66,9 +66,8 @@ if "$here/skein-cmd-missing" "$agent"; then
   exit 1
 fi
 
-# In a checkout it is built into bin/. A package brings its own.
-core="$here/../bin/skein-core"
-[[ -x $core ]] || core="$(command -v skein-core)" || {
+core="$here/skein-agent-core"
+"$core" --help >/dev/null 2>&1 || {
   echo "Skein's program for agents is not built. Build it with: skein-exec skein-core-build" >&2
   notify-send "󰚩    The agent cannot start" "Skein's program for agents is not built. Run: skein-exec skein-core-build" 2>/dev/null
   exit 1

@@ -35,10 +35,10 @@ func claude(version, help string) string {
 }
 
 // answers runs the command and returns what it says about each agent.
-func answers(t *testing.T) map[string]contract.Agent {
+func answers(t *testing.T, options ...string) map[string]contract.Agent {
 	t.Helper()
 	var out, errs bytes.Buffer
-	if code := run([]string{"agents", "--json"}, &out, &errs); code != 0 || errs.Len() > 0 {
+	if code := run(append([]string{"agents", "--json"}, options...), &out, &errs); code != 0 || errs.Len() > 0 {
 		t.Fatalf("code %d: %s", code, errs.String())
 	}
 	var list []json.RawMessage
@@ -120,6 +120,29 @@ func TestScriptsThatDownloadAreNotRun(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, "claude.ran")); err == nil {
 			t.Errorf("%s: the script was run", line)
 		}
+	}
+}
+
+func TestInstalled(t *testing.T) {
+	dir := machine(t, map[string]string{"claude": `: >"$0.ran"` + "\nexit\nmise use -g claude\n", "codex": ""})
+	agents := answers(t)
+	if len(agents) != 2 || agents["claude"].Installed != contract.Unknown || agents["codex"].Installed != contract.Yes {
+		t.Errorf("without --all: %+v", agents)
+	}
+	agents = answers(t, "--all")
+	if len(agents) != len(known) || agents["claude"].Installed != contract.Unknown || agents["codex"].Installed != contract.Yes {
+		t.Errorf("with --all: %+v", agents)
+	}
+	if crush := agents["crush"]; crush.Installed != contract.No || crush.Version != nil || len(crush.Capabilities) != 0 {
+		t.Errorf("missing agent: %+v", crush)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "claude.ran")); err == nil {
+		t.Error("the download script was run")
+	}
+	var out bytes.Buffer
+	run([]string{"agents", "--all"}, &out, &out)
+	if !strings.Contains(out.String(), "\ncrush (Crush), not installed\ncursor-agent") {
+		t.Errorf("got:\n%s", out.String())
 	}
 }
 

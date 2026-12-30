@@ -68,19 +68,23 @@ sleep 1 # the status is also "unloaded" while the refresh runs
 background_is unloaded
 rm "$HOME/.config/skein/current/theme.name"
 
-# The agents page and panel are open to everyone, but only ask for usage with AI on
+# The agents page and panel are open to everyone, but only ask for agents and usage with AI on
 ai="$HOME/.local/share/skein/libexec/skein-ai"
 open_agents() { timeout 60 qs -c skein ipc call settings page agents; timeout 60 qs -c skein ipc call bar panel agents; }
 [[ ! -e $HOME/asked ]] || fail "the shell asks for agent usage with AI off"
+[[ ! -e $HOME/asked-core ]] || fail "the shell asks skein-core for agents with AI off"
 for _ in 1 2; do
   "$ai" on
   wait_for 20 test -e "$HOME/asked" || fail "the shell does not notice that AI is turned on"
+  open_agents
+  wait_for 20 test -e "$HOME/asked-core" || fail "the agents page does not ask skein-core for the agents"
   "$ai" off
   sleep 2
-  rm "$HOME/asked"
+  rm "$HOME/asked" "$HOME/asked-core"
   open_agents
   sleep 18 # longer than the page waits before it asks again
   [[ ! -e $HOME/asked ]] || fail "the shell keeps asking for agent usage after AI is turned off"
+  [[ ! -e $HOME/asked-core ]] || fail "the shell asks skein-core for agents after AI is turned off"
 done
 
 kill -0 "$shell" 2>/dev/null || fail "the shell stopped by itself"

@@ -81,6 +81,7 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("agents", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	asJSON := flags.Bool("json", false, "")
+	all := flags.Bool("all", false, "")
 	if err := flags.Parse(args); err != nil || flags.NArg() > 0 {
 		if errors.Is(err, flag.ErrHelp) {
 			fmt.Fprint(stdout, usage)
@@ -90,7 +91,7 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 
-	agents := findAgents()
+	agents := findAgents(*all)
 	if *asJSON {
 		list := []json.RawMessage{}
 		for _, agent := range agents {
@@ -110,6 +111,10 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "no agent found")
 	}
 	for _, agent := range agents {
+		if agent.Installed == contract.No {
+			fmt.Fprintf(stdout, "%s (%s), not installed\n", agent.ID, agent.Name)
+			continue
+		}
 		version := "version unknown"
 		if agent.Version != nil {
 			version = *agent.Version
@@ -128,12 +133,15 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// findAgents lists the agents in PATH.
-func findAgents() []contract.Agent {
+// findAgents lists the agents in PATH, and with all also the known ones that are not there.
+func findAgents(all bool) []contract.Agent {
 	agents := []contract.Agent{}
 	for _, k := range known {
 		if path, err := exec.LookPath(k.id); err == nil {
 			agents = append(agents, describe(k.id, k.name, path))
+		} else if all {
+			agents = append(agents, contract.Agent{SchemaVersion: contract.Version, ID: k.id, Name: k.name,
+				Installed: contract.No, Capabilities: map[string]contract.Answer{}})
 		}
 	}
 	return agents
@@ -142,7 +150,10 @@ func findAgents() []contract.Agent {
 // describe asks the installed agent what it can do, when the Core knows how to ask.
 func describe(id, name, path string) contract.Agent {
 	agent := contract.Agent{SchemaVersion: contract.Version, ID: id, Name: name, Capabilities: map[string]contract.Answer{}}
-	if a := adapters[id]; a.probe != nil && !downloads(path) {
+	agent.Installed = contract.Yes
+	if downloads(path) {
+		agent.Installed = contract.Unknown
+	} else if a := adapters[id]; a.probe != nil {
 		version, can := a.probe(path)
 		if version != "" {
 			agent.Version = &version

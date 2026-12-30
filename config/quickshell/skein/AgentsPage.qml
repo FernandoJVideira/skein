@@ -3,13 +3,16 @@ import Quickshell
 import Quickshell.Io
 
 // Settings > Agents: the switch for Skein's AI integration and, with it on, the default coding agent and
-// each agent's rate limits and token usage (the same data as the bar's agents panel, from
-// libexec/agents/skein-agents-data).
+// each agent's rate limits and token usage. The list of agents and what is installed come from skein-core;
+// usage is the same data as the bar's agents panel, from libexec/agents/skein-agents-data.
 SettingsPage {
   id: root
 
   readonly property var sys: backend?.sysState ?? ({})
   property var providers: []
+  property var agents: []
+  property bool agentsFailed: false
+  readonly property var defaultAgent: agents.find(a => a.id === sys.agent)
   property real now: Date.now()
 
   function formatTokens(tokens: real): string {
@@ -45,13 +48,49 @@ SettingsPage {
     }
   }
 
-  Component.onCompleted: refresh()
+  // Not on the timer once there is a list: skein-core starts Claude to ask its version
+  function loadAgents(): void {
+    if (Skein.ai && !list.running) {
+      list.running = true;
+    }
+  }
+
+  Component.onCompleted: {
+    refresh();
+    loadAgents();
+  }
 
   Connections {
     target: Skein
 
     function onAiChanged(): void {
+      if (!Skein.ai) {
+        root.agents = [];
+        root.agentsFailed = false;
+      }
       root.refresh();
+      root.loadAgents();
+    }
+  }
+
+  Process {
+    id: list
+
+    command: [`${Skein.skeinPath}/libexec/skein-agent-core`, "agents", "--all", "--json"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (!Skein.ai) {
+          return;
+        }
+        try {
+          const agents = JSON.parse(text.trim());
+          root.agentsFailed = !(Array.isArray(agents) && agents.length > 0);
+          root.agents = root.agentsFailed ? [] : agents;
+        } catch (e) {
+          root.agentsFailed = true;
+          root.agents = [];
+        }
+      }
     }
   }
 
@@ -75,7 +114,12 @@ SettingsPage {
     interval: 15000
     running: Skein.ai
     repeat: true
-    onTriggered: root.refresh()
+    onTriggered: {
+      root.refresh();
+      if (root.agents.length === 0) {
+        root.loadAgents();
+      }
+    }
   }
 
   SettingsSection {
@@ -95,10 +139,17 @@ SettingsPage {
 
     ComboRow {
       label: "Coding agent"
-      description: "Opens with the agent shortcut. Choosing one installs it if needed and starts it."
-      options: [["Claude", "claude"], ["Codex", "codex"], ["OpenCode", "opencode"], ["Antigravity", "agy"], ["Copilot", "copilot"], ["Crush", "crush"], ["Grok", "grok"], ["Cursor CLI", "cursor-agent"], ["Muse Code", "muse"], ["Pi", "pi"], ["Oh My Pi", "omp"], ["Ori", "ori"]].map(n => ({
-            label: n[0],
-            value: n[1]
+      description: {
+        if (root.agentsFailed) {
+          return "The list of agents is not available. Build Skein's program for agents with: skein-exec skein-core-build";
+        }
+        const version = root.defaultAgent?.version;
+        const text = "Opens with the agent shortcut. Choosing one installs it if needed and starts it.";
+        return version ? `${text} ${root.defaultAgent.name} version: ${version}` : text;
+      }
+      options: root.agents.map(a => ({
+            label: a.installed === "no" ? `${a.name} (not installed)` : (a.installed === "unknown" ? `${a.name} (downloads when it starts)` : a.name),
+            value: a.id
           }))
       current: root.sys.agent ?? ""
       // The agent starts in a window of its own, so the settings window steps aside

@@ -17,6 +17,7 @@ const usage = `usage: skein-core <command>
 
   agents             the agents on this machine, and what each can do
     --json           the answer for programs: a list of agent records
+    --all            also the known agents that are not installed
 
   start <agent> [task]
                      start an agent in this folder, with the notes that match the task

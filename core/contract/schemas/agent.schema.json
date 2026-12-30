@@ -9,6 +9,7 @@
     "id": { "type": "string", "minLength": 1, "description": "Skein's short name for the program, such as claude. Not a model or a provider." },
     "name": { "type": "string", "minLength": 1, "description": "The name to show." },
     "version": { "type": ["string", "null"], "description": "The version the capabilities were checked for. Null when the program did not tell." },
+    "installed": { "enum": ["yes", "no", "unknown"], "description": "Whether the program is in PATH. Unknown when only a script that downloads the agent is there." },
     "capabilities": {
       "type": "object",
       "description": "Each is yes, no or unknown. One that is missing is unknown.",

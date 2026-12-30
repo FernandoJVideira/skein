@@ -20,7 +20,7 @@
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
-#             logs no errors in its code. With AI off it never asks for agent usage. It runs from a copy
+#             logs no errors in its code. With AI off it never asks for agents or their usage. It runs from a copy
 #             of Skein that nothing may change
 #
 # This file is the same for every distribution; the packages it needs are in the workflow. That
@@ -363,6 +363,10 @@ check_shell() {
   chmod u+w "$skein/libexec/agents/skein-agents-data"
   printf '#!/bin/sh\ntouch "$HOME/asked"\necho "[]"\n' >"$skein/libexec/agents/skein-agents-data"
   chmod a-w "$skein/libexec/agents/skein-agents-data"
+  # And when it asks skein-core for the list of agents
+  chmod u+w "$skein/libexec/skein-agent-core"
+  printf '#!/bin/sh\ntouch "$HOME/asked-core"\necho '\''[{"schema_version":1,"id":"claude","name":"Claude Code","version":null,"installed":"no","capabilities":{}}]'\''\n' >"$skein/libexec/skein-agent-core"
+  chmod a-w "$skein/libexec/skein-agent-core"
   touch "$work/installed"
   ln -s "$skein" "$home/.local/share/skein"
   cp -r config/quickshell/skein "$home/.config/quickshell/skein"
