@@ -14,14 +14,13 @@ export HYPRCURSOR_SIZE=24
 # Prompt
 export PROMPT_STYLE="starship"
 
-# Force all apps to use Wayland
+# Prefer Wayland. SDL programs are not forced, so that games can use another graphics card.
 export GDK_BACKEND="wayland,x11,*"
 export QT_QPA_PLATFORM="wayland;xcb"
 export MOZ_ENABLE_WAYLAND=1
 export ELECTRON_OZONE_PLATFORM_HINT="wayland"
 export OZONE_PLATFORM="wayland"
 export XDG_SESSION_TYPE="wayland"
-export SDL_VIDEODRIVER="wayland"
 export CLUTTER_BACKEND="wayland"
 
 # Set Qt variables
