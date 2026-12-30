@@ -91,6 +91,13 @@ Scope {
         anchors.fill: parent
         focus: true
 
+        // Qt does not restore focus when the keyboard disappears and returns, as after a suspend
+        onActiveFocusChanged: {
+          if (!activeFocus) {
+            Qt.callLater(forceActiveFocus);
+          }
+        }
+
         Keys.onPressed: event => {
           if (root.busy) {
             return;
