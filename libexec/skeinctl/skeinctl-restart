@@ -19,7 +19,6 @@ CLI_NAMESPACES=()
 CLI_COMMANDS=(
   "bar||Restart the top bar|run_bar||"
   "hypridle||Restart Hypridle|run_hypridle||"
-  "hyprpaper||Restart Hyprpaper|run_hyprpaper||"
   "hyprsunset||Restart Hyprsunset|run_hyprsunset||"
   "fcitx5||Restart Fcitx5|run_fcitx5||"
   "polkitagent||Restart the polkit authentication agent|run_polkitagent||"
@@ -44,10 +43,6 @@ run_bar() {
 
 run_hypridle() {
   restart_unit hypridle.service
-}
-
-run_hyprpaper() {
-  restart_unit hyprpaper.service
 }
 
 run_hyprsunset() {

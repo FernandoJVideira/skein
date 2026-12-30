@@ -35,6 +35,39 @@ for page in config/quickshell/skein/*Page.qml; do
   sleep 1
 done
 
+# The wallpaper: no picture, a picture in each fit, a second one with a name a URL has to encode, and none again
+background_is() {
+  wait_for 20 bash -c '[[ $(qs -c skein ipc call background status) == "$0" ]]' "$1" || fail "the wallpaper is not $1"
+}
+libexec="$HOME/.local/share/skein/libexec"
+pictures="$HOME/.local/share/skein/themes/osaka-jade/backgrounds"
+mkdir -p "$HOME/.config/skein/current"
+background_is unloaded
+"$libexec/skein-theme-bg-set" "$pictures/1-glowing-city.webp" >/dev/null || fail "the wallpaper cannot be set"
+background_is cover
+for fit in contain fill tile cover; do
+  "$libexec/skein-wallpaper-fit" "$fit" || fail "the fit cannot be set to $fit"
+  background_is "$fit"
+done
+cp "$pictures/2-shaded-entrance.webp" "$work/second #1 50%?.webp"
+ln -nsf "$work/second #1 50%?.webp" "$HOME/.config/skein/current/background"
+qs -c skein ipc call background refresh || fail "the wallpaper cannot be refreshed"
+background_is cover
+# The same path with other content is read again: junk does not show
+echo junk >"$work/junk"
+mv -f "$work/junk" "$work/second #1 50%?.webp"
+qs -c skein ipc call background refresh || fail "the wallpaper cannot be refreshed"
+sleep 1 # the status is also "unloaded" while the refresh runs
+background_is unloaded
+"$libexec/skein-theme-bg-set" "$pictures/1-glowing-city.webp" >/dev/null || fail "the wallpaper cannot be set"
+background_is cover
+# A theme without pictures
+echo none >"$HOME/.config/skein/current/theme.name"
+"$libexec/skein-theme-bg-next" >/dev/null || fail "the wallpaper cannot be cleared"
+sleep 1 # the status is also "unloaded" while the refresh runs
+background_is unloaded
+rm "$HOME/.config/skein/current/theme.name"
+
 # The agents page and panel are open to everyone, but only ask for usage with AI on
 ai="$HOME/.local/share/skein/libexec/skein-ai"
 open_agents() { timeout 60 qs -c skein ipc call settings page agents; timeout 60 qs -c skein ipc call bar panel agents; }

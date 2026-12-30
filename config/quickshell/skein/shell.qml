@@ -40,6 +40,8 @@ ShellRoot {
     onSetBarVisible: visible => root.barVisible = visible
   }
 
+  Wallpaper {}
+
   Dock {}
 
   Notifications {}

@@ -46,6 +46,8 @@ The system configuration supplies the desktop services. Link the package's
 `share/skein` into the user's `~/.local/share/skein` and run
 `distro/nixos/init-migrations.sh` as that user during activation. It marks
 the packaged migrations on first install and leaves existing history alone.
+The shell needs `qt6.qtimageformats` on its `QT_PLUGIN_PATH`, because most
+wallpapers are WebP.
 
 Package information covers direct store references of the active system
 profile. It excludes user profiles. The adapter reports update availability

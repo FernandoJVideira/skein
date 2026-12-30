@@ -106,12 +106,10 @@ for config in \
   chromium-flags.conf \
   fontconfig/fonts.conf \
   ghostty/config \
-  hypr/hyprpaper.conf \
   hypr/windows.conf \
   kitty/kitty.conf \
   opencode/opencode.json \
   systemd/user/hypridle.service.d/skein.conf \
-  systemd/user/hyprpaper.service.d/skein.conf \
   systemd/user/hyprsunset.service.d/skein.conf \
   systemd/user/mako.service.d/skein.conf \
   systemd/user/skein-battery-monitor.service \

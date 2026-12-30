@@ -111,5 +111,5 @@ theme_background_fit() {
 }
 
 theme_apply_background() {
-  hyprctl hyprpaper wallpaper ,"$SKEIN_CURRENT_BACKGROUND_LINK","$(theme_background_fit)"
+  qs -c skein ipc call background refresh
 }

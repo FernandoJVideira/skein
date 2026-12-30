@@ -36,7 +36,6 @@ SERVICE_UNITS=(
   skein-session.service
   skein-bar.service
   hypridle.service
-  hyprpaper.service
   hyprsunset.service
   skein-fcitx5.service
   skein-hyprland-monitor.service

@@ -67,6 +67,7 @@ plymouth-plugin-*
 power-profiles-daemon
 quickshell
 qt5-qtwayland
+qt6-qtimageformats
 qt6-qtwayland
 ripgrep
 seahorse

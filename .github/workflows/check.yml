@@ -16,7 +16,7 @@ jobs:
           dnf -y install dnf5-plugins
           for copr in lionheartp/Hyprland jdxcode/mise atim/starship; do dnf -y copr enable "$copr"; done
           dnf -y install git ShellCheck golang lua python3 jq quickshell qt6-qtdeclarative-devel \
-            qt6-qtwayland mesa-dri-drivers sway dbus-daemon
+            qt6-qtwayland qt6-qtimageformats mesa-dri-drivers sway dbus-daemon
           # Containers do not start programs that ask for this extra right
           setcap -r /usr/bin/sway
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
           if grep -q '^ID=cachyos' /etc/os-release; then
             sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
           fi
-          pacman -Syu --noconfirm --needed git jq quickshell qt6-wayland mesa sway dbus
+          pacman -Syu --noconfirm --needed git jq quickshell qt6-wayland qt6-imageformats mesa sway dbus
           setcap -r /usr/bin/sway
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
