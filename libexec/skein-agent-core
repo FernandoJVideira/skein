@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+# Run skein-core (core/), Skein's program for working with coding agents, with the same arguments.
+
+# In a checkout it is built into bin/. A package brings its own.
+core="$(dirname "${BASH_SOURCE[0]}")/../bin/skein-core"
+[[ -x $core ]] || core="$(command -v skein-core)" || {
+  echo "Skein's program for agents is not built. Build it with: skein-exec skein-core-build" >&2
+  exit 127
+}
+
+exec "$core" "$@"

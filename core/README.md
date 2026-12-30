@@ -60,7 +60,14 @@ skein-core run claude "List the tests that have no assertion"
 ## What each agent can do
 
 `skein-core agents` lists the agents in `PATH` and what each can do. `--json` gives `agent` records. It sends no prompt,
-so it costs nothing.
+so it costs nothing. `--all` also lists the known agents that are not there. Settings > Agents takes its list from
+`skein-core agents --all --json`.
+
+| `installed` | Means |
+|---|---|
+| `yes` | the program is in `PATH` |
+| `no` | it is not in `PATH` (only listed with `--all`) |
+| `unknown` | `PATH` has only a script that downloads the agent when it is run |
 
 | Capability | The agent can |
 |---|---|

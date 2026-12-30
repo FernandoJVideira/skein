@@ -12,9 +12,19 @@ fail() { echo "  $*" >&2; exit 1; }
 status_line() { jq -r '.statusLine.command' "$settings"; }
 links() { find "$HOME" -type l -lname '*/default/agents/skills/*' | wc -l; }
 
+# The agents are the Core's, and Skein's installer has to know the same ones
+command -v skein-core >/dev/null || fail "there is no skein-core to test with"
+agents="$(skein-core agents --all --json | jq -r '.[].id' | sort)"
+installable="$(grep -o '\bagent="[a-z-]*"' "$skein/libexec/skein-default-agent" | cut -d'"' -f2 | sort)"
+[[ -n $agents && $agents == "$installable" ]] ||
+  fail "skein-core knows: ${agents//$'\n'/ }; skein-default-agent knows: ${installable//$'\n'/ }"
+code=0
+PATH=/usr/bin:/bin "$skein/libexec/skein-agent-core" agents >/dev/null 2>&1 || code=$?
+[[ $code == 127 ]] || fail "without skein-core, skein-agent-core exits with $code"
+
 # Agents that only say how they were started
 mkdir -p "$HOME/agents"
-for agent in pi omp opencode ori claude codex crush grok agy copilot muse cursor-agent wl-copy; do
+for agent in $agents wl-copy; do
   printf '#!/bin/sh\necho "%s $*"\n' "$agent" >"$HOME/agents/$agent"
 done
 chmod +x "$HOME/agents"/*
@@ -48,8 +58,7 @@ is_off "after an installation nobody answers"
 [[ "$(status_line)" == my-status-line ]] || fail "turning AI on hooks into Claude"
 
 # Every agent starts, with nothing but the question
-command -v skein-core >/dev/null || fail "there is no skein-core to test with"
-for agent in pi omp opencode ori claude codex crush grok agy copilot muse cursor-agent; do
+for agent in $agents; do
   echo "$agent" >"$HOME/.config/skein/defaults/agent"
   "$skein/libexec/skein-agent" --inline --prompt "a question" >"$HOME/started" || fail "$agent does not start"
   grep -q "^$agent" "$HOME/started" || fail "$agent does not start"
