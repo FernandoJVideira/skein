@@ -46,23 +46,24 @@ distro_pkg_installed() { distro_pkg_names | grep -Fx -- "$1" >/dev/null; }
 # The inputs of the machine's flake that moved. Exit 2: there is no flake to compare.
 # shortcut: only GitHub inputs are compared, extend when a flake uses another host
 distro_updates() {
-  local lock="${SKEIN_NIXOS_FLAKE:-/etc/nixos}/flake.lock" inputs name owner repo ref rev remote latest tried=0 failed=0
+  local lock="${SKEIN_NIXOS_FLAKE:-/etc/nixos}/flake.lock" inputs name owner repo ref rev latest tried=0 failed=0
   [[ -f $lock && -r $lock ]] || return 2
   jq -e '.nodes[.root] | type == "object"' "$lock" >/dev/null || return 1
   inputs="$(jq -r '. as $lock | .nodes[.root].inputs // {} | to_entries[]
     | select(.value | type == "string") | .key as $name | $lock.nodes[.value]
     | select(.original.type == "github" and .original.host == null and .original.rev == null)
-    | [$name, .original.owner, .original.repo,
-       (if .original.ref then "refs/heads/" + .original.ref else "HEAD" end), .locked.rev] | @tsv' "$lock")" || return 1
+    | [$name, (.original | .owner, .repo, .ref // "HEAD" | @uri), .locked.rev] | @tsv' "$lock")" || return 1
   while IFS=$'\t' read -r name owner repo ref rev; do
     [[ -n $name ]] || continue
     tried=$((tried + 1))
-    if ! remote="$(GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="" SSH_ASKPASS="" git ls-remote "https://github.com/$owner/$repo" "$ref")"; then
+    # GitHub's API answers with the revision alone; git ls-remote downloads every ref
+    latest="$(curl -fsS --connect-timeout 10 --max-time 20 -H "Accept: application/vnd.github.sha" \
+      "https://api.github.com/repos/$owner/$repo/commits/$ref" 2>/dev/null)" || latest=""
+    if [[ ! $latest =~ ^[0-9a-f]{40}$ ]]; then
       failed=$((failed + 1))
       continue
     fi
-    latest="$(awk -v ref="$ref" '$2 == ref { print $1 }' <<<"$remote")"
-    [[ -z $latest || $latest == "$rev" ]] || printf '%s\n' "$name"
+    [[ $latest == "$rev" ]] || printf '%s\n' "$name"
   done <<<"$inputs"
   ((tried == 0 || failed < tried)) || return 1
 }

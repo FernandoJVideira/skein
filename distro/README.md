@@ -56,9 +56,10 @@ the NixOS configuration before asking for privileges.
 
 The update check needs a flake with a `flake.lock` in `/etc/nixos`, or in the
 folder `SKEIN_NIXOS_FLAKE` names. Updating needs `gum` and `git` installed. The
-check compares the flake's direct GitHub inputs with `git ls-remote` and names
-those that moved. It downloads nothing. An input it cannot reach, such as a
-private repository, is skipped; the check fails only when every lookup fails.
+check needs `curl`: it asks GitHub's API for the newest revision of each direct
+GitHub input of the flake and names those that moved. It downloads nothing else.
+An input it cannot reach, such as a private repository, is skipped; the check
+fails only when every lookup fails.
 Without a lock file there is nothing to check, so the bar's button cannot count
 system updates. The update itself still works.
 
