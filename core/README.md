@@ -61,9 +61,10 @@ skein-core run claude "List the tests that have no assertion"
   refused. The result is then `partial` and names the tool, not what it was asked to do. The work may still be right,
   because the agent often finds another way. A script that gets a 3 has to look at the work itself, or show the answer.
 - **For Claude Code, `usage` counts every model that worked on the task,** also those of subagents. The cost is worked out
-  from list prices.
+  from list prices. Calls that Claude Code had to repeat are counted too.
 - **Codex reports no model name and no cost,** and its count leaves out the agents it started. The result says so when
-  it started one.
+  it started one. An answer that was cut off and asked for again may be missing from the count, and the result says
+  so.
 - **For Codex, the result says that something was refused, but not what.** A command that Codex's sandbox stopped looks
   like any other failed command, so `succeeded` does not rule that out.
 - **Codex refuses to work in a folder that is neither trusted nor in a Git repository.** The Core does not switch that off.
@@ -86,6 +87,8 @@ and `run` take it, only with a task. It is not the default, and the agent decide
 - **The task has to ask for the helper.** In the measurements, Claude did not start it by itself.
 - **Asked for, it took about twice as long** and cost the same to 2.2 times as much, with results as right. See
   [the measurements](../tests/usage/README.md#with-a-helper).
+- **The Core does not run several agents at once or coordinate them.** That is not built, because in the measurements
+  one helper cost as much or more and took longer.
 
 ## Choosing, installing, signing in, updating and removing
 

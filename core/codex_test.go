@@ -110,6 +110,8 @@ func TestCodexReport(t *testing.T) {
 		file      = "a file change was refused or failed"
 		command   = "a command was refused or did not start"
 		agents    = "the usage leaves out the agents that Codex started"
+		repeated  = "the usage may leave out calls that Codex repeated"
+		reconnect = `{"type":"error","message":"Reconnecting... 1/2 (stream disconnected before completion: stream closed before response.completed)"}`
 	)
 	item := func(text string) string { return `{"type":"item.completed","item":` + text + "}\n" }
 	// input, cache read, cache write, output; -1 is unknown
@@ -126,7 +128,10 @@ func TestCodexReport(t *testing.T) {
 		{"command that failed", item(`{"type":"command_execution","status":"failed","exit_code":1}`) + done, "succeeded", nil, usual},
 		{"declined command", item(`{"type":"command_execution","status":"declined","exit_code":-1}`) + done, "partial", []string{command}, usual},
 		{"failed turn", `{"type":"turn.failed","error":{"message":"no quota"}}`, "failed", []string{"no quota"}, nil},
-		{"error, then success", lostError + "\n" + done, "succeeded", nil, usual},
+		{"error, then success", reconnect + "\n" + done, "succeeded", []string{repeated}, usual},
+		{"error and refusal, then success", reconnect + "\n" + item(`{"type":"file_change","status":"failed"}`) + done, "partial", []string{file, repeated}, usual},
+		{"error, then failed turn", lostError + "\n" + `{"type":"turn.failed","error":{"message":"no quota"}}`, "failed", []string{"no quota"}, nil},
+		{"error item", item(`{"type":"error","message":"a warning"}`) + done, "succeeded", nil, usual},
 		{"error alone", `{"type":"error","message":"first"}` + "\n" + lostError, "failed", []string{"lost the stream"}, nil},
 		{"broken line", "{\"type\":\nwarning: no\n" + message + "\n{\"type\":\"new.event\",\"item\":7}\n" + done, "succeeded", nil, usual},
 		{"all zero", `{"type":"turn.completed","usage":{"input_tokens":0,"cached_input_tokens":0,"output_tokens":0}}`, "succeeded", nil, nil},
