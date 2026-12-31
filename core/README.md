@@ -128,6 +128,36 @@ nothing.
 `remove` asks first (`skein-ai` asks by itself) and keeps logins, settings and data. It fails when the agent is still
 found afterwards. A removed default agent leaves no default.
 
+## Cleaning up projects
+
+```bash
+skein-core clean                   # a report on every project; changes nothing
+skein-core clean <project>         # a Brain id or a folder: asks, shows the plan, and acts after a yes
+skein-core clean --undo [<id>]     # put a cleanup back; without an id, list them
+skein-core clean --forget <id>     # delete its backup, after asking
+```
+
+The report shows each project's folders, Claude Code sessions, last commit, Brain status and where it is registered, with
+a recommendation that changes nothing by itself. Folders are joined into a project by what `brain project` says, or else
+by where Claude's memory link leads. Of transcripts it reads only dates, sizes and the folder they were made in.
+
+For one project it asks two separate things, about the Brain's records and about Claude's history, and an empty answer
+keeps. The Brain changes its records itself (`brain lifecycle`), and Claude deletes its history itself (`claude purge`,
+which also asks). Repositories and working folders are not touched.
+
+- **It stops and changes nothing** without a terminal, while a Claude session runs in one of the folders, when
+  `claude purge --dry-run` prints anything that is not understood, with another Claude Code series than the tested one
+  (`purgeTested` in `clean_claude.go`), when you keep a memory that the purge would delete, and when
+  `CLAUDE_CONFIG_DIR` is set.
+- **A session that starts while `claude purge` asks its own question is not noticed.** Do not start one then.
+- **The backup is made first,** in `~/.local/state/skein/clean/<id>/` (or under `XDG_STATE_HOME`). Transcripts are hard
+  links where possible, so it takes little time and space. Of `~/.claude.json` and the prompt history it keeps only the
+  project's own entry and lines. The entry can hold MCP settings, so only you can read it.
+- **`--undo` puts back only what is missing** and says what it left alone. It needs every Claude session to be closed,
+  because Claude writes the same files.
+- **Without `brain` or a vault,** only what is Claude's own can be cleaned up: its history, and memory that it keeps in a
+  folder of its own.
+
 ## What each agent can do
 
 `skein-core agents` lists the agents in `PATH` and what each can do. A mise shim that would run nothing does not count:
