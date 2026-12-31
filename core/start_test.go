@@ -20,7 +20,7 @@ const oneNote = `{"schema_version":1,"outcome":"retrieve","vault":"/v","results"
 {"path":"projects/shop/topics/z.conflict-1.md","line":9,"conflict":true,"extract":"A copy","matches":["invoice","export"]}]}`
 
 func brain(answer string) string {
-	return `printf '%s\n' "$PWD" "$@" >>"${0%/*}/brain.asked"` + "\n/bin/cat <<'END'\n" + answer + "\nEND\nexit 1\n"
+	return `printf '%s\n' "$PWD" "$@" >>"${0%/*}/brain.asked"` + "\n@cat@ <<'END'\n" + answer + "\nEND\nexit 1\n"
 }
 
 // start runs the command and returns what the agent would have been started with.
@@ -87,7 +87,7 @@ func TestStartAnswersOfTheBrain(t *testing.T) {
 		{"another version", brain(`{"schema_version":2,"outcome":"skip","vault":"/v","results":[]}`), "a long task here", ""},
 		{"an unknown outcome", answer("maybe", ""), "a long task here", ""},
 		{"a broken result", answer("retrieve", `{"path":"","line":0,"extract":"x","matches":["a","b"]}`), "a long task here", ""},
-		{"hangs", "/bin/sleep 20", "a long task here", ""},
+		{"hangs", "@sleep@ 20", "a long task here", ""},
 	}
 	old := brainTimeout
 	brainTimeout = time.Second
