@@ -12,7 +12,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"skein-core/contract"
@@ -128,12 +130,23 @@ func printUsage(out io.Writer, records []contract.AgentUsage) {
 		for _, limit := range r.Limits {
 			window := "limit"
 			if limit.WindowMinutes != nil {
-				window = fmt.Sprintf("%d minute limit", *limit.WindowMinutes)
+				window = windowName(*limit.WindowMinutes)
 			}
 			fmt.Fprintf(out, "  %s: %.0f%% used, resets %s\n", window, limit.UsedPercent,
 				time.Unix(limit.ResetsAt, 0).Format("2006-01-02 15:04"))
 		}
 	}
+}
+
+// windowName says a limit's window in the largest unit that holds it whole.
+func windowName(minutes int64) string {
+	switch {
+	case minutes%(24*60) == 0:
+		return fmt.Sprintf("%d day limit", minutes/(24*60))
+	case minutes%60 == 0:
+		return fmt.Sprintf("%d hour limit", minutes/60)
+	}
+	return fmt.Sprintf("%d minute limit", minutes)
 }
 
 // findUsage reads the files of the agents named, or of all of them. The days are those of now's zone.
@@ -170,20 +183,25 @@ func ptr[T any](v T) *T { return &v }
 // tally sums one agent's tokens by local day and by model.
 type tally struct {
 	now time.Time
-	// starts are the midnights that begin each day, and the one that ends today. Calendar dates, since
-	// a day with a change of the clocks does not have 24 hours.
-	starts         [usageDays + 1]time.Time
-	days           [usageDays]int64
-	models         map[string]int64
-	opened, failed int
-	unknown        string
+	// starts are the first moments of each day, and of tomorrow. Calendar dates, since a day with a
+	// change of the clocks does not have 24 hours.
+	starts  [usageDays + 1]time.Time
+	days    [usageDays]int64
+	models  map[string]int64
+	failed  bool // some data could not be read
+	unknown string
 }
 
 func newTally(now time.Time) *tally {
 	t := &tally{now: now, models: map[string]int64{}}
 	year, month, day := now.Date()
 	for i := range t.starts {
-		t.starts[i] = time.Date(year, month, day-usageDays+1+i, 0, 0, 0, 0, now.Location())
+		// Searched for, since a change of the clocks can skip midnight or repeat it
+		utc := time.Date(year, month, day-usageDays+1+i, 0, 0, 0, 0, time.UTC)
+		from, date := utc.Add(-15*time.Hour), utc.Format(time.DateOnly)
+		t.starts[i] = from.Add(time.Duration(sort.Search(40*60*60, func(s int) bool {
+			return from.Add(time.Duration(s)*time.Second).In(now.Location()).Format(time.DateOnly) >= date
+		})) * time.Second).In(now.Location())
 	}
 	return t
 }
@@ -203,7 +221,7 @@ func (t *tally) add(at time.Time, model string, tokens int64) {
 }
 
 func (t *tally) fill(record *contract.AgentUsage) {
-	if t.unknown == "" && t.failed > 0 && t.opened == 0 {
+	if t.unknown == "" && t.failed && len(t.models) == 0 {
 		t.unknown = unreadable
 	}
 	if t.unknown != "" {
@@ -238,20 +256,24 @@ func entries(dir string) ([]fs.DirEntry, error) {
 	return slices.DeleteFunc(list, func(e fs.DirEntry) bool { return strings.HasPrefix(e.Name(), ".") }), err
 }
 
+// check remembers that data could not be read. What has gone since it was listed is no failure, nor is a
+// file where a folder of chats or messages could have been.
+func (t *tally) check(err error) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
+		t.failed = true
+	}
+}
+
 // recent reports whether path is a file that changed within the days that are counted.
 func (t *tally) recent(path string) bool {
 	info, err := os.Stat(path)
+	t.check(err)
 	return err == nil && info.Mode().IsRegular() && !info.ModTime().Before(t.starts[0])
 }
 
-// open opens a log, and remembers whether any could be opened.
 func (t *tally) open(path string) *os.File {
 	file, err := os.Open(path)
-	if err != nil {
-		t.failed++
-		return nil
-	}
-	t.opened++
+	t.check(err)
 	return file
 }
 
@@ -263,6 +285,7 @@ func (t *tally) walk(dir string, depth int, fits func(name string) bool, fn func
 		if depth == 0 {
 			t.unknown = unreadable
 		}
+		t.check(err)
 		return
 	}
 	for _, entry := range list {
@@ -284,9 +307,9 @@ func (t *tally) walk(dir string, depth int, fits func(name string) bool, fn func
 // lines reads logs that can be larger than memory should hold, with lines of tens of megabytes.
 type lines struct{ buf []byte }
 
-// with calls fn for each line of r that holds one of the marks. Only those lines are looked at closely:
+// with calls fn for each line of r that holds one of the marks, and returns why r could not be read. Only those lines are looked at closely:
 // most of a log is conversation, and searching the whole buffer is far cheaper than splitting it.
-func (l *lines) with(r io.Reader, fn func(line []byte), marks ...string) {
+func (l *lines) with(r io.Reader, fn func(line []byte), marks ...string) error {
 	if l.buf == nil {
 		l.buf = make([]byte, 256<<10)
 	}
@@ -306,7 +329,10 @@ func (l *lines) with(r io.Reader, fn func(line []byte), marks ...string) {
 		if err != nil {
 			// The last line of a log that is being written may be cut: it then fails to decode
 			marked(l.buf[:filled], fn, marks)
-			return
+			if err == io.EOF {
+				return nil
+			}
+			return err
 		}
 	}
 }

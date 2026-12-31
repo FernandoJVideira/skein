@@ -32,6 +32,8 @@ Panel {
   property var providers: []
   property string defaultAgent: ""
   property real now: Date.now()
+  property string askedAgent: ""
+  property real askedAt: 0
   // Only the default agent is shown (skein-default-agent); nothing if it reports no usage data
   readonly property var shownProviders: Skein.ai ? providers.filter(p => p.id === defaultAgent) : []
 
@@ -65,6 +67,22 @@ Panel {
   function openSettings(page: string): void {
     root.open = false;
     Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings", "page", page]);
+  }
+
+  // probe() runs again after each toggle, so the same agent is asked at most once a minute
+  function askUsage(): void {
+    // skein-core knows only some agents' usage, and refuses the name of another
+    if (!Skein.ai || agentsProc.running || !Usage.agents.includes(defaultAgent)) {
+      return;
+    }
+    if (defaultAgent === askedAgent && Date.now() - askedAt < 60000) {
+      now = Date.now();
+      return;
+    }
+    askedAgent = defaultAgent;
+    askedAt = Date.now();
+    agentsProc.command = [`${scripts}/skein-agent-core`, "usage", "--json", defaultAgent];
+    agentsProc.running = true;
   }
 
   function probe(): void {
@@ -155,17 +173,17 @@ Panel {
     stdout: StdioCollector {
       onStreamFinished: {
         root.defaultAgent = text.trim();
-        // skein-core knows only some agents' usage, and refuses the name of another
-        if (Skein.ai && Usage.agents.includes(root.defaultAgent) && !agentsProc.running) {
-          agentsProc.command = [`${root.scripts}/skein-agent-core`, "usage", "--json", root.defaultAgent];
-          agentsProc.running = true;
-        }
+        root.askUsage();
       }
     }
   }
 
   Process {
     id: agentsProc
+    // The default agent may have changed while another was being asked
+    onExited: if (root.defaultAgent !== root.askedAgent) {
+      root.askUsage();
+    }
     stdout: StdioCollector {
       onStreamFinished: {
         try {

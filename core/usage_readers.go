@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -88,7 +90,7 @@ func readClaude(home, folder string, t *tally, record *contract.AgentUsage) {
 		if file := t.open(path); file != nil {
 			defer file.Close()
 			// Every usage has a field of this name. An underscore is rare in a log, so it is quick to find.
-			log.with(file, count, `_tokens"`)
+			t.check(log.with(file, count, `_tokens"`))
 		}
 	})
 }
@@ -144,9 +146,12 @@ func claudePlan(home string) string {
 func claudeLimits(home string, now time.Time) ([]contract.UsageLimit, *string) {
 	limits := []contract.UsageLimit{}
 	data, err := os.ReadFile(filepath.Join(xdg("XDG_CACHE_HOME", home, ".cache"), "skein", "agents", "claude-rate-limits.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return limits, ptr(notSetUp)
+	}
 	var saved map[string]json.RawMessage
 	if err != nil || json.Unmarshal(data, &saved) != nil {
-		return limits, ptr(notSetUp)
+		return limits, ptr(unreadable)
 	}
 	for _, window := range []struct {
 		name    string
@@ -196,7 +201,7 @@ func readCodex(_, folder string, t *tally, record *contract.AgentUsage) {
 						Tokens *int64 `json:"total_tokens"`
 					} `json:"total_token_usage"`
 				} `json:"info"`
-				Limits *codexLimits `json:"rate_limits"`
+				Limits json.RawMessage `json:"rate_limits"` // apart, so that a new shape keeps the tokens
 			} `json:"payload"`
 		}
 		if json.Unmarshal(line, &entry) != nil {
@@ -217,8 +222,9 @@ func readCodex(_, folder string, t *tally, record *contract.AgentUsage) {
 			at = time.Unix(0, 0)
 		}
 		// Codex also logs records without any window, which would hide the limits it reported before
-		if l := entry.Payload.Limits; l != nil && (l.Primary != nil || l.Secondary != nil) && !at.Before(latestAt) {
-			latest, latestAt = *l, at
+		var l codexLimits
+		if json.Unmarshal(entry.Payload.Limits, &l) == nil && (l.Primary != nil || l.Secondary != nil) && !at.Before(latestAt) {
+			latest, latestAt = l, at
 		}
 	}
 	var log lines
@@ -230,7 +236,7 @@ func readCodex(_, folder string, t *tally, record *contract.AgentUsage) {
 			defer file.Close()
 			model, previous = "", 0
 			// The ends of token_count and turn_context, which are quicker to find than their starts
-			log.with(file, count, `_count"`, `_context"`)
+			t.check(log.with(file, count, `_count"`, `_context"`))
 		}
 	})
 
@@ -287,7 +293,8 @@ func readGemini(_, folder string, t *tally, record *contract.AgentUsage) {
 	var log lines
 	for _, project := range projects {
 		chats := filepath.Join(folder, project.Name(), "chats")
-		files, _ := entries(chats) // not every project has chats
+		files, err := entries(chats)
+		t.check(err) // not every project has chats
 		for _, entry := range files {
 			path := filepath.Join(chats, entry.Name())
 			if ok, _ := filepath.Match("session-*.json*", entry.Name()); !ok || !t.recent(path) {
@@ -298,13 +305,17 @@ func readGemini(_, folder string, t *tally, record *contract.AgentUsage) {
 				continue
 			}
 			if strings.HasSuffix(path, ".jsonl") {
-				log.with(file, count, `"gemini"`)
+				t.check(log.with(file, count, `"gemini"`))
 			} else {
 				var chat struct {
 					Messages []json.RawMessage `json:"messages"`
 				}
-				data, _ := io.ReadAll(file)
-				if json.Unmarshal(data, &chat) == nil {
+				data, err := io.ReadAll(file)
+				if err == nil {
+					err = json.Unmarshal(data, &chat)
+				}
+				t.check(err)
+				if err == nil {
 					for _, message := range chat.Messages {
 						count(message)
 					}

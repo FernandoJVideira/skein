@@ -20,6 +20,9 @@ function dayLabel(text) {
 }
 
 function limitLabel(windowMinutes) {
+  if (windowMinutes === null || windowMinutes === undefined) {
+    return "Limit"
+  }
   return windowMinutes >= 7 * 24 * 60 ? "Weekly" : "Session"
 }
 
@@ -30,6 +33,8 @@ function limitsNote(record) {
     return "Run skein-agents-setup claude to show session and weekly limits."
   case "no_recent_data":
     return "Limits appear after your next " + (record.id === "claude" ? "Claude Code" : record.name) + " message."
+  case "unreadable":
+    return "Limits are unknown: the saved file could not be read."
   }
   return ""
 }

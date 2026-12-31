@@ -21,7 +21,7 @@
         }
       }
     },
-    "limits_unknown": { "type": ["string", "null"], "minLength": 1, "description": "Why there are no limits: not_set_up, no_recent_data or unsupported." },
+    "limits_unknown": { "type": ["string", "null"], "minLength": 1, "description": "Why there are no limits: not_set_up, no_recent_data, unsupported or unreadable." },
     "days": {
       "type": ["array", "null"],
       "maxItems": 7,

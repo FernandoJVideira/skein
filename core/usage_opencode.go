@@ -25,12 +25,13 @@ func readOpenCode(_, folder string, t *tally, record *contract.AgentUsage) {
 		if t.unknown = readOpenCodeDatabase(database, t); t.unknown != "" {
 			return
 		}
-		t.opened++
 	}
 	messages := filepath.Join(folder, "storage", "message")
-	sessions, _ := entries(messages)
+	sessions, err := entries(messages)
+	t.check(err)
 	for _, session := range sessions {
-		files, _ := entries(filepath.Join(messages, session.Name()))
+		files, err := entries(filepath.Join(messages, session.Name()))
+		t.check(err)
 		for _, entry := range files {
 			path := filepath.Join(messages, session.Name(), entry.Name())
 			if !strings.HasSuffix(path, ".json") || !t.recent(path) {
@@ -58,6 +59,7 @@ func readOpenCode(_, folder string, t *tally, record *contract.AgentUsage) {
 			}
 			err := json.NewDecoder(file).Decode(&message)
 			file.Close()
+			t.check(err)
 			if err == nil && message.Role == "assistant" && message.Time.Created > 0 {
 				used := message.Tokens
 				t.add(time.UnixMilli(message.Time.Created), shortModel(message.ModelID),

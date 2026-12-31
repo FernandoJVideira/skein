@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 	_ "time/tzdata" // the build of a Nix package has no zones of its own
 
@@ -198,6 +199,18 @@ func TestUsageCommand(t *testing.T) {
 	if code := run([]string{"usage", "--json"}, &out, &errs); code != 0 || out.String() != "[]\n" {
 		t.Errorf("no agent: %d %q", code, out.String())
 	}
+
+	out.Reset()
+	record := contract.AgentUsage{ID: "codex", UsageUnknown: ptr(unreadable)}
+	for _, minutes := range []int64{300, 10080, 1440, 90} {
+		record.Limits = append(record.Limits, contract.UsageLimit{WindowMinutes: ptr(minutes)})
+	}
+	printUsage(&out, []contract.AgentUsage{record})
+	for _, want := range []string{"5 hour limit:", "7 day limit:", "1 day limit:", "90 minute limit:"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q in %s", want, out.String())
+		}
+	}
 }
 
 func TestGeminiUsage(t *testing.T) {
@@ -291,5 +304,110 @@ func TestOneBrokenAgent(t *testing.T) {
 	records := findUsage(home, now, nil)
 	if len(records) != 2 || modelTokens(records[0]) != "Opus 5 3" || records[1].Days != nil || records[1].UsageUnknown == nil {
 		t.Errorf("%+v", records)
+	}
+}
+
+func TestLines(t *testing.T) {
+	var log lines
+	var got []string
+	keep := func(line []byte) { got = append(got, string(line)) }
+	if err := log.with(strings.NewReader("a x\nno\nb x"), keep, "x"); err != nil || strings.Join(got, ",") != "a x,b x" {
+		t.Errorf("without a last newline: %v %q", err, got)
+	}
+	if err := log.with(iotest.ErrReader(os.ErrPermission), keep, "x"); err != os.ErrPermission {
+		t.Errorf("a read error: %v", err)
+	}
+}
+
+func TestDaysWithoutMidnight(t *testing.T) {
+	for zone, c := range map[string]struct{ today, date, start string }{
+		// The clocks skip from 00:00 to 01:00
+		"America/Santiago": {"2026-09-09", "2026-09-06", "2026-09-06T01:00:00-03:00"},
+		// The clocks go back from 01:00 to 00:00, so midnight happens twice
+		"America/Havana": {"2026-11-03", "2026-11-01", "2026-11-01T00:00:00-04:00"},
+	} {
+		location, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		now, _ := time.ParseInLocation(time.DateOnly, c.today, location)
+		days := newTally(now.Add(12 * time.Hour))
+		for i, start := range days.starts {
+			date := now.Add(12*time.Hour).AddDate(0, 0, i-usageDays+1).Format(time.DateOnly)
+			if start.Format(time.DateOnly) != date || start.Add(-time.Second).Format(time.DateOnly) >= date {
+				t.Errorf("%s: day %d starts %s, want the first moment of %s", zone, i, start, date)
+			}
+			if date == c.date && start.Format(time.RFC3339) != c.start {
+				t.Errorf("%s: %s, want %s", zone, start.Format(time.RFC3339), c.start)
+			}
+		}
+	}
+}
+
+func TestUnreadableData(t *testing.T) {
+	home, now := usageHome(t)
+	// unknown is the reason for the one agent there is, whose models are want
+	check := func(what, unknown, want string) {
+		t.Helper()
+		r := findUsage(home, now, nil)[0]
+		if text(r.UsageUnknown) != unknown || modelTokens(r) != want {
+			t.Errorf("%s: %q %q", what, text(r.UsageUnknown), modelTokens(r))
+		}
+		os.RemoveAll(home)
+	}
+	chat := `{"messages":[{"type":"gemini","model":"g","timestamp":"2026-10-27T10:00:00Z","tokens":{"total":5}}]}`
+
+	put(t, home+"/.gemini/tmp/p/chats/session-1.json", "{broken")
+	put(t, home+"/.gemini/tmp/a-file", "") // not a project
+	check("a broken chat", unreadable, "")
+	put(t, home+"/.gemini/tmp/p/chats/session-1.json", "{broken")
+	put(t, home+"/.gemini/tmp/p/chats/session-2.json", chat)
+	check("a broken chat beside a good one", "", "g 5")
+	put(t, home+"/.gemini/tmp/a-file", "")
+	check("a file among the projects", "", "")
+	put(t, home+"/.local/share/opencode/storage/message/s/msg.json", "{broken")
+	check("a broken message", unreadable, "")
+
+	if os.Geteuid() == 0 {
+		t.Skip("root can read every folder")
+	}
+	locked := func(dir string) {
+		t.Helper()
+		put(t, dir+"/rollout-x.jsonl", "")
+		if err := os.Chmod(dir, 0); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.Chmod(dir, 0o755) })
+	}
+	locked(home + "/.codex/sessions/2026")
+	r := findUsage(home, now, nil)[0]
+	if text(r.UsageUnknown) != unreadable || r.Days != nil {
+		t.Errorf("a locked folder: %+v", r)
+	}
+	os.Chmod(home+"/.codex/sessions/2026", 0o755)
+}
+
+func TestUnexpectedLimits(t *testing.T) {
+	home, now := usageHome(t)
+	put(t, home+"/.codex/sessions/rollout-a.jsonl",
+		codexLine("2026-10-27T10:00:00Z", 7, `{"primary":{"used_percent":8,"resets_at":"2026-10-28T10:00:00Z"}}`))
+	r := findUsage(home, now, nil)[0]
+	if modelTokens(r) != "null 7" || len(r.Limits) != 0 || text(r.LimitsUnknown) != noRecentData {
+		t.Errorf("codex: %q %+v %q", modelTokens(r), r.Limits, text(r.LimitsUnknown))
+	}
+
+	saved := home + "/.cache/skein/agents/claude-rate-limits.json"
+	put(t, saved, "{broken")
+	if _, why := claudeLimits(home, now); text(why) != unreadable {
+		t.Errorf("broken: %q", text(why))
+	}
+	os.Remove(saved)
+	os.Mkdir(saved, 0o755)
+	if _, why := claudeLimits(home, now); text(why) != unreadable {
+		t.Errorf("a folder: %q", text(why))
+	}
+	os.Remove(saved)
+	if _, why := claudeLimits(home, now); text(why) != notSetUp {
+		t.Errorf("no file: %q", text(why))
 	}
 }

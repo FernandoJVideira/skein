@@ -11,6 +11,7 @@ SettingsPage {
 
   readonly property var sys: backend?.sysState ?? ({})
   property var providers: []
+  property bool usageFailed: false
   property var agents: []
   property bool agentsFailed: false
   // "unknown" counts as installed: it is a script that downloads the agent when it starts
@@ -94,6 +95,7 @@ SettingsPage {
       if (!Skein.ai) {
         root.agents = [];
         root.agentsFailed = false;
+        root.usageFailed = false;
       }
       root.refresh();
       root.loadAgents();
@@ -129,10 +131,11 @@ SettingsPage {
       onStreamFinished: {
         try {
           root.providers = JSON.parse(text.trim());
-          root.now = Date.now();
+          root.usageFailed = false;
         } catch (e) {
-          root.providers = [];
+          root.usageFailed = true;
         }
+        root.now = Date.now();
       }
     }
   }
@@ -254,6 +257,16 @@ SettingsPage {
       onToggled: value => {
         root.backend.set("claudeHook", value, "agents/skein-agents-setup", value ? ["claude"] : ["claude", "--remove"]);
       }
+    }
+  }
+
+  SettingsSection {
+    title: "Usage"
+    visible: Skein.ai && root.usageFailed
+
+    SettingsRow {
+      label: "Usage is not available"
+      description: "Build Skein's program for agents with: skein-exec skein-core-build"
     }
   }
 

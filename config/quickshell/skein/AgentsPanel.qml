@@ -8,6 +8,7 @@ Panel {
   id: root
 
   property var providers: []
+  property bool usageFailed: false
   property int selected: 0
 
   readonly property string mono: "JetBrainsMono Nerd Font"
@@ -75,6 +76,7 @@ Panel {
     function onAiChanged(): void {
       root.open = false;
       root.providers = [];
+      root.usageFailed = false;
       root.refresh();
     }
   }
@@ -87,8 +89,9 @@ Panel {
       onStreamFinished: {
         try {
           root.providers = JSON.parse(text.trim());
+          root.usageFailed = false;
         } catch (e) {
-          root.providers = [];
+          root.usageFailed = true;
         }
       }
     }
@@ -177,8 +180,8 @@ Panel {
   }
 
   Caption {
-    visible: root.providers.length === 0
-    text: "No agents found"
+    visible: root.usageFailed || root.providers.length === 0
+    text: root.usageFailed ? "Usage is not available" : "No agents found"
   }
 
   // Header
