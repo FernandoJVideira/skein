@@ -187,7 +187,7 @@ func TestStartRefuses(t *testing.T) {
 		code int
 		says string
 	}{
-		{"no agent", nil, exitUsage, "needs an agent"},
+		{"no agent and no default", nil, 1, "skein-core default <agent>"},
 		{"not an agent", []string{"vim"}, exitUsage, "no such agent"},
 		{"several arguments", []string{"claude", "fix", "it"}, exitUsage, "in quotes"},
 		{"wrong option", []string{"--what", "claude"}, exitUsage, "what"},

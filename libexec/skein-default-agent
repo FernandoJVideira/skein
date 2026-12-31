@@ -3,6 +3,7 @@
 # Set and launch the default coding agent (ported from Omarchy).
 #   skein-default-agent                    print the current default
 #   skein-default-agent <agent>            install it if needed, make it the default and launch it
+#   skein-default-agent none               have no default agent
 # Agents: pi, omp, opencode, ori, claude, codex, crush, grok, agy, copilot, muse, cursor-agent
 
 installing=false
@@ -28,58 +29,41 @@ if ! "$(dirname "${BASH_SOURCE[0]}")/skein-ai" is-on; then
   exit 1
 fi
 
+here="$(dirname "${BASH_SOURCE[0]}")"
+core="$here/skein-agent-core"
+
 case "$1" in
-pi) agent="pi"; name="Pi" ;;
-omp | oh-my-pi) agent="omp"; name="Oh My Pi"; agent_package="github:can1357/oh-my-pi" ;;
-opencode | open-code) agent="opencode"; name="OpenCode" ;;
-ori | openrouter) agent="ori"; name="Ori"; agent_package="github:OpenRouterLabs/ori-releases" ;;
-claude | claude-code) agent="claude"; name="Claude Code" ;;
-codex) agent="codex"; name="Codex" ;;
-crush) agent="crush"; name="Crush" ;;
-grok) agent="grok"; name="Grok" ;;
-agy | antigravity | antigravity-cli | gemini | gemini-cli) agent="agy"; name="Antigravity"; agent_package="antigravity-cli" ;;
-copilot | github-copilot) agent="copilot"; name="GitHub Copilot" ;;
-muse | muse-code | musecode)
-  agent="muse"; name="Muse Code"
-  agent_package="http:muse[url=https://api.meta.ai/muse-launcher.sh,bin=muse,version_list_url=https://api.meta.ai/muse-code/channels/muse-stable,version_json_path=.version]"
-  ;;
-cursor | cursor-agent) agent="cursor-agent"; name="Cursor CLI" ;;
+none) exec "$core" default none ;;
+pi) agent="pi" ;;
+omp | oh-my-pi) agent="omp" ;;
+opencode | open-code) agent="opencode" ;;
+ori | openrouter) agent="ori" ;;
+claude | claude-code) agent="claude" ;;
+codex) agent="codex" ;;
+crush) agent="crush" ;;
+grok) agent="grok" ;;
+agy | antigravity | antigravity-cli | gemini | gemini-cli) agent="agy" ;;
+copilot | github-copilot) agent="copilot" ;;
+muse | muse-code | musecode) agent="muse" ;;
+cursor | cursor-agent) agent="cursor-agent" ;;
 *)
-  echo "Usage: skein-default-agent <pi|omp|opencode|ori|claude|codex|grok|agy|copilot|crush|cursor-agent|muse>" >&2
+  echo "Usage: skein-default-agent <pi|omp|opencode|ori|claude|codex|grok|agy|copilot|crush|cursor-agent|muse|none>" >&2
   exit 1
   ;;
 esac
 
-agent_package=${agent_package:-$agent}
-
-# Anything at the wrapper's path other than a mise wrapper is the user's own install,
-# such as the symlink Cursor's installer leaves. A mise copy would only shadow it.
-user_install() {
-  [[ -x $HOME/.local/bin/$agent ]] &&
-    { [[ -L $HOME/.local/bin/$agent ]] || ! grep -q '^mise use -g' "$HOME/.local/bin/$agent"; }
-}
-agent_present() { user_install || mise where "$agent_package" &>/dev/null; }
-agent_install() { user_install || mise use -g "$agent_package"; }
-
-if [[ $installing == "false" ]] && ! agent_present; then
-  exec "$(dirname "${BASH_SOURCE[0]}")/skein-launch-floating-terminal-with-presentation" "$(dirname "${BASH_SOURCE[0]}")/skein-default-agent" --install "$agent"
+# The Core chooses only an agent that is there. Anything else is installed where its questions can be answered.
+if [[ $installing == "false" ]]; then
+  if ! "$core" default "$agent" 2>/dev/null; then
+    exec "$here/skein-launch-floating-terminal-with-presentation" "$here/skein-default-agent" --install "$agent"
+  fi
+  exec "$here/skein-agent"
 fi
 
-if ! agent_install; then
-  if [[ $installing == "true" ]]; then
-    echo "Could not install $name with mise" >&2
-  else
-    echo "Could not set $name as the default coding agent" >&2
-  fi
+if ! "$core" install "$agent" || ! "$core" default "$agent"; then
+  echo "$agent is not installed, so it is not your default coding agent" >&2
   exit 1
 fi
 
-mkdir -p "$(dirname "$agent_file")"
-printf '%s\n' "$agent" >"$agent_file"
-
-if [[ $installing == "true" ]]; then
-  printf '\033[2J\033[3J\033[H'
-  exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent" --inline
-else
-  exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent"
-fi
+printf '\033[2J\033[3J\033[H'
+exec "$here/skein-agent" --inline

@@ -27,6 +27,8 @@ One agent does the work. No other agent plans it or decides whether it is simple
 - **The Core adds no option that changes what the agent asks before it acts.**
 - The task and the extracts are part of the agent's command line, which other users of the machine may be able to see.
 
+Without a name, `start` starts the default agent.
+
 `--project <id>` searches another project's notes, `--no-notes` does not look, and `--dry-run` prints the task, the notes
 and the command as JSON and starts nothing.
 
@@ -57,9 +59,37 @@ skein-core run claude "List the tests that have no assertion"
 - **`usage` counts every model that worked on the task,** also those of subagents. The cost is worked out from list prices.
 - **Stopping it** (Ctrl-C) stops the agent and gives a result that says `cancelled`.
 
+## Choosing, installing, updating and removing
+
+```bash
+skein-core default [<agent>|none]   # print, choose or clear the default agent
+skein-core install <agent>
+skein-core update <agent>
+skein-core remove <agent>
+```
+
+The default is one line in `~/.config/skein/defaults/agent`. Choosing an agent starts nothing, and none is chosen for you.
+
+`install` does nothing when the agent is already there. Otherwise it calls `skein-ai install` on a system with
+`/etc/skein/selection` (a Nix system), and `mise use -g` elsewhere. Only whoever installed an agent updates or removes
+it. That is `managed_by` in the agent record, worked out from the program's real path:
+
+| `managed_by` | Recognised by | `update` | `remove` |
+|---|---|---|---|
+| `nix` | in `/nix/store` | `skein-ai update`, all of them together. Without `/etc/skein/selection`, explained only | `skein-ai remove`, under the same condition |
+| `mise` | mise's shim or install folder | `mise upgrade` | `mise unuse -g` |
+| `homebrew` | in a `Cellar` or `Caskroom` | `brew upgrade` | `brew uninstall` |
+| `self` | elsewhere in your home folder, or put into a runtime of mise's (`npm install -g` and the like) | `claude update` or `codex update`; others are explained | explained only |
+| `script` | a script that downloads the agent at each start | nothing to do | explained only |
+| `unknown` | anything else, such as `/usr/bin` | explained only | explained only |
+
+`remove` asks first (`skein-ai` asks by itself) and keeps logins, settings and data. It fails when the agent is still
+found afterwards. A removed default agent leaves no default.
+
 ## What each agent can do
 
-`skein-core agents` lists the agents in `PATH` and what each can do. `--json` gives `agent` records. It sends no prompt,
+`skein-core agents` lists the agents in `PATH` and what each can do. A mise shim that would run nothing does not count:
+the next program in `PATH` does. `--json` gives `agent` records. It sends no prompt,
 so it costs nothing. `--all` also lists the known agents that are not there. Settings > Agents takes its list from
 `skein-core agents --all --json`.
 

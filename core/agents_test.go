@@ -27,6 +27,10 @@ func machine(t *testing.T, programs map[string]string) string {
 		}
 	}
 	t.Setenv("PATH", dir)
+	// Never the real home, where the default agent and mise's installs are
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("MISE_DATA_DIR", "")
+	t.Setenv("XDG_DATA_HOME", "")
 	return dir
 }
 
@@ -133,7 +137,7 @@ func TestInstalled(t *testing.T) {
 	if len(agents) != len(known) || agents["claude"].Installed != contract.Unknown || agents["codex"].Installed != contract.Yes {
 		t.Errorf("with --all: %+v", agents)
 	}
-	if crush := agents["crush"]; crush.Installed != contract.No || crush.Version != nil || len(crush.Capabilities) != 0 {
+	if crush := agents["crush"]; crush.Installed != contract.No || crush.ManagedBy != "" || crush.Version != nil || len(crush.Capabilities) != 0 {
 		t.Errorf("missing agent: %+v", crush)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "claude.ran")); err == nil {
@@ -164,8 +168,8 @@ func TestText(t *testing.T) {
 	machine(t, map[string]string{"claude": claude("2.1.331", fullHelp), "codex": ""})
 	var out bytes.Buffer
 	run([]string{"agents"}, &out, &out)
-	want := "claude (Claude Code), 2.1.331\n  task yes, context yes, unattended yes, usage yes\n" +
-		"codex (Codex), version unknown\n  not checked: everything unknown\n"
+	want := "claude (Claude Code), 2.1.331, managed by unknown\n  task yes, context yes, unattended yes, usage yes\n" +
+		"codex (Codex), version unknown, managed by unknown\n  not checked: everything unknown\n"
 	if out.String() != want {
 		t.Errorf("got:\n%s", out.String())
 	}

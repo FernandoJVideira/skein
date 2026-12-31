@@ -12,12 +12,9 @@ fail() { echo "  $*" >&2; exit 1; }
 status_line() { jq -r '.statusLine.command' "$settings"; }
 links() { find "$HOME" -type l -lname '*/default/agents/skills/*' | wc -l; }
 
-# The agents are the Core's, and Skein's installer has to know the same ones
 command -v skein-core >/dev/null || fail "there is no skein-core to test with"
 agents="$(skein-core agents --all --json | jq -r '.[].id' | sort)"
-installable="$(grep -o '\bagent="[a-z-]*"' "$skein/libexec/skein-default-agent" | cut -d'"' -f2 | sort)"
-[[ -n $agents && $agents == "$installable" ]] ||
-  fail "skein-core knows: ${agents//$'\n'/ }; skein-default-agent knows: ${installable//$'\n'/ }"
+[[ -n $agents ]] || fail "skein-core knows no agent"
 code=0
 PATH=/usr/bin:/bin "$skein/libexec/skein-agent-core" agents >/dev/null 2>&1 || code=$?
 [[ $code == 127 ]] || fail "without skein-core, skein-agent-core exits with $code"
@@ -64,6 +61,17 @@ for agent in $agents; do
   grep -q "^$agent" "$HOME/started" || fail "$agent does not start"
   [[ $agent == crush ]] || grep -q "a question$" "$HOME/started" || fail "$agent does not get the question"
 done
+echo claude >"$HOME/.config/skein/defaults/agent"
+
+# The installer takes every agent of the Core, and its other names lead to them
+for name in $agents oh-my-pi:omp open-code:opencode openrouter:ori claude-code:claude antigravity:agy \
+  antigravity-cli:agy gemini:agy gemini-cli:agy github-copilot:copilot muse-code:muse musecode:muse cursor:cursor-agent; do
+  "$skein/libexec/skein-default-agent" --install "${name%:*}" >"$HOME/started" || fail "skein-default-agent does not take ${name%:*}"
+  [[ "$(<"$HOME/.config/skein/defaults/agent")" == "${name#*:}" ]] || fail "${name%:*} does not choose ${name#*:}"
+  [[ "$(<"$HOME/started")" == *$'\e[H'"${name#*:}"* ]] || fail "${name%:*} does not start ${name#*:}"
+done
+"$skein/libexec/skein-default-agent" none || fail "the default agent cannot be cleared"
+[[ -z "$("$skein/libexec/skein-default-agent")" ]] || fail "there is still a default agent after none"
 echo claude >"$HOME/.config/skein/defaults/agent"
 
 # In a window of its own it gets the same question, which uwsm must not see: it writes what it starts to the journal
