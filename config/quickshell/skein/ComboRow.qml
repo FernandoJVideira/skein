@@ -1,7 +1,7 @@
 import QtQuick
 
 // Label with the current choice; clicking it lists `options` ({label, value}) underneath.
-// chosen(value) fires with the picked option's value.
+// chosen(value) fires with the picked option's value. `emptyLabel` shows while `current` is empty and matches no option.
 Column {
   id: root
 
@@ -9,9 +9,10 @@ Column {
   property string description: ""
   property var options: []
   property string current: ""
+  property string emptyLabel: ""
   property bool open: false
 
-  readonly property string currentLabel: options.find(o => o.value === current)?.label ?? current
+  readonly property string currentLabel: options.find(o => o.value === current)?.label ?? (current || emptyLabel)
 
   signal chosen(string value)
 

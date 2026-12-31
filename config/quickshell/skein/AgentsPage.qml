@@ -152,6 +152,7 @@ SettingsPage {
             value: a.id
           }))
       current: root.sys.agent ?? ""
+      emptyLabel: "None"
       // The agent starts in a window of its own, so the settings window steps aside
       onChosen: value => root.backend.external([`${Skein.skeinPath}/libexec/skein-default-agent`, value], false)
     }
