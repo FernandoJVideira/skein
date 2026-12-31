@@ -47,7 +47,7 @@ func (b box) program(path, script string) string {
 		path = b.bin + "/" + path
 	}
 	os.MkdirAll(filepath.Dir(path), 0o755)
-	text := "#!/bin/sh\necho \"${0##*/} $*\" >>\"$BOX/log\"\n" + script + "\n"
+	text := "#!/bin/sh\necho \"${0##*/} $*\" >>\"$BOX/log\"\n" + withTools(b.t, script) + "\n"
 	if err := os.WriteFile(path, []byte(text), 0o755); err != nil {
 		b.t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func (b box) link(target, path string) {
 // mise makes the stand-in for mise. A shim is active when $BOX/active-<id> exists, and then holds the tool's name.
 func (b box) mise(more string) {
 	b.program("mise", `case "$1 $2" in
-"which --plugin") /bin/cat "$BOX/active-$3" ;;
+"which --plugin") @cat@ "$BOX/active-$3" ;;
 which\ *) [ -f "$BOX/active-$2" ] ;;
 esac || exit 1
 if [ "$1" = which ]; then exit 0; fi
@@ -266,7 +266,7 @@ func TestStartDefault(t *testing.T) {
 func TestInstall(t *testing.T) {
 	// what a successful installation leaves behind
 	const adds = `[ "$1" = use ] || [ "$2" = install ] || [ "$1" = install ] || exit 0
-printf '#!/bin/sh\n' >"$BOX/bin/omp"; /bin/chmod +x "$BOX/bin/omp"`
+printf '#!/bin/sh\n' >"$BOX/bin/omp"; @chmod@ +x "$BOX/bin/omp"`
 	tests := []struct {
 		name  string
 		setup func(b box)
@@ -364,10 +364,10 @@ func TestRemove(t *testing.T) {
 			b.write(b.root+"/active-claude", "claude-code\n")
 		}
 	}
-	const unuses = `[ "$1" = unuse ] && /bin/rm "$BOX/active-claude"`
+	const unuses = `[ "$1" = unuse ] && @rm@ "$BOX/active-claude"`
 	brew := func(b box) {
 		b.link(b.program(b.root+"/brew/Cellar/claude/1/claude", ""), b.bin+"/claude")
-		b.program("brew", `/bin/rm "$BOX/bin/claude"`)
+		b.program("brew", `@rm@ "$BOX/bin/claude"`)
 	}
 	tests := []struct {
 		name, answer string
@@ -390,7 +390,7 @@ func TestRemove(t *testing.T) {
 		{"nix", "", func(b box) {
 			b.write(nixSelection, "")
 			b.link(b.program(b.root+"/store/x/claude", ""), b.bin+"/claude")
-			b.program("skein-ai", `/bin/rm "$BOX/bin/claude"`)
+			b.program("skein-ai", `@rm@ "$BOX/bin/claude"`)
 		}, 0, "skein-ai remove claude\n", "No default is chosen", false},
 		{"nix outside Skein", "", func(b box) {
 			b.link(b.program(b.root+"/store/x/claude", ""), b.bin+"/claude")

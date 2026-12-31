@@ -23,7 +23,7 @@ const report = `{"type":"result","subtype":"success","is_error":false,"result":"
 func worker(output, end string) string {
 	return claude("2.1.331", fullHelp) + `case $1 in --version | --help) exit ;; esac
 printf '%s\n' "$@" >"${0%/*}/claude.asked"
-/bin/cat <<'END'
+@cat@ <<'END'
 ` + output + "\nEND\n" + end + "\n"
 }
 
@@ -95,7 +95,7 @@ func TestRunCancelled(t *testing.T) {
 	old := stopWait
 	stopWait = time.Second
 	defer func() { stopWait = old }()
-	dir := machine(t, map[string]string{"claude": worker(report, "/bin/sleep 20")})
+	dir := machine(t, map[string]string{"claude": worker(report, "@sleep@ 20")})
 	go func() {
 		for range 100 {
 			time.Sleep(50 * time.Millisecond)

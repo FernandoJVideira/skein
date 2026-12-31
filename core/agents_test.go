@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -17,12 +18,37 @@ const fullHelp = `Usage: claude [options] [command] [prompt]
   --output-format <format>  "text" (default), "json" (single result)
   -p, --print  Print response and exit`
 
+// Looked up before a test replaces PATH. The Nix build sandbox has nothing in /bin but sh.
+var tools = func() map[string]string {
+	found := map[string]string{}
+	for _, name := range []string{"cat", "chmod", "rm", "sleep"} {
+		if path, err := exec.LookPath(name); err == nil {
+			found[name] = path
+		}
+	}
+	return found
+}()
+
+// withTools puts the tool's path where a stand-in says @name@.
+func withTools(t *testing.T, script string) string {
+	t.Helper()
+	for _, name := range []string{"cat", "chmod", "rm", "sleep"} {
+		if mark := "@" + name + "@"; strings.Contains(script, mark) {
+			if tools[name] == "" {
+				t.Fatalf("the stand-ins need %s, which is not in PATH", name)
+			}
+			script = strings.ReplaceAll(script, mark, tools[name])
+		}
+	}
+	return script
+}
+
 // machine makes a PATH that holds only the given programs, by name and script.
 func machine(t *testing.T, programs map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
 	for name, script := range programs {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+withTools(t, script)), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -154,7 +180,7 @@ func TestAgentThatHangs(t *testing.T) {
 	old := askTimeout
 	askTimeout = 100 * time.Millisecond
 	defer func() { askTimeout = old }()
-	machine(t, map[string]string{"claude": "/bin/sleep 20"})
+	machine(t, map[string]string{"claude": "@sleep@ 20"})
 	start := time.Now()
 	if agent := answers(t)["claude"]; agent.Can(contract.CanTask) != contract.Unknown {
 		t.Errorf("%+v", agent)
