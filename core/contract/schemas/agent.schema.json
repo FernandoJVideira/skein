@@ -16,7 +16,7 @@
       "description": "Each is yes, no or unknown. One that is missing is unknown.",
       "properties": {
         "task": { "enum": ["yes", "no", "unknown"], "description": "Can be started with a task." },
-        "context": { "enum": ["yes", "no", "unknown"], "description": "Takes notes for the task apart from the task itself." },
+        "context": { "enum": ["yes", "no", "unknown"], "description": "Gets the notes for a task together with the task." },
         "unattended": { "enum": ["yes", "no", "unknown"], "description": "Can do a task without a conversation and return a result." },
         "usage": { "enum": ["yes", "no", "unknown"], "description": "Reports the tokens of an unattended run." }
       },

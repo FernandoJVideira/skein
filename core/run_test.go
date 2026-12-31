@@ -48,7 +48,7 @@ func TestRun(t *testing.T) {
 		t.Error("claims to know what was changed or checked")
 	}
 	usage := result.Usage
-	if len(usage.Models) != 2 || usage.Models[0].Model != "claude-haiku-5-5" || *usage.Models[0].CacheReadTokens != 25464 ||
+	if len(usage.Models) != 2 || *usage.Models[0].Model != "claude-haiku-5-5" || *usage.Models[0].CacheReadTokens != 25464 ||
 		*usage.Models[1].CacheWriteTokens != 13092 || *usage.CostUSD != 0.0353 || usage.CostBasis != "estimated" ||
 		*usage.Turns != 2 || *usage.DurationMS != 2596 || usage.TaskID != result.TaskID {
 		t.Errorf("usage: %+v", usage)
@@ -95,23 +95,27 @@ func TestRunCancelled(t *testing.T) {
 	old := stopWait
 	stopWait = time.Second
 	defer func() { stopWait = old }()
-	dir := machine(t, map[string]string{"claude": worker(report, "@sleep@ 20")})
-	go func() {
-		for range 100 {
-			time.Sleep(50 * time.Millisecond)
-			if _, err := os.Stat(filepath.Join(dir, "claude.asked")); err == nil {
-				syscall.Kill(os.Getpid(), syscall.SIGTERM)
-				return
+	for id, script := range map[string]string{"claude": worker(report, "@sleep@ 20"), "codex": codexWorker(codexRefused, "@sleep@ 20")} {
+		t.Run(id, func(t *testing.T) {
+			dir := machine(t, map[string]string{id: script})
+			go func() {
+				for range 100 {
+					time.Sleep(50 * time.Millisecond)
+					if _, err := os.Stat(filepath.Join(dir, id+".asked")); err == nil {
+						syscall.Kill(os.Getpid(), syscall.SIGTERM)
+						return
+					}
+				}
+			}()
+			start := time.Now()
+			result, code := runs(t, id, "a task")
+			if code != 1 || result.Status != "cancelled" {
+				t.Errorf("code %d: %+v", code, result)
 			}
-		}
-	}()
-	start := time.Now()
-	result, code := runs(t, "claude", "a task")
-	if code != 1 || result.Status != "cancelled" {
-		t.Errorf("code %d: %+v", code, result)
-	}
-	if took := time.Since(start); took > 10*time.Second {
-		t.Errorf("took %s", took)
+			if took := time.Since(start); took > 10*time.Second {
+				t.Errorf("took %s", took)
+			}
+		})
 	}
 }
 
@@ -125,9 +129,9 @@ func TestRunRefuses(t *testing.T) {
 		}
 	}
 
-	machine(t, map[string]string{"codex": ""})
+	machine(t, map[string]string{"opencode": ""})
 	var out, errs bytes.Buffer
-	if code := run([]string{"run", "codex", "a task"}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "not supported yet") {
-		t.Errorf("codex: code %d, said %q", code, errs.String())
+	if code := run([]string{"run", "opencode", "a task"}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "not supported yet") {
+		t.Errorf("opencode: code %d, said %q", code, errs.String())
 	}
 }

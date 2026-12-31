@@ -127,17 +127,17 @@ func TestClaudeCapabilities(t *testing.T) {
 }
 
 func TestOthersAreListedButNotRun(t *testing.T) {
-	dir := machine(t, map[string]string{"codex": `: >"$0.ran"`, "vim": ""})
+	dir := machine(t, map[string]string{"opencode": `: >"$0.ran"`, "vim": ""})
 	agents := answers(t)
-	codex, ok := agents["codex"]
+	other, ok := agents["opencode"]
 	if !ok || len(agents) != 1 {
 		t.Fatalf("found %v", agents)
 	}
-	if codex.Version != nil || codex.Can(contract.CanTask) != contract.Unknown {
-		t.Errorf("something is claimed about an agent nobody checked: %+v", codex)
+	if other.Version != nil || other.Can(contract.CanTask) != contract.Unknown {
+		t.Errorf("something is claimed about an agent nobody checked: %+v", other)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "codex.ran")); err == nil {
-		t.Error("codex was run")
+	if _, err := os.Stat(filepath.Join(dir, "opencode.ran")); err == nil {
+		t.Error("opencode was run")
 	}
 }
 
@@ -191,11 +191,11 @@ func TestAgentThatHangs(t *testing.T) {
 }
 
 func TestText(t *testing.T) {
-	machine(t, map[string]string{"claude": claude("2.1.331", fullHelp), "codex": ""})
+	machine(t, map[string]string{"claude": claude("2.1.331", fullHelp), "opencode": ""})
 	var out bytes.Buffer
 	run([]string{"agents"}, &out, &out)
 	want := "claude (Claude Code), 2.1.331, managed by unknown\n  task yes, context yes, unattended yes, usage yes\n" +
-		"codex (Codex), version unknown, managed by unknown\n  not checked: everything unknown\n"
+		"opencode (OpenCode), version unknown, managed by unknown\n  not checked: everything unknown\n"
 	if out.String() != want {
 		t.Errorf("got:\n%s", out.String())
 	}
