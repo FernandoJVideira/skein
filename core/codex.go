@@ -121,6 +121,9 @@ func codexReport(output []byte, result *contract.Result) bool {
 	if status == "succeeded" && refused {
 		status = "partial"
 	}
+	if sawError && status != "failed" {
+		limit("the usage may leave out calls that Codex repeated")
+	}
 	if failure != "" {
 		limit(failure)
 	}
