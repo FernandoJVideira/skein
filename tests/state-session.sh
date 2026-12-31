@@ -59,6 +59,34 @@ command_is my-status-line
 "$package/libexec/skein-share-picker" enable
 wait
 
+# A machine with no lists, Flatpak or Cargo still gets a whole state, and no update button before or after
+button_is_hidden() { # <alt>
+  SKEIN_REBOOT_REQUIRED_FILE="$HOME/none" "$skein/libexec/waybar/skein-waybar-update" |
+    jq -e --arg alt "$1" '.alt == $alt and .text == ""' >/dev/null || fail "the update button shows when it is $1"
+}
+button_is_hidden unchecked
+(
+  set -euo pipefail
+  export SKEIN_ROOT="$skein"
+  source "$skein/lib/common/init.sh"
+  source "$skein/lib/distro.sh"
+  source "$skein/lib/update.sh"
+  update_dirs_init
+  update_write_state
+  jq -e '[.updates.dnf, .updates.flatpak, .updates.cargo, .updates.firmware] | all(.items == [])' \
+    "$SKEIN_UPDATE_STATE_FILE" >/dev/null
+  has_cmd() { return 1; }
+  distro_updates() { return 2; }
+  update_collect_packages
+  update_collect_cargo
+  update_collect_flatpak
+  update_write_state
+  jq -e '.meta.with_errors == false and
+    ([.updates.dnf, .updates.flatpak, .updates.cargo] | all(.status == "unavailable"))' \
+    "$SKEIN_UPDATE_STATE_FILE" >/dev/null
+) || fail "the update state is wrong without lists and tools"
+button_is_hidden updated
+
 if grep -rIlF "$package" "$HOME"; then fail "these files name the package's own folder"; fi
 if find "$HOME" -type l -lname "$package*" ! -path "$skein" | grep .; then fail "these links go to the package's own folder"; fi
 if find "$HOME" ! -type l ! -perm -u+w | grep .; then fail "these copies are read-only"; fi

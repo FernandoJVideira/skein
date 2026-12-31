@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Hyprland
 
 // The Control Center button of the unified menu bar. In the classic layout it is the quick way in:
@@ -17,7 +18,7 @@ BarItem {
       Skein.setBar("controlCenter", true);
     }
   }
-  onRightClicked: Skein.run("skein-exec qs -c skein ipc call settings page menubar")
+  onRightClicked: Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings", "page", "menubar"])
 
   Connections {
     target: Skein

@@ -154,6 +154,183 @@ adapter_is_complete() {
   return "$missing"
 }
 
+# The update check of NixOS, with a made-up flake.lock and a stand-in git
+nixos_updates() {
+  local dir="$work/nixos-updates" output status
+  mkdir -p "$dir/bin" "$dir/flake" "$dir/none"
+  cat >"$dir/bin/git" <<'STUB'
+#!/usr/bin/env bash
+[[ -z ${FAIL_GIT:-} && $GIT_TERMINAL_PROMPT == 0 && ${GIT_ASKPASS-unset} == "" && ${SSH_ASKPASS-unset} == "" ]] || exit 128
+[[ -z ${FAIL_REPO:-} || $2 != */o/"$FAIL_REPO" ]] || exit 128
+case "$2" in
+*/o/branch) [[ $3 != refs/heads/stable ]] || printf 'new\t%s\n' "$3" ;;
+*/o/tag) ;;
+*/o/same) printf 'old\t%s\n' "$3" ;;
+*) printf 'new\t%s\n' "$3" ;;
+esac
+STUB
+  chmod +x "$dir/bin/git"
+  jq -n 'def input($repo; $extra):
+      {locked: {rev: "old"}, original: ({type: "github", owner: "o", repo: $repo} + $extra)};
+    {root: "root", nodes: {
+      root: {inputs: {moved: "moved", branch: "branch", tag: "tag", same: "same", pinned: "pinned",
+        other: "other", follows: ["moved"]}},
+      moved: input("moved"; {}), branch: input("branch"; {ref: "stable"}), tag: input("tag"; {ref: "v1"}),
+      same: input("same"; {}), pinned: input("pinned"; {rev: "old"}), other: input("other"; {type: "git"})
+    }}' >"$dir/flake/flake.lock"
+
+  output="$(SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates)" ||
+    problem "NixOS cannot check for updates"
+  [[ $output == $'moved\nbranch' ]] || problem "NixOS names the wrong inputs: $output"
+  output="$(FAIL_REPO=moved SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates)" ||
+    problem "one input that cannot be reached breaks the check"
+  [[ $output == branch ]] || problem "with one input out of reach NixOS names: $output"
+  FAIL_GIT=1 SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates >/dev/null
+  status=$?
+  ((status == 1)) || problem "a failing network gives $status, not 1"
+  SKEIN_NIXOS_FLAKE="$dir/none" with_adapter nixos distro_updates
+  status=$?
+  ((status == 2)) || problem "a NixOS without a flake gives $status, not 2"
+  : >"$dir/none/flake.lock"
+  SKEIN_NIXOS_FLAKE="$dir/none" with_adapter nixos distro_updates 2>/dev/null
+  status=$?
+  ((status == 1)) || problem "an empty flake.lock gives $status, not 1"
+}
+
+# The update of NixOS, with stand-ins for nix, sudo and nixos-rebuild
+nixos_upgrade() {
+  local dir="$work/nixos-upgrade" status output
+  local home="$dir/home" bin="$dir/bin" flake="$dir/flake" fixture="$dir/skein"
+  mkdir -p "$home/system" "$bin" "$flake" "$dir/run" "$fixture/libexec/systemd"
+  cat >"$bin/nix" <<'STUB'
+#!/usr/bin/env bash
+while (($#)); do
+  case "$1" in
+  update) op=update ;;
+  build) op=build ;;
+  --flake) echo "$2" >"$HOME/ref" ;;
+  --output-lock-file) echo "${NEW_LOCK:-new}" >"$2" ;;
+  --out-link) [[ -z ${FAIL_BUILD:-} ]] || exit 1; ln -s "$HOME/system" "$2" ;;
+  esac
+  shift
+done
+STUB
+  cat >"$bin/sudo" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == -* ]] && exit 0
+[[ -z ${REFUSE_SUDO:-} ]] || exit 1
+case "$1" in cp | nixos-rebuild | touch) ;; *) exit 1 ;; esac
+[[ $1 == touch ]] || exec "$@"
+STUB
+  printf '#!/bin/sh\necho "$*" >"$HOME/switched"\n[ -z "$INTERRUPT" ] || { kill -INT "$PPID"; kill -INT $$; }\n[ -z "$FAIL_SWITCH" ]\n' >"$bin/nixos-rebuild"
+  local cmd
+  for cmd in git flock gum hyprctl tput; do printf '#!/bin/sh\nexit 0\n' >"$bin/$cmd"; done
+  # BOOTED=1: the boot default is already the new system
+  printf '#!/bin/sh\n[ -n "$BOOTED" ] && [ "$2" = /nix/var/nix/profiles/system ] && exec %q -f "$HOME/system"\nexec %q "$@"\n' \
+    "$(command -v readlink)" "$(command -v readlink)" >"$bin/readlink"
+  chmod +x "$bin"/*
+
+  run() { # [<variable>=<value>...]
+    echo old >"$flake/flake.lock"
+    rm -f "$home/switched"
+    output="$(env HOME="$home" PATH="$bin:$PATH" SKEIN_ROOT="$root" SKEIN_NIXOS_FLAKE="$flake" "$@" \
+      bash "$root/libexec/skein-update-nixos" </dev/null 2>&1)"
+    status=$?
+  }
+  expect() { # <what> <status> <flake.lock> <switched: yes or no>
+    local switched=no
+    [[ -e $home/switched ]] && switched=yes
+    [[ $status == "$2" && $(<"$flake/flake.lock") == "$3" && $switched == "$4" ]] ||
+      problem "skein-update-nixos, $1: status $status, $output"
+  }
+  run SKEIN_ASSUME_YES=1
+  expect yes 0 new yes
+  run SKEIN_ASSUME_YES=0
+  expect no 130 old no
+  run SKEIN_ASSUME_YES=1 NEW_LOCK=old
+  expect "nothing newer" 0 old no
+  run SKEIN_ASSUME_YES=1 FAIL_BUILD=1
+  expect "failed build" 1 old no
+  run SKEIN_ASSUME_YES=1 FAIL_SWITCH=1
+  expect "failed switch" 1 old yes
+  says() { [[ $output == *"$1"* ]] || problem "skein-update-nixos does not say '$1': $output"; }
+  run SKEIN_ASSUME_YES=1 REFUSE_SUDO=1 BOOTED=1
+  expect "refused sudo" 1 old no
+  says "was not changed"
+  run SKEIN_ASSUME_YES=1 FAIL_SWITCH=1 BOOTED=1
+  expect "installed, but with an error" 1 new yes
+  says "is installed"
+  run SKEIN_ASSUME_YES=1 INTERRUPT=1
+  expect interrupt 130 old yes
+  says "is as before"
+
+  # Git may refuse the folder, so a .git entry alone decides
+  printf '#!/bin/sh\nexit 128\n' >"$bin/git"
+  local real ref
+  real="$(cd "$flake" && pwd -P)"
+  for ref in "path:$real" "$real/.git" "${real%/*}/.git"; do
+    [[ $ref == path:* ]] || mkdir "$ref"
+    run SKEIN_ASSUME_YES=0
+    [[ $ref == path:* ]] && output=$ref || output=$real
+    [[ $(<"$home/ref") == "$output" ]] || problem "skein-update-nixos, with $ref, builds $(<"$home/ref")"
+    [[ $ref == path:* ]] || rmdir "$ref"
+  done
+
+  # A folder you named needs a flake.lock: nixos-rebuild would not use it
+  rm -f "$flake/flake.lock" "$home/switched"
+  output="$(HOME="$home" PATH="$bin:$PATH" SKEIN_ROOT="$root" SKEIN_NIXOS_FLAKE="$flake" SKEIN_ASSUME_YES=1 \
+    bash libexec/skein-update-nixos </dev/null 2>&1)"
+  status=$?
+  [[ $status == 1 && ! -e $home/switched && ! -e $flake/flake.lock ]] ||
+    problem "skein-update-nixos, SKEIN_NIXOS_FLAKE without a flake.lock: status $status, $output"
+  says "nothing was changed"
+
+  # Without a flake.lock it asks. Never on a machine whose own /etc/nixos has one.
+  local answer
+  if [[ ! -e /etc/nixos/flake.lock ]]; then
+    for answer in 1 0; do
+      rm -f "$home/switched"
+      output="$(env -u SKEIN_NIXOS_FLAKE HOME="$home" PATH="$bin:$PATH" SKEIN_ROOT="$root" SKEIN_ASSUME_YES="$answer" \
+        bash libexec/skein-update-nixos </dev/null 2>&1)"
+      status=$?
+      if ((answer)); then
+        [[ $status == 0 && $(<"$home/switched") == "switch --upgrade" ]] ||
+          problem "skein-update-nixos without a flake.lock, yes: status $status, $output"
+      else
+        [[ $status == 130 && ! -e $home/switched ]] ||
+          problem "skein-update-nixos without a flake.lock, no: status $status, $output"
+      fi
+    done
+  fi
+
+  # skein-update leaves out what Nix owns, and ends quietly after a no
+  ln -s "$root/lib" "$root/distro" "$fixture/"
+  cp libexec/skein-update libexec/skein-update-system-pkgs "$fixture/libexec/"
+  for cmd in git migrate cargo flatpak firmware nixos; do
+    printf '#!/bin/sh\necho %s >>"$HOME/steps"\n' "$cmd" >"$fixture/libexec/skein-update-$cmd"
+  done
+  printf '#!/bin/sh\necho nixos >>"$HOME/steps"\nexit "${ANSWER:-0}"\n' >"$fixture/libexec/skein-update-nixos"
+  printf '#!/bin/sh\necho core >>"$HOME/steps"\n' >"$fixture/libexec/skein-core-build"
+  for cmd in skein-ai skein-hook systemd/skein-update-check; do printf '#!/bin/sh\n' >"$fixture/libexec/$cmd"; done
+  chmod +x "$fixture"/libexec/skein-* "$fixture/libexec/systemd"/*
+  printf 'ID=nixos\n' >"$dir/os-release"
+  for answer in 0 130; do
+    rm -f "$home/steps"
+    # Into a file: the sudo keepalive would hold a pipe open
+    env HOME="$home" PATH="$bin:$PATH" SKEIN_ROOT="$fixture" XDG_RUNTIME_DIR="$dir/run" ANSWER="$answer" \
+      SKEIN_OS_RELEASE="$dir/os-release" bash "$fixture/libexec/skein-update" -y </dev/null >"$dir/log" 2>&1
+    status=$?
+    ((status == answer)) || problem "skein-update on NixOS gives $status, not $answer: $(<"$dir/log")"
+    output="$(tr '\n' ' ' <"$home/steps")"
+    if ((answer == 0)); then
+      [[ $output == "git nixos cargo flatpak firmware " ]] || problem "skein-update on NixOS runs: $output"
+    else
+      [[ $output == "git nixos " ]] || problem "skein-update goes on after a no: $output"
+      grep -q "failed to" "$dir/log" && problem "skein-update reports a no as a failure"
+    fi
+  done
+}
+
 check_distro() {
   local id name names pattern
   pattern='\bDISTRO_[A-Z0-9_]+|\bdistro_[a-z0-9_]+'
@@ -163,7 +340,7 @@ check_distro() {
   for id in fedora arch cachyos nixos; do
     with_adapter "$id" adapter_is_complete "${names[@]}" || bad=1
   done
-  for name in distro_pkg_install distro_pkg_install_ask distro_pkg_remove_ask distro_upgrade distro_auth_enable distro_auth_disable distro_updates; do
+  for name in distro_pkg_install distro_pkg_install_ask distro_pkg_remove_ask distro_auth_enable distro_auth_disable; do
     with_adapter nixos "$name" 2>/dev/null && problem "NixOS unexpectedly allowed $name"
   done
   # Even a direct invocation must stop before prompting for privileges or touching the home.
@@ -177,7 +354,7 @@ check_distro() {
   printf 'ID=nixos\n' >"$work/os-release"
   printf '#!/bin/sh\ntouch "$HOME/sudo-called"\nexit 1\n' >"$home/bin/sudo"
   chmod +x "$home/bin/sudo"
-  for script in install.sh libexec/skein-update libexec/skein-update-migrate libexec/skein-{setup,remove}-security-{fingerprint,fido2}; do
+  for script in install.sh libexec/skein-update-migrate libexec/skein-{setup,remove}-security-{fingerprint,fido2}; do
     if output=$(SKEIN_ROOT="$fixture" HOME="$home" XDG_RUNTIME_DIR="" SKEIN_OS_RELEASE="$work/os-release" PATH="$home/bin:$PATH" bash "$script" </dev/null 2>&1); then
       problem "$script ran on NixOS"
     fi
@@ -185,6 +362,8 @@ check_distro() {
   done
   [[ ! -e $home/sudo-called && ! -e $home/skein-install.log ]] || problem "NixOS guard ran too late"
   with_adapter nobara true 2>/dev/null && problem "Nobara is not refused"
+  nixos_updates
+  nixos_upgrade
 
   while IFS= read -r name; do
     [[ " ${names[*]} DISTRO_ID DISTRO_DIR distro_list " == *" $name "* ]] ||

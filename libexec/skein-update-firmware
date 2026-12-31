@@ -20,8 +20,10 @@ info "Looking for updates…"
 update_dirs_init ||
   die "failed to initialize update dirs"
 
-update_collect_firmware ||
-  die "failed to query firmware updates"
+if ! update_collect_firmware; then
+  warn "failed to query firmware updates; skipping"
+  exit 0
+fi
 
 if ((firmware_total == 0)); then
   echo

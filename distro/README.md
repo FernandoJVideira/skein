@@ -29,9 +29,9 @@ Everything that depends on the distribution lives here, one folder each. The res
 | `distro_pkg_installed` | Whether a package is installed |
 | `distro_pkg_available`, `distro_pkg_names` | Packages that can be installed, and those that are. The name is the first word of each line |
 | `distro_pkg_versions`, `distro_pkg_count` | Installed packages with versions, and how many there are |
-| `distro_updates` | Names of the packages with an update. Fails when it cannot tell |
+| `distro_updates` | Names of the packages with an update, one per line. Exit 0: known. Exit 2: this machine has nothing to check. Other: failed |
 | `distro_advisories` | Security notices as JSON, `[]` without any |
-| `distro_upgrade`, `distro_restart_needed` | Update the system, and whether it needs a restart |
+| `distro_upgrade`, `distro_restart_needed` | Update the system, and whether it needs a restart. `distro_upgrade` exits 130 when the user said no |
 | `distro_auth_enable`, `distro_auth_disable` | Use a `fingerprint` reader or a `fido2` key for passwords, or stop |
 
 **`install/`** (Fedora and Arch only), sourced once each by the installer, in this order: `guard.sh` (is this system supported),
@@ -50,7 +50,25 @@ The shell needs `qt6.qtimageformats` on its `QT_PLUGIN_PATH`, because most
 wallpapers are WebP.
 
 Package information covers direct store references of the active system
-profile. It excludes user profiles. The adapter reports update availability
-as unknown because the machine's flake determines what can be upgraded.
-The installer, interactive package changes, system updates and authentication
-setup defer to the NixOS configuration before asking for privileges.
+profile. It excludes user profiles.
+The installer, interactive package changes and authentication setup defer to
+the NixOS configuration before asking for privileges.
+
+The update check needs a flake with a `flake.lock` in `/etc/nixos`, or in the
+folder `SKEIN_NIXOS_FLAKE` names. Updating needs `gum` and `git` installed. The
+check compares the flake's direct GitHub inputs with `git ls-remote` and names
+those that moved. It downloads nothing. An input it cannot reach, such as a
+private repository, is skipped; the check fails only when every lookup fails.
+Without a lock file there is nothing to check, so the bar's button cannot count
+system updates. The update itself still works.
+
+`skein-update` skips Skein's migrations and building `skein-core`, which Nix
+owns. The system is updated by `libexec/skein-update-nixos`: it makes a new
+lock file outside the flake, builds, shows what changes and asks. Only after a
+yes does it write `flake.lock` and switch, and it puts the old file back when
+the switch fails. Without a `flake.lock` it says that the changes cannot be
+shown first, asks, and runs `nixos-rebuild switch --upgrade`, which builds
+`/etc/nixos/configuration.nix`. If `SKEIN_NIXOS_FLAKE` is set and its folder
+has no `flake.lock`, it fails and changes nothing. It takes no arguments. Exit
+0: applied, or nothing newer. Exit 130: the user said no. Other: failed. A
+system that updates in its own way replaces this one file.
