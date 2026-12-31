@@ -120,9 +120,40 @@ type ModelUsage struct {
 	CacheWriteTokens *int64  `json:"cache_write_tokens"`
 }
 
+// AgentUsage is what one agent used in the last days, over every task, and how far its limits are.
+// A nil list of days or models is unknown, and UsageUnknown says why.
+type AgentUsage struct {
+	SchemaVersion int           `json:"schema_version"`
+	ID            string        `json:"id"`
+	Name          string        `json:"name"`
+	Plan          *string       `json:"plan"`
+	Limits        []UsageLimit  `json:"limits"`
+	LimitsUnknown *string       `json:"limits_unknown"`
+	Days          []DayTokens   `json:"days"`
+	Models        []ModelTokens `json:"models"`
+	UsageUnknown  *string       `json:"usage_unknown"`
+}
+
+// UsageLimit is one window of a rate limit.
+type UsageLimit struct {
+	WindowMinutes *int64  `json:"window_minutes"`
+	UsedPercent   float64 `json:"used_percent"`
+	ResetsAt      int64   `json:"resets_at"`
+}
+
+type DayTokens struct {
+	Date   string `json:"date"`
+	Tokens int64  `json:"tokens"`
+}
+
+type ModelTokens struct {
+	Name   *string `json:"name"`
+	Tokens int64   `json:"tokens"`
+}
+
 // Record is any of the contracts.
 type Record interface {
-	Agent | Task | Context | Result | Usage
+	Agent | Task | Context | Result | Usage | AgentUsage
 }
 
 func schemaOf(record any) string {
@@ -135,6 +166,8 @@ func schemaOf(record any) string {
 		return "context"
 	case Result:
 		return "result"
+	case AgentUsage:
+		return "agent-usage"
 	default:
 		return "usage"
 	}

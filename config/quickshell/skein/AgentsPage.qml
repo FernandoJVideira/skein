@@ -1,15 +1,17 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "AgentUsage.js" as Usage
 
 // Settings > Agents: the switch for Skein's AI integration and, with it on, the default coding agent, the
 // installed agents and each agent's rate limits and token usage. The list of agents and what is installed
-// come from skein-core; usage is the same data as the bar's agents panel, from libexec/agents/skein-agents-data.
+// come from skein-core, as does usage, which is the same data as the bar's agents panel.
 SettingsPage {
   id: root
 
   readonly property var sys: backend?.sysState ?? ({})
   property var providers: []
+  property bool usageFailed: false
   property var agents: []
   property bool agentsFailed: false
   // "unknown" counts as installed: it is a script that downloads the agent when it starts
@@ -93,6 +95,7 @@ SettingsPage {
       if (!Skein.ai) {
         root.agents = [];
         root.agentsFailed = false;
+        root.usageFailed = false;
       }
       root.refresh();
       root.loadAgents();
@@ -123,21 +126,22 @@ SettingsPage {
   Process {
     id: load
 
-    command: [`${Skein.skeinPath}/libexec/agents/skein-agents-data`]
+    command: [`${Skein.skeinPath}/libexec/skein-agent-core`, "usage", "--json"]
     stdout: StdioCollector {
       onStreamFinished: {
         try {
           root.providers = JSON.parse(text.trim());
-          root.now = Date.now();
+          root.usageFailed = false;
         } catch (e) {
-          root.providers = [];
+          root.usageFailed = true;
         }
+        root.now = Date.now();
       }
     }
   }
 
   Timer {
-    interval: 15000
+    interval: 60000
     running: Skein.ai
     repeat: true
     onTriggered: {
@@ -256,6 +260,16 @@ SettingsPage {
     }
   }
 
+  SettingsSection {
+    title: "Usage"
+    visible: Skein.ai && root.usageFailed
+
+    SettingsRow {
+      label: "Usage is not available"
+      description: "Build Skein's program for agents with: skein-exec skein-core-build"
+    }
+  }
+
   Repeater {
     model: Skein.ai ? root.providers : []
 
@@ -276,8 +290,8 @@ SettingsPage {
           SettingsRow {
             required property var modelData
 
-            label: modelData.label
-            description: root.formatReset(modelData.resetsAt)
+            label: Usage.limitLabel(modelData.window_minutes)
+            description: root.formatReset(modelData.resets_at)
 
             Row {
               spacing: 10
@@ -290,10 +304,10 @@ SettingsPage {
                 color: Qt.alpha(Skein.foreground, 0.15)
 
                 Rectangle {
-                  width: parent.width * Math.max(0, Math.min(1, modelData.percent / 100))
+                  width: parent.width * Math.max(0, Math.min(1, modelData.used_percent / 100))
                   height: parent.height
                   radius: 3
-                  color: root.limitColor(modelData.percent)
+                  color: root.limitColor(modelData.used_percent)
                 }
               }
 
@@ -301,7 +315,7 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 40
                 horizontalAlignment: Text.AlignRight
-                text: `${Math.round(modelData.percent)}%`
+                text: `${Math.round(modelData.used_percent)}%`
                 color: Skein.foreground
                 font.family: Skein.fontFamily
                 font.pointSize: Skein.fontSize
@@ -313,12 +327,18 @@ SettingsPage {
         SettingsRow {
           visible: provider.modelData.limits.length === 0
           label: "Limits"
-          description: provider.modelData.limitsNote || "This agent doesn't report limits"
+          description: Usage.limitsNote(provider.modelData) || "This agent doesn't report limits"
         }
       }
 
       SettingsSection {
         title: `${provider.modelData.name} tokens`
+
+        SettingsRow {
+          visible: provider.modelData.days === null
+          label: "Usage"
+          description: Usage.usageNote(provider.modelData)
+        }
 
         Repeater {
           model: provider.modelData.days
@@ -326,17 +346,17 @@ SettingsPage {
           SettingsRow {
             required property var modelData
 
-            label: modelData.label
+            label: Usage.dayLabel(modelData.date)
             implicitHeight: Math.round(36 * Skein.textScale)
 
             Text {
               width: 70
               horizontalAlignment: Text.AlignRight
               text: root.formatTokens(modelData.tokens)
-              color: modelData.label === "Today" ? Skein.foreground : Qt.alpha(Skein.foreground, 0.7)
+              color: Usage.isToday(modelData.date) ? Skein.foreground : Qt.alpha(Skein.foreground, 0.7)
               font.family: Skein.fontFamily
               font.pointSize: Skein.fontSize
-              font.bold: modelData.label === "Today"
+              font.bold: Usage.isToday(modelData.date)
             }
           }
         }
@@ -347,7 +367,7 @@ SettingsPage {
           SettingsRow {
             required property var modelData
 
-            label: modelData.name
+            label: Usage.modelName(modelData.name)
             description: "Last 7 days"
 
             Text {

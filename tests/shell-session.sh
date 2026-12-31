@@ -82,7 +82,7 @@ for _ in 1 2; do
   sleep 2
   rm "$HOME/asked" "$HOME/asked-core"
   open_agents
-  sleep 18 # longer than the page waits before it asks again
+  sleep 62 # longer than the page waits before it asks again
   [[ ! -e $HOME/asked ]] || fail "the shell keeps asking for agent usage after AI is turned off"
   [[ ! -e $HOME/asked-core ]] || fail "the shell asks skein-core for agents after AI is turned off"
 done

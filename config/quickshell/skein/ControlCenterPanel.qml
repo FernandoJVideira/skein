@@ -4,6 +4,7 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
+import "AgentUsage.js" as Usage
 
 // Control Center: the quick switches and sliders from the bar's indicators in one panel.
 Panel {
@@ -31,6 +32,8 @@ Panel {
   property var providers: []
   property string defaultAgent: ""
   property real now: Date.now()
+  property string askedAgent: ""
+  property real askedAt: 0
   // Only the default agent is shown (skein-default-agent); nothing if it reports no usage data
   readonly property var shownProviders: Skein.ai ? providers.filter(p => p.id === defaultAgent) : []
 
@@ -66,6 +69,22 @@ Panel {
     Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings", "page", page]);
   }
 
+  // probe() runs again after each toggle, so the same agent is asked at most once a minute
+  function askUsage(): void {
+    // skein-core knows only some agents' usage, and refuses the name of another
+    if (!Skein.ai || agentsProc.running || !Usage.agents.includes(defaultAgent)) {
+      return;
+    }
+    if (defaultAgent === askedAgent && Date.now() - askedAt < 60000) {
+      now = Date.now();
+      return;
+    }
+    askedAgent = defaultAgent;
+    askedAt = Date.now();
+    agentsProc.command = [`${scripts}/skein-agent-core`, "usage", "--json", defaultAgent];
+    agentsProc.running = true;
+  }
+
   function probe(): void {
     if (!stateProc.running) {
       stateProc.running = true;
@@ -76,9 +95,7 @@ Panel {
     if (!monitorProc.running) {
       monitorProc.running = true;
     }
-    if (Skein.ai && !agentsProc.running) {
-      agentsProc.running = true;
-    }
+    // Asks for the default agent's usage once it has its answer
     if (Skein.ai && !defaultAgentProc.running) {
       defaultAgentProc.running = true;
     }
@@ -154,14 +171,19 @@ Panel {
 
     command: [`${root.scripts}/skein-default-agent`]
     stdout: StdioCollector {
-      onStreamFinished: root.defaultAgent = text.trim()
+      onStreamFinished: {
+        root.defaultAgent = text.trim();
+        root.askUsage();
+      }
     }
   }
 
   Process {
     id: agentsProc
-
-    command: [`${root.scripts}/agents/skein-agents-data`]
+    // The default agent may have changed while another was being asked
+    onExited: if (root.defaultAgent !== root.askedAgent) {
+      root.askUsage();
+    }
     stdout: StdioCollector {
       onStreamFinished: {
         try {
@@ -701,7 +723,7 @@ Panel {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 width: 56
-                text: limitRow.modelData.label
+                text: Usage.limitLabel(limitRow.modelData.window_minutes)
                 color: Skein.foreground
                 font.family: Skein.fontFamily
                 font.pointSize: Skein.fontSize - 1
@@ -717,10 +739,10 @@ Panel {
                 color: Qt.alpha(Skein.foreground, 0.15)
 
                 Rectangle {
-                  width: parent.width * Math.max(0, Math.min(1, limitRow.modelData.percent / 100))
+                  width: parent.width * Math.max(0, Math.min(1, limitRow.modelData.used_percent / 100))
                   height: parent.height
                   radius: 2.5
-                  color: root.limitColor(limitRow.modelData.percent)
+                  color: root.limitColor(limitRow.modelData.used_percent)
                 }
               }
 
@@ -731,7 +753,7 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 78
                 horizontalAlignment: Text.AlignRight
-                text: `${Math.round(limitRow.modelData.percent)}% · ${root.formatReset(limitRow.modelData.resetsAt)}`
+                text: `${Math.round(limitRow.modelData.used_percent)}% · ${root.formatReset(limitRow.modelData.resets_at)}`
                 color: Qt.alpha(Skein.foreground, 0.7)
                 font.family: Skein.fontFamily
                 font.pointSize: Skein.fontSize - 1.5
@@ -743,7 +765,7 @@ Panel {
             visible: provider.modelData.limits.length === 0
             width: parent.width
             wrapMode: Text.WordWrap
-            text: provider.modelData.limitsNote || "No limits reported"
+            text: Usage.limitsNote(provider.modelData) || "No limits reported"
             color: Qt.alpha(Skein.foreground, 0.5)
             font.family: Skein.fontFamily
             font.pointSize: Skein.fontSize - 1.5

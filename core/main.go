@@ -26,6 +26,11 @@ const usage = `usage: skein-core <command>
   update <agent>     update an agent with whatever installed it
   remove <agent>     remove an agent with whatever installed it. Its login, settings and data stay
 
+  usage [<agent>...]
+                     tokens of the last 7 days and rate limits of Claude Code, Codex, OpenCode
+                     and Gemini CLI, from their own files
+    --json           the answer for programs: a list of agent-usage records
+
   start [<agent> [task]]
                      start an agent in this folder, with the notes that match the task.
                      Without a name, the default agent
@@ -52,6 +57,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "agents":
 		return runAgents(args[1:], stdout, stderr)
+	case "usage":
+		return runUsage(args[1:], stdout, stderr)
 	case "start", "run":
 		return runStart(args[0], args[1:], stdout, stderr)
 	case "default", "install", "login", "update", "remove":
