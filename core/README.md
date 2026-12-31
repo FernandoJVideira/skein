@@ -69,11 +69,12 @@ skein-core run claude "List the tests that have no assertion"
 - **Codex refuses to work in a folder that is neither trusted nor in a Git repository.** The Core does not switch that off.
 - **Stopping it** (Ctrl-C) stops the agent and gives a result that says `cancelled`.
 
-## Choosing, installing, updating and removing
+## Choosing, installing, signing in, updating and removing
 
 ```bash
 skein-core default [<agent>|none]   # print, choose or clear the default agent
 skein-core install <agent>
+skein-core login <agent>            # Claude Code and Codex
 skein-core update <agent>
 skein-core remove <agent>
 ```
@@ -92,6 +93,19 @@ it. That is `managed_by` in the agent record, worked out from the program's real
 | `self` | elsewhere in your home folder, or put into a runtime of mise's (`npm install -g` and the like) | `claude update` or `codex update`; others are explained | explained only |
 | `script` | a script that downloads the agent at each start | nothing to do | explained only |
 | `unknown` | anything else, such as `/usr/bin` | explained only | explained only |
+
+`login` runs the agent's own sign-in command in this terminal, `claude auth login` or `codex login`, and returns its
+exit code. Skein never reads, keeps, prints or logs a password, key or token, or the account's name, email or plan. The
+agent keeps its login itself:
+
+- **Claude Code:** in the Keychain on macOS, and in a file that only you can read on Linux.
+- **Codex:** in such a file on both, or in the system's keyring when you set `cli_auth_credentials_store = "keyring"` in
+  Codex's own `config.toml`, which Skein does not change.
+
+`agents` says `signed in` or `not signed in` for these two, and `--json` has it as `signed_in`: `yes`, `no` or
+`unknown`. The answer comes from `claude auth status` and `codex login status`. **`not signed in` is only about the
+agent's own login:** Codex with a local model, or Claude Code with another provider, may work without it. It blocks
+nothing.
 
 `remove` asks first (`skein-ai` asks by itself) and keeps logins, settings and data. It fails when the agent is still
 found afterwards. A removed default agent leaves no default.

@@ -114,6 +114,7 @@ func TestRefused(t *testing.T) {
 		{"agent", "boolean", `"usage": "unknown"`, `"usage": true`, "capabilities.usage must be one of yes, no, unknown"},
 		{"agent", "guess in a new one", `"voice": "no"`, `"voice": "secret"`, "capabilities has a field that must be one of yes, no, unknown"},
 		{"agent", "unknown owner", `"self"`, `"apt"`, "managed_by must be one of nix, mise, homebrew, self, script, unknown"},
+		{"agent", "sign-in guess", `"signed_in": "yes"`, `"signed_in": "secret"`, "signed_in must be one of yes, no, unknown"},
 		{"context", "line", `"line": 12`, `"line": 0`, "items[1].line must be at least 1"},
 		{"context", "no source", `"path": "projects/shop/topics/exports.md", `, ``, "items[1] must have path"},
 		{"context", "long extract", `Every export format is written by its own job`, long, "items[1].extract must have at most 500 characters"},

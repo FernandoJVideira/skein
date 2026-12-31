@@ -27,6 +27,23 @@ func probeClaude(path string) (string, map[string]contract.Answer) {
 	}
 }
 
+// claudeSignedIn reads only loggedIn: the rest of the answer is about the account.
+func claudeSignedIn(path string) contract.Answer {
+	out, _, code := call(path, "auth", "status")
+	var status struct {
+		LoggedIn *bool `json:"loggedIn"`
+	}
+	if json.Unmarshal([]byte(out), &status) == nil && status.LoggedIn != nil {
+		switch {
+		case code == 0 && *status.LoggedIn:
+			return contract.Yes
+		case code == 1 && !*status.LoggedIn:
+			return contract.No
+		}
+	}
+	return contract.Unknown
+}
+
 // helpWords splits a help text, so that a longer option is not taken for a shorter one.
 func helpWords(help string) map[string]bool {
 	words := map[string]bool{}

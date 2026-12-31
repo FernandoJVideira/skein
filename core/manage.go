@@ -209,7 +209,7 @@ func writeDefault(id string) error {
 	return os.Rename(tmp.Name(), file)
 }
 
-// manager is one of default, install, update and remove.
+// manager is one of default, install, login, update and remove.
 type manager struct {
 	stdout, stderr io.Writer
 }
@@ -221,7 +221,7 @@ func (m manager) fail(code int, format string, a ...any) int {
 
 func (m manager) say(format string, a ...any) { fmt.Fprintf(m.stdout, format+"\n", a...) }
 
-// child runs another program in this terminal and returns the command's exit code.
+// child runs another program in this terminal and returns its exit code, or 1 when it has none.
 func (m manager) child(argv ...string) int {
 	m.say("$ %s", strings.Join(argv, " "))
 	// Ctrl-C goes to the child too. Wait for it, so that it can finish what it does about it.
@@ -231,7 +231,11 @@ func (m manager) child(argv ...string) int {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = input, m.stdout, m.stderr
 	if err := cmd.Run(); err != nil {
-		return m.fail(1, "%s: %v", filepath.Base(argv[0]), err)
+		code := 1
+		if exit := (*exec.ExitError)(nil); errors.As(err, &exit) && exit.ExitCode() > 0 {
+			code = exit.ExitCode()
+		}
+		return m.fail(code, "%s: %v", filepath.Base(argv[0]), err)
 	}
 	return 0
 }
@@ -340,6 +344,8 @@ func runManage(command string, args []string, stdout, stderr io.Writer) int {
 		return m.install(id, name)
 	case "update":
 		return m.update(id, name)
+	case "login":
+		return m.login(id, name)
 	}
 	return m.remove(id, name)
 }
@@ -371,7 +377,23 @@ func (m manager) install(id, name string) int {
 		return m.fail(1, "%s is still not in PATH after installing it", name)
 	}
 	m.say("%s is installed. To make it your default agent: skein-core default %s", name, id)
+	if adapters[id].login != nil {
+		m.say("Sign in to it with skein-core login %s, now or later.", id)
+	}
 	return 0
+}
+
+// login leaves signing in to the agent itself: Skein never sees what is typed or kept.
+func (m manager) login(id, name string) int {
+	path, found := findProgram(id)
+	if !found {
+		return m.fail(1, "%s is not installed. Install it with: skein-core install %s", name, id)
+	}
+	args := adapters[id].login
+	if args == nil {
+		return m.fail(1, "Skein does not know how to sign in to %s. Start it instead: skein-core start %s", name, id)
+	}
+	return m.child(append([]string{path}, args...)...)
 }
 
 func (m manager) update(id, name string) int {

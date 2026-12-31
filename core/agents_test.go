@@ -219,3 +219,59 @@ func TestWrongUse(t *testing.T) {
 		}
 	}
 }
+
+func TestSignedIn(t *testing.T) {
+	old := askTimeout
+	askTimeout = 500 * time.Millisecond
+	defer func() { askTimeout = old }()
+	const y, n, u = contract.Yes, contract.No, contract.Unknown
+	status := func(command, body string) string { return `[ "$*" = "` + command + `" ] || exit 0` + "\n" + body }
+	claude := func(body string) string { return status("auth status", body) }
+	codex := func(body string) string { return status("login status", body) }
+	tests := []struct {
+		name, id, script string
+		want             contract.Answer
+		says             string
+	}{
+		{"claude in", "claude", claude(`echo '{"loggedIn": true}'`), y, ", signed in\n"},
+		{"claude out", "claude", claude(`echo '{"loggedIn": false}'; exit 1`), n, ", not signed in\n"},
+		{"claude broken", "claude", claude(`echo '{"loggedIn": '`), u, ""},
+		{"claude null", "claude", claude(`echo '{"loggedIn": null}'`), u, ""},
+		{"claude another exit code", "claude", claude(`echo '{"loggedIn": false}'; exit 2`), u, ""},
+		{"claude hangs", "claude", claude("@sleep@ 20"), u, ""},
+		{"codex in", "codex", codex("echo 'Logged in' >&2"), y, ", signed in\n"},
+		{"codex out", "codex", codex("echo 'Not logged in' >&2; exit 1"), n, ", not signed in\n"},
+		{"codex broken settings", "codex", codex("echo 'Error loading configuration' >&2; exit 1"), u, ""},
+		{"codex another exit code", "codex", codex("echo 'Not logged in' >&2; exit 2"), u, ""},
+		{"codex hangs", "codex", codex("@sleep@ 20"), u, ""},
+		{"no such feature", "opencode", "exit 1", "", ""},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			machine(t, map[string]string{test.id: test.script})
+			if got := answers(t)[test.id].SignedIn; got != test.want {
+				t.Errorf("%q, want %q", got, test.want)
+			}
+			var out bytes.Buffer
+			run([]string{"agents"}, &out, &out)
+			first, _, _ := strings.Cut(out.String(), "\n")
+			if test.says == "" && strings.Contains(first, "signed in") || !strings.Contains(first+"\n", test.says) {
+				t.Errorf("got %q", first)
+			}
+		})
+	}
+}
+
+func TestAccountStaysWithTheAgent(t *testing.T) {
+	machine(t, map[string]string{"claude": `[ "$*" = "auth status" ] || exit 0
+echo '{"loggedIn": true, "email": "someone@example.com", "orgName": "Some Name", "subscriptionType": "someplan"}'`})
+	for _, args := range [][]string{{"agents"}, {"agents", "--json"}} {
+		var out bytes.Buffer
+		run(args, &out, &out)
+		for _, private := range []string{"someone", "Some Name", "someplan"} {
+			if strings.Contains(out.String(), private) {
+				t.Errorf("%v shows %q", args, private)
+			}
+		}
+	}
+}
