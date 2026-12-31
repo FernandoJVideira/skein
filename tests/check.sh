@@ -154,40 +154,49 @@ adapter_is_complete() {
   return "$missing"
 }
 
-# The update check of NixOS, with a made-up flake.lock and a stand-in git
+# The update check of NixOS, with a made-up flake.lock and a stand-in curl
 nixos_updates() {
   local dir="$work/nixos-updates" output status
   mkdir -p "$dir/bin" "$dir/flake" "$dir/none"
-  cat >"$dir/bin/git" <<'STUB'
+  cat >"$dir/bin/curl" <<'STUB'
 #!/usr/bin/env bash
-[[ -z ${FAIL_GIT:-} && $GIT_TERMINAL_PROMPT == 0 && ${GIT_ASKPASS-unset} == "" && ${SSH_ASKPASS-unset} == "" ]] || exit 128
-[[ -z ${FAIL_REPO:-} || $2 != */o/"$FAIL_REPO" ]] || exit 128
-case "$2" in
-*/o/branch) [[ $3 != refs/heads/stable ]] || printf 'new\t%s\n' "$3" ;;
-*/o/tag) ;;
-*/o/same) printf 'old\t%s\n' "$3" ;;
-*) printf 'new\t%s\n' "$3" ;;
+new="$(printf 'b%.0s' {1..40})" old="$(printf 'a%.0s' {1..40})"
+url=${!#}
+options="-fsS --connect-timeout 10 --max-time 20 -H Accept: application/vnd.github.sha"
+[[ -z ${FAIL_CURL:-} && "$*" == "$options $url" && $url == https://api.github.com/repos/o/* ]] || exit 22
+repo=${url#https://api.github.com/repos/o/}
+[[ -z ${FAIL_REPO:-} || $repo != "$FAIL_REPO"/* ]] || exit 22
+[[ -z ${JUNK:-} ]] || repo=junk/commits/HEAD
+case "$repo" in
+moved/commits/HEAD | pinned/commits/HEAD | branch/commits/stable | tag/commits/v1 | slash/commits/release%2F1.0) echo "$new" ;;
+same/commits/HEAD) echo "$old" ;;
+junk/commits/HEAD) echo '{"message": "not a revision"}' ;;
+*) exit 22 ;;
 esac
 STUB
-  chmod +x "$dir/bin/git"
+  chmod +x "$dir/bin/curl"
   jq -n 'def input($repo; $extra):
-      {locked: {rev: "old"}, original: ({type: "github", owner: "o", repo: $repo} + $extra)};
+      {locked: {rev: ("a" * 40)}, original: ({type: "github", owner: "o", repo: $repo} + $extra)};
     {root: "root", nodes: {
       root: {inputs: {moved: "moved", branch: "branch", tag: "tag", same: "same", pinned: "pinned",
-        other: "other", follows: ["moved"]}},
+        other: "other", follows: ["moved"], slash: "slash", junk: "junk"}},
       moved: input("moved"; {}), branch: input("branch"; {ref: "stable"}), tag: input("tag"; {ref: "v1"}),
-      same: input("same"; {}), pinned: input("pinned"; {rev: "old"}), other: input("other"; {type: "git"})
+      same: input("same"; {}), pinned: input("pinned"; {rev: "old"}), other: input("other"; {type: "git"}),
+      slash: input("slash"; {ref: "release/1.0"}), junk: input("junk"; {})
     }}' >"$dir/flake/flake.lock"
 
   output="$(SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates)" ||
     problem "NixOS cannot check for updates"
-  [[ $output == $'moved\nbranch' ]] || problem "NixOS names the wrong inputs: $output"
+  [[ $output == $'moved\nbranch\ntag\nslash' ]] || problem "NixOS names the wrong inputs: $output"
   output="$(FAIL_REPO=moved SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates)" ||
     problem "one input that cannot be reached breaks the check"
-  [[ $output == branch ]] || problem "with one input out of reach NixOS names: $output"
-  FAIL_GIT=1 SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates >/dev/null
+  [[ $output == $'branch\ntag\nslash' ]] || problem "with one input out of reach NixOS names: $output"
+  FAIL_CURL=1 SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates >/dev/null
   status=$?
   ((status == 1)) || problem "a failing network gives $status, not 1"
+  output="$(JUNK=1 SKEIN_NIXOS_FLAKE="$dir/flake" PATH="$dir/bin:$PATH" with_adapter nixos distro_updates)"
+  status=$?
+  [[ $status == 1 && -z $output ]] || problem "answers that are no revision give $status: $output"
   SKEIN_NIXOS_FLAKE="$dir/none" with_adapter nixos distro_updates
   status=$?
   ((status == 2)) || problem "a NixOS without a flake gives $status, not 2"
