@@ -318,6 +318,7 @@ PanelWindow {
 
     BarItem {
       text: Skein.glyph(0xf1ce)
+      logo: `file://${Skein.skeinPath}/default/branding/skein-logo.png`
       tooltip: "Skein Menu\n\nSuper + Shift + Space"
       onLeftClicked: Skein.run("skein-exec skein-menu")
       onRightClicked: Skein.run("xdg-terminal-exec")
