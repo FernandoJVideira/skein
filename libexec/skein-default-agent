@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
 
-# Set and launch the default coding agent (ported from Omarchy).
+# Choose the default coding agent (ported from Omarchy). Choosing installs and starts nothing.
 #   skein-default-agent                    print the current default
-#   skein-default-agent <agent>            install it if needed, make it the default and launch it
+#   skein-default-agent <agent>            make an installed agent the default
 #   skein-default-agent none               have no default agent
 # Agents: pi, omp, opencode, ori, claude, codex, crush, grok, agy, copilot, muse, cursor-agent
-
-installing=false
-if [[ ${1:-} == "--install" ]]; then
-  installing=true
-  shift
-fi
+# To install, update or remove one: skein-agent-core install|update|remove <agent>
 
 agent_file="$HOME/.config/skein/defaults/agent"
 
@@ -29,11 +24,8 @@ if ! "$(dirname "${BASH_SOURCE[0]}")/skein-ai" is-on; then
   exit 1
 fi
 
-here="$(dirname "${BASH_SOURCE[0]}")"
-core="$here/skein-agent-core"
-
 case "$1" in
-none) exec "$core" default none ;;
+none) agent="none" ;;
 pi) agent="pi" ;;
 omp | oh-my-pi) agent="omp" ;;
 opencode | open-code) agent="opencode" ;;
@@ -52,18 +44,4 @@ cursor | cursor-agent) agent="cursor-agent" ;;
   ;;
 esac
 
-# The Core chooses only an agent that is there. Anything else is installed where its questions can be answered.
-if [[ $installing == "false" ]]; then
-  if ! "$core" default "$agent" 2>/dev/null; then
-    exec "$here/skein-launch-floating-terminal-with-presentation" "$here/skein-default-agent" --install "$agent"
-  fi
-  exec "$here/skein-agent"
-fi
-
-if ! "$core" install "$agent" || ! "$core" default "$agent"; then
-  echo "$agent is not installed, so it is not your default coding agent" >&2
-  exit 1
-fi
-
-printf '\033[2J\033[3J\033[H'
-exec "$here/skein-agent" --inline
+exec "$(dirname "${BASH_SOURCE[0]}")/skein-agent-core" default "$agent"

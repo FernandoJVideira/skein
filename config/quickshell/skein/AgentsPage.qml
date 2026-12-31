@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Agents: the switch for Skein's AI integration and, with it on, the default coding agent and
-// each agent's rate limits and token usage. The list of agents and what is installed come from skein-core;
-// usage is the same data as the bar's agents panel, from libexec/agents/skein-agents-data.
+// Settings > Agents: the switch for Skein's AI integration and, with it on, the default coding agent, the
+// installed agents and each agent's rate limits and token usage. The list of agents and what is installed
+// come from skein-core; usage is the same data as the bar's agents panel, from libexec/agents/skein-agents-data.
 SettingsPage {
   id: root
 
@@ -12,7 +12,9 @@ SettingsPage {
   property var providers: []
   property var agents: []
   property bool agentsFailed: false
-  readonly property var defaultAgent: agents.find(a => a.id === sys.agent)
+  // "unknown" counts as installed: it is a script that downloads the agent when it starts
+  readonly property var installed: agents.filter(a => a.installed !== "no")
+  readonly property var missing: agents.filter(a => a.installed === "no")
   property real now: Date.now()
 
   function formatTokens(tokens: real): string {
@@ -53,6 +55,29 @@ SettingsPage {
     if (Skein.ai && !list.running) {
       list.running = true;
     }
+  }
+
+  function details(agent: var): string {
+    const by = ({
+        nix: "installed with Nix",
+        mise: "installed with mise",
+        homebrew: "installed with Homebrew",
+        self: "installed in your home folder",
+        script: "downloaded when it starts",
+        unknown: "installed by the system"
+      })[agent.managed_by];
+    const version = agent.version ? `Version ${agent.version}` : "Version not known";
+    return by ? `${version}, ${by}` : version;
+  }
+
+  // Start, install, update or remove. The terminal launcher hands its arguments to a shell, so only an
+  // id from the list that is a plain word gets that far.
+  function act(verb: string, id: string): void {
+    if (!agents.some(a => a.id === id) || !/^[a-z0-9-]+$/.test(id)) {
+      return;
+    }
+    const libexec = `${Skein.skeinPath}/libexec`;
+    backend.external(verb === "start" ? [`${libexec}/skein-agent`, "--agent", id] : [`${libexec}/skein-launch-floating-terminal-with-presentation`, `${libexec}/skein-agent-core`, verb, id], false);
   }
 
   Component.onCompleted: {
@@ -139,22 +164,74 @@ SettingsPage {
 
     ComboRow {
       label: "Coding agent"
-      description: {
-        if (root.agentsFailed) {
-          return "The list of agents is not available. Build Skein's program for agents with: skein-exec skein-core-build";
+      description: root.agentsFailed ? "The list of agents is not available. Build Skein's program for agents with: skein-exec skein-core-build" : "What the agent shortcut opens. Choosing one installs and starts nothing."
+      // The chosen one stays listed when it is gone, so that its name still shows
+      options: [
+        {
+          label: "None",
+          value: "none"
         }
-        const version = root.defaultAgent?.version;
-        const text = "Opens with the agent shortcut. Choosing one installs it if needed and starts it.";
-        return version ? `${text} ${root.defaultAgent.name} version: ${version}` : text;
-      }
-      options: root.agents.map(a => ({
+      ].concat(root.agents.filter(a => a.installed !== "no" || a.id === root.sys.agent).map(a => ({
             label: a.installed === "no" ? `${a.name} (not installed)` : (a.installed === "unknown" ? `${a.name} (downloads when it starts)` : a.name),
             value: a.id
+          })))
+      current: root.sys.agent || "none"
+      onChosen: value => root.backend.set("agent", value === "none" ? "" : value, "skein-default-agent", [value])
+    }
+  }
+
+  SettingsSection {
+    title: "Installed agents"
+    // Hidden until there is a list, so that nothing is said to be missing while it loads
+    visible: Skein.ai && root.agents.length > 0
+
+    Repeater {
+      model: root.installed
+
+      SettingsRow {
+        id: agentRow
+
+        required property var modelData
+
+        label: modelData.name
+        description: root.details(modelData)
+
+        Row {
+          spacing: 6
+
+          SmallButton {
+            text: "Start"
+            onClicked: root.act("start", agentRow.modelData.id)
+          }
+
+          SmallButton {
+            text: "Update"
+            onClicked: root.act("update", agentRow.modelData.id)
+          }
+
+          SmallButton {
+            text: "Remove"
+            onClicked: root.act("remove", agentRow.modelData.id)
+          }
+        }
+      }
+    }
+
+    SettingsRow {
+      visible: root.installed.length === 0
+      label: "No agent is installed"
+      description: "Install one with the row below."
+    }
+
+    ComboRow {
+      visible: root.missing.length > 0
+      label: "Install an agent"
+      emptyLabel: "Choose…"
+      options: root.missing.map(a => ({
+            label: a.name,
+            value: a.id
           }))
-      current: root.sys.agent ?? ""
-      emptyLabel: "None"
-      // The agent starts in a window of its own, so the settings window steps aside
-      onChosen: value => root.backend.external([`${Skein.skeinPath}/libexec/skein-default-agent`, value], false)
+      onChosen: value => root.act("install", value)
     }
   }
 

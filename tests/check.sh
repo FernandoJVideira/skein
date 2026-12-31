@@ -365,7 +365,7 @@ check_shell() {
   chmod a-w "$skein/libexec/agents/skein-agents-data"
   # And when it asks skein-core for the list of agents
   chmod u+w "$skein/libexec/skein-agent-core"
-  printf '#!/bin/sh\ntouch "$HOME/asked-core"\necho '\''[{"schema_version":1,"id":"claude","name":"Claude Code","version":null,"installed":"no","capabilities":{}}]'\''\n' >"$skein/libexec/skein-agent-core"
+  printf '#!/bin/sh\ntouch "$HOME/asked-core"\necho '\''[{"schema_version":1,"id":"claude","name":"Claude Code","version":"1.0.0","installed":"yes","managed_by":"mise","capabilities":{}},{"schema_version":1,"id":"codex","name":"Codex","version":null,"installed":"no","capabilities":{}}]'\''\n' >"$skein/libexec/skein-agent-core"
   chmod a-w "$skein/libexec/skein-agent-core"
   touch "$work/installed"
   ln -s "$skein" "$home/.local/share/skein"

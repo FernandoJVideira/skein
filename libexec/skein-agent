@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 
-# Start the default coding agent in a terminal, through skein-core (core/), which knows how each agent is started.
-#   skein-agent [--inline] [--pick] [--no-notes] [--prompt <text>]
+# Start a coding agent in a terminal, through skein-core (core/), which knows how each agent is started. It is
+# the default agent unless --agent names another.
+#   skein-agent [--inline] [--pick] [--no-notes] [--agent <id>] [--prompt <text>]
 # --inline runs it in the current terminal; --pick offers the choice when no default is set; --no-notes does
-# not look for notes that match the prompt.
+# not look for notes that match the prompt; --agent starts this one instead of the default, which stays.
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 inline=false
 pick=false
 notes=()
+named=()
 
 while (($#)); do
   case "$1" in
@@ -23,6 +25,14 @@ while (($#)); do
   --no-notes)
     notes=(--no-notes)
     shift
+    ;;
+  --agent)
+    [[ ${2:-} =~ ^[a-z0-9-]+$ ]] || {
+      echo "--agent needs the id of an agent, such as claude" >&2
+      exit 1
+    }
+    named=(--agent "$2")
+    shift 2
     ;;
   --prompt)
     prompt=${2:?--prompt needs a value}
@@ -52,7 +62,7 @@ if ! "$here/skein-ai" is-on; then
   exit 1
 fi
 
-agent=$("$here/skein-default-agent")
+agent=${named[1]:-$("$here/skein-default-agent")}
 
 # There is nothing to launch until a default is picked
 if [[ -z $agent ]]; then
@@ -62,7 +72,7 @@ if [[ -z $agent ]]; then
 fi
 
 if "$here/skein-cmd-missing" "$agent"; then
-  echo "$agent is not installed. Choose an installed agent with: skein-exec skein-default-agent <name>" >&2
+  echo "$agent is not installed. Install it in Settings > Agents, or choose an installed agent with: skein-exec skein-default-agent <name>" >&2
   exit 1
 fi
 
@@ -85,7 +95,7 @@ fi
 
 # uwsm writes the command it starts to the journal, and a prompt may hold something private. So it gets a file
 # that only this user can read, which is gone once the agent starts.
-command=("$here/skein-agent" --inline "${notes[@]}")
+command=("$here/skein-agent" --inline "${notes[@]}" "${named[@]}")
 if [[ -n ${prompt:-} ]]; then
   file="$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/skein-prompt.XXXXXX")" || exit 1
   printf '%s' "$prompt" >"$file"

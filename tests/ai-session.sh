@@ -36,7 +36,8 @@ is_off() {
   [[ "$("$skein/libexec/skein-ai")" == off ]] || fail "AI is not off $1"
   [[ "$(links)" == 0 ]] || fail "skills are linked $1"
   "$skein/libexec/skein-agent" --inline 2>/dev/null && fail "an agent starts $1"
-  "$skein/libexec/skein-default-agent" codex 2>/dev/null && fail "an agent can be installed $1"
+  "$skein/libexec/skein-agent" --inline --agent codex 2>/dev/null && fail "a named agent starts $1"
+  "$skein/libexec/skein-default-agent" codex 2>/dev/null && fail "an agent can be chosen $1"
   [[ "$(status_line)" == my-status-line ]] || fail "Claude's status line is $(status_line) $1"
   [[ "$(<"$HOME/.config/skein/defaults/agent")" == claude ]] || fail "the default agent is forgotten $1"
   [[ "$(<"$HOME/.claude/skills/diagnose-crash/SKILL.md")" == mine && -f $HOME/.claude/skills/mine/SKILL.md ]] ||
@@ -63,16 +64,31 @@ for agent in $agents; do
 done
 echo claude >"$HOME/.config/skein/defaults/agent"
 
-# The installer takes every agent of the Core, and its other names lead to them
+# Every agent of the Core can be chosen, also by its other names, and choosing starts nothing
 for name in $agents oh-my-pi:omp open-code:opencode openrouter:ori claude-code:claude antigravity:agy \
   antigravity-cli:agy gemini:agy gemini-cli:agy github-copilot:copilot muse-code:muse musecode:muse cursor:cursor-agent; do
-  "$skein/libexec/skein-default-agent" --install "${name%:*}" >"$HOME/started" || fail "skein-default-agent does not take ${name%:*}"
+  "$skein/libexec/skein-default-agent" "${name%:*}" >"$HOME/started" || fail "skein-default-agent does not take ${name%:*}"
   [[ "$(<"$HOME/.config/skein/defaults/agent")" == "${name#*:}" ]] || fail "${name%:*} does not choose ${name#*:}"
-  [[ "$(<"$HOME/started")" == *$'\e[H'"${name#*:}"* ]] || fail "${name%:*} does not start ${name#*:}"
+  [[ -z "$(<"$HOME/started")" ]] || fail "choosing ${name%:*} starts something: $(<"$HOME/started")"
 done
 "$skein/libexec/skein-default-agent" none || fail "the default agent cannot be cleared"
 [[ -z "$("$skein/libexec/skein-default-agent")" ]] || fail "there is still a default agent after none"
 echo claude >"$HOME/.config/skein/defaults/agent"
+
+# An agent that is not there is neither chosen nor started
+mv "$HOME/agents/grok" "$HOME/grok"
+"$skein/libexec/skein-default-agent" grok 2>/dev/null && fail "an agent that is not there can be chosen"
+[[ "$(<"$HOME/.config/skein/defaults/agent")" == claude ]] || fail "a failed choice changes the default"
+"$skein/libexec/skein-agent" --inline --agent grok >/dev/null 2>&1 && fail "an agent that is not there starts"
+mv "$HOME/grok" "$HOME/agents/grok"
+
+# A named agent starts instead of the default, which stays
+"$skein/libexec/skein-agent" --inline --agent codex --prompt "a question" >"$HOME/started" || fail "a named agent does not start"
+[[ "$(<"$HOME/started")" == "codex -- a question" ]] || fail "instead of the named agent: $(<"$HOME/started")"
+[[ "$(<"$HOME/.config/skein/defaults/agent")" == claude ]] || fail "starting a named agent changes the default"
+for bad in "" "../claude" "claude;id" "Claude"; do
+  "$skein/libexec/skein-agent" --inline --agent "$bad" >/dev/null 2>&1 && fail "--agent takes '$bad'"
+done
 
 # In a window of its own it gets the same question, which uwsm must not see: it writes what it starts to the journal
 mkdir -p "$HOME/runtime"
@@ -84,6 +100,8 @@ XDG_RUNTIME_DIR="$HOME/runtime" "$skein/libexec/skein-agent-prompt" --no-notes "
 grep -q private "$HOME/journal" && fail "the question is in the journal"
 grep -q '^-rw------- .*skein-prompt' "$HOME/files" || fail "others can read the question: $(<"$HOME/files")"
 [[ -z "$(ls "$HOME/runtime")" ]] || fail "the file with the question stays"
+XDG_RUNTIME_DIR="$HOME/runtime" "$skein/libexec/skein-agent" --agent codex >"$HOME/started" 2>/dev/null || fail "a named agent does not start in a window"
+grep -q '^codex' "$HOME/started" || fail "in a window, instead of the named agent: $(<"$HOME/started")"
 
 # Off takes the hook for Claude's limits away, and on brings it back for those who had it
 "$skein/libexec/agents/skein-agents-setup" claude >/dev/null

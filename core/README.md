@@ -38,9 +38,10 @@ and the command as JSON and starts nothing.
 | Codex, OpenCode, Antigravity, Copilot, Cursor CLI, Grok, Muse Code, Oh My Pi, Ori, Pi | yes | no | no |
 | Crush | no: it only takes one in a mode that approves everything itself | no | no |
 
-On Linux, `libexec/skein-agent` starts the default agent this way. It gives the task to the agent's window in a file that
-only the user can read, because uwsm writes every command it starts to the journal. The questions that Skein writes
-itself, about a crash or a system report, are asked with `--no-notes`: their words match notes about something else.
+On Linux, `libexec/skein-agent` starts the default agent, or the one named with `--agent`, this way. It gives the task to
+the agent's window in a file that only the user can read, because uwsm writes every command it starts to the journal.
+The questions that Skein writes itself, about a crash or a system report, are asked with `--no-notes`: their words match
+notes about something else.
 
 ## A task without a conversation
 
