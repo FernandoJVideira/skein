@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.impl as ControlsImpl
 
 // One bar module: a label with click/scroll actions and a tooltip,
 // styled like the Waybar modules it replaces. Hidden when text is empty.
@@ -6,6 +7,7 @@ MouseArea {
   id: root
 
   property string text: ""
+  property url logo // drawn instead of the text, which stays if the image cannot be loaded
   property string tooltip: ""
   property bool alert: false // red, like Waybar's .active/.error classes
   property bool dimmed: false // half opacity, like .stale/.empty
@@ -27,12 +29,28 @@ MouseArea {
     id: label
 
     anchors.centerIn: parent
+    visible: image.status !== Image.Ready
     text: root.text
     textFormat: Text.PlainText
     color: root.alert ? Skein.alert : Skein.foreground
     opacity: root.dimmed ? 0.5 : 1
     font.family: Skein.fontFamily
     font.pointSize: Skein.fontSize
+  }
+
+  ControlsImpl.IconImage {
+    id: image
+
+    anchors.centerIn: parent
+    visible: status === Image.Ready
+    width: Math.min(Math.round(Skein.fontSize * 1.6), root.height)
+    height: width
+    source: root.logo
+    sourceSize: Qt.size(2 * width, 2 * height) // enough pixels for a high-density screen
+    fillMode: Image.PreserveAspectFit
+    smooth: true
+    color: label.color
+    opacity: label.opacity
   }
 
   Tooltip {
