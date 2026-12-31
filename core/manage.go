@@ -260,21 +260,26 @@ func (m manager) skeinAI(args ...string) int {
 	return m.fail(1, "neither skein-ai nor skein-exec is installed")
 }
 
-// confirm reads one byte at a time, so that nothing meant for the next program is taken.
-func (m manager) confirm(question string) bool {
-	fmt.Fprintf(m.stdout, "%s [y/N] ", question)
+// readLine reads one byte at a time, so that nothing meant for the next program is taken. ok is false when the
+// input ends before the line does, which answers nothing.
+func (m manager) readLine() (answer string, ok bool) {
 	var line []byte
 	for b := make([]byte, 1); ; {
 		if n, err := input.Read(b); n == 1 && b[0] == '\n' {
-			answer := strings.ToLower(strings.TrimSpace(string(line)))
-			return answer == "y" || answer == "yes"
+			return strings.ToLower(strings.TrimSpace(string(line))), true
 		} else if n == 1 {
 			line = append(line, b[0])
 		} else if err != nil {
 			m.say("")
-			return false
+			return "", false
 		}
 	}
+}
+
+func (m manager) confirm(question string) bool {
+	fmt.Fprintf(m.stdout, "%s [y/N] ", question)
+	answer, _ := m.readLine()
+	return answer == "y" || answer == "yes"
 }
 
 // miseTool is the name under which mise has the program, which need not be the one Skein would install.

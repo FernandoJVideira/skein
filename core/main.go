@@ -31,6 +31,11 @@ const usage = `usage: skein-core <command>
                      and Gemini CLI, from their own files
     --json           the answer for programs: a list of agent-usage records
 
+  clean              report what agents left of every project; changes nothing
+    <project>        clean up one Brain project or folder: asks, backs up, and acts after a yes
+    --undo [<id>]    put a cleanup back; without an id, list them
+    --forget <id>    delete the backup of a cleanup
+
   start [<agent> [task]]
                      start an agent in this folder, with the notes that match the task.
                      Without a name, the default agent
@@ -61,6 +66,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runAgents(args[1:], stdout, stderr)
 	case "usage":
 		return runUsage(args[1:], stdout, stderr)
+	case "clean":
+		return runClean(args[1:], stdout, stderr)
 	case "start", "run":
 		return runStart(args[0], args[1:], stdout, stderr)
 	case "default", "install", "login", "update", "remove":
