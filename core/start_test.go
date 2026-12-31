@@ -174,7 +174,7 @@ func TestStartEveryAgent(t *testing.T) {
 		if argv, code, _ := start(t, "--no-notes", k.id, task); code != 0 || !slices.Equal(argv, append([]string{k.id}, want[k.id]...)) {
 			t.Errorf("%s: code %d, started %q", k.id, code, argv)
 		}
-		if _, err := os.Stat(filepath.Join(dir, "ran")); err == nil && k.id != "claude" {
+		if _, err := os.Stat(filepath.Join(dir, "ran")); err == nil && k.id != "claude" && k.id != "codex" {
 			t.Errorf("%s was run to ask what it can do", k.id)
 		}
 	}

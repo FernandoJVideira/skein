@@ -111,7 +111,7 @@ type Usage struct {
 }
 
 type ModelUsage struct {
-	Model            string  `json:"model"`
+	Model            *string `json:"model"`
 	Provider         *string `json:"provider"`
 	InputTokens      *int64  `json:"input_tokens"`
 	OutputTokens     *int64  `json:"output_tokens"`

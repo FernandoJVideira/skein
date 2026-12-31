@@ -17,17 +17,7 @@ var claudeTested = [3]int{2, 1, 331}
 // not no: it may only be undocumented.
 func probeClaude(path string) (string, map[string]contract.Answer) {
 	version := versionPattern.FindString(ask(path, "--version"))
-	help := ask(path, "--help")
-	words := map[string]bool{}
-	for _, word := range strings.FieldsFunc(help, func(r rune) bool { return strings.ContainsRune(" \t\r\n,()\"", r) }) {
-		words[word] = true
-	}
-	answer := func(yes bool) contract.Answer {
-		if yes {
-			return contract.Yes
-		}
-		return contract.Unknown
-	}
+	words := helpWords(ask(path, "--help"))
 	unattended := words["--print"] && words["--output-format"] && words["json"]
 	return version, map[string]contract.Answer{
 		contract.CanTask:       answer(words["[prompt]"]),
@@ -35,6 +25,23 @@ func probeClaude(path string) (string, map[string]contract.Answer) {
 		contract.CanUnattended: answer(unattended),
 		contract.CanUsage:      answer(unattended && sameSeries(version, claudeTested)),
 	}
+}
+
+// helpWords splits a help text, so that a longer option is not taken for a shorter one.
+func helpWords(help string) map[string]bool {
+	words := map[string]bool{}
+	for _, word := range strings.FieldsFunc(help, func(r rune) bool { return strings.ContainsRune(" \t\r\n,()\"", r) }) {
+		words[word] = true
+	}
+	return words
+}
+
+// answer is for what only the help tells: what it leaves out is unknown, not no.
+func answer(yes bool) contract.Answer {
+	if yes {
+		return contract.Yes
+	}
+	return contract.Unknown
 }
 
 // claudeArgs has no option that changes what Claude asks before it acts.
@@ -106,11 +113,11 @@ func claudeReport(output []byte, result *contract.Result) bool {
 	for model, used := range report.ModelUsage {
 		estimated = estimated && used.CostBasis == "list"
 		usage.Models = append(usage.Models, contract.ModelUsage{
-			Model: model, Provider: used.Provider, InputTokens: used.InputTokens, OutputTokens: used.OutputTokens,
+			Model: &model, Provider: used.Provider, InputTokens: used.InputTokens, OutputTokens: used.OutputTokens,
 			CacheReadTokens: used.CacheReadInputTokens, CacheWriteTokens: used.CacheCreationInputTokens,
 		})
 	}
-	slices.SortFunc(usage.Models, func(a, b contract.ModelUsage) int { return strings.Compare(a.Model, b.Model) })
+	slices.SortFunc(usage.Models, func(a, b contract.ModelUsage) int { return strings.Compare(*a.Model, *b.Model) })
 	if estimated && usage.CostUSD != nil {
 		usage.CostBasis = "estimated"
 	}

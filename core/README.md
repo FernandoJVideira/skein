@@ -25,6 +25,8 @@ One agent does the work. No other agent plans it or decides whether it is simple
   worded differently from the note. So when nothing matched, the agent may search once more with better words.
 - **Without a task nothing is looked up.** The agent does that itself once it has one.
 - **The Core adds no option that changes what the agent asks before it acts.**
+- Claude Code gets the notes apart from the task. Codex gets them after the task, in the same prompt, because its only
+  other way is deprecated and would replace your own `developer_instructions`.
 - The task and the extracts are part of the agent's command line, which other users of the machine may be able to see.
 
 Without a name, `start` starts the default agent.
@@ -35,7 +37,8 @@ and the command as JSON and starts nothing.
 | Agent | With a task | With notes | Without a conversation |
 |---|---|---|---|
 | Claude Code | yes | yes | yes |
-| Codex, OpenCode, Antigravity, Copilot, Cursor CLI, Grok, Muse Code, Oh My Pi, Ori, Pi | yes | no | no |
+| Codex | yes | yes | yes |
+| OpenCode, Antigravity, Copilot, Cursor CLI, Grok, Muse Code, Oh My Pi, Ori, Pi | yes | no | no |
 | Crush | no: it only takes one in a mode that approves everything itself | no | no |
 
 On Linux, `libexec/skein-agent` starts the default agent, or the one named with `--agent`, this way. It gives the task to
@@ -57,7 +60,13 @@ skein-core run claude "List the tests that have no assertion"
 - **Nobody is there to answer.** The Core leaves the agent's permission settings alone, so what the agent would ask about is
   refused. The result is then `partial` and names the tool, not what it was asked to do. The work may still be right,
   because the agent often finds another way. A script that gets a 3 has to look at the work itself, or show the answer.
-- **`usage` counts every model that worked on the task,** also those of subagents. The cost is worked out from list prices.
+- **For Claude Code, `usage` counts every model that worked on the task,** also those of subagents. The cost is worked out
+  from list prices.
+- **Codex reports no model name and no cost,** and its count leaves out the agents it started. The result says so when
+  it started one.
+- **For Codex, the result says that something was refused, but not what.** A command that Codex's sandbox stopped looks
+  like any other failed command, so `succeeded` does not rule that out.
+- **Codex refuses to work in a folder that is neither trusted nor in a Git repository.** The Core does not switch that off.
 - **Stopping it** (Ctrl-C) stops the agent and gives a result that says `cancelled`.
 
 ## Choosing, installing, updating and removing
@@ -103,7 +112,7 @@ so it costs nothing. `--all` also lists the known agents that are not there. Set
 | Capability | The agent can |
 |---|---|
 | `task` | start a conversation with a task |
-| `context` | take the Core's notes apart from the task |
+| `context` | get the Core's notes with the task |
 | `unattended` | do a task without a conversation and report the end as JSON |
 | `usage` | say in that report what it used |
 
@@ -116,9 +125,11 @@ so it costs nothing. `--all` also lists the known agents that are not there. Set
 | Agent | Tried by hand | Seen |
 |---|---|---|
 | Claude Code | 2.1.331 | One unattended task: a JSON result with tokens and cost, and it followed the added context. One conversation started with a task and notes. A subagent's tokens were in the usage |
+| Codex | 0.180.0 | One unattended task whose file change and command were refused: JSON events with tokens, and a `partial` result. One question that it answered from the added notes, with its tokens. Outside a Git repository it refused to work |
 
-The help does not tell that Claude's JSON reports usage. `usage` is therefore `yes` only for the version in the table
-and later patches of it (`claudeTested` in `agents.go`). After trying a newer series, change both.
+The help does not tell that an agent's JSON reports usage. `usage` is therefore `yes` only for the version in the table
+and later patches of it (`claudeTested` in `claude.go`, `codexTested` in `codex.go`). After trying a newer series, change
+both the table and that value.
 
 ## Building it
 

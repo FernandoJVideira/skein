@@ -121,6 +121,7 @@ func TestRefused(t *testing.T) {
 		{"result", "status", `"partial"`, `"done"`, "status must be one of succeeded, partial, failed, cancelled, blocked"},
 		{"result", "check without a source", `"passed": "yes", "source": "agent"`, `"passed": "yes"`, "checks[0] must have source"},
 		{"result", "usage left out", `"models": null, `, ``, "usage must have models"},
+		{"usage", "empty model", `"model-a"`, `""`, "models[0].model must not be empty"},
 		{"usage", "negative", `"turns": 1`, `"turns": -1`, "turns must be at least 0"},
 		{"usage", "text", `"turns": 1`, `"turns": "1"`, "turns must be integer or null"},
 		{"usage", "fraction", `"turns": 1`, `"turns": 1.5`, "turns must be integer or null"},
@@ -192,6 +193,16 @@ func TestUnknownIsNotZero(t *testing.T) {
 		if got := agent.Can(name); got != want {
 			t.Errorf("%s: %s, want %s", name, got, want)
 		}
+	}
+}
+
+func TestModelNobodyNamed(t *testing.T) {
+	usage, err := Read[Usage]([]byte(strings.Replace(example(t, "usage"), `"model-a"`, `null`, 1)))
+	if err != nil || usage.Models[0].Model != nil {
+		t.Fatalf("%v: %+v", err, usage.Models)
+	}
+	if out, err := Write(usage); err != nil || !strings.Contains(string(out), `"model":null`) {
+		t.Errorf("%v: %s", err, out)
 	}
 }
 

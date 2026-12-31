@@ -52,7 +52,7 @@ type adapter struct {
 // or a log. Anyone who wants fewer questions sets that in the agent's own settings.
 var adapters = map[string]adapter{
 	"claude":       {probe: probeClaude, args: claudeArgs, unattendedArgs: claudeUnattendedArgs, report: claudeReport},
-	"codex":        {args: taskAfter("--")},
+	"codex":        {probe: probeCodex, args: codexArgs, unattendedArgs: codexUnattendedArgs, report: codexReport},
 	"opencode":     {args: taskAfter("--prompt")},
 	"agy":          {args: taskAfter("--prompt-interactive")},
 	"copilot":      {args: taskAfter("--interactive")},
@@ -180,11 +180,11 @@ func downloads(path string) bool {
 // askTimeout is a variable for the tests.
 var askTimeout = 10 * time.Second
 
-// ask runs a program with one option and returns what it prints, or nothing when it fails.
-func ask(path, option string) string {
+// ask runs a program with these options and returns what it prints, or nothing when it fails.
+func ask(path string, options ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), askTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, option)
+	cmd := exec.CommandContext(ctx, path, options...)
 	cmd.WaitDelay = time.Second // a child of the program may keep its output open
 	cmd.Dir = os.TempDir()      // not the user's project, whose settings could play a part
 	// mise's stand-ins for programs may install a missing version when they are run

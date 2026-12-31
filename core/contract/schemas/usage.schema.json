@@ -13,7 +13,7 @@
         "type": "object",
         "required": ["model", "provider", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"],
         "properties": {
-          "model": { "type": "string", "minLength": 1 },
+          "model": { "type": ["string", "null"], "minLength": 1, "description": "Null when the agent does not say which." },
           "provider": { "type": ["string", "null"], "description": "Who served the model, as the agent calls it." },
           "input_tokens": { "type": ["integer", "null"], "minimum": 0, "description": "Without those read from or written to a cache." },
           "output_tokens": { "type": ["integer", "null"], "minimum": 0 },
