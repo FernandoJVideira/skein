@@ -226,7 +226,6 @@ func TestWrongUse(t *testing.T) {
 
 func TestSignedIn(t *testing.T) {
 	old := askTimeout
-	askTimeout = 500 * time.Millisecond
 	defer func() { askTimeout = old }()
 	const y, n, u = contract.Yes, contract.No, contract.Unknown
 	status := func(command, body string) string { return `[ "$*" = "` + command + `" ] || exit 0` + "\n" + body }
@@ -253,6 +252,11 @@ func TestSignedIn(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			machine(t, map[string]string{test.id: test.script})
+			// macOS checks a new script on its first run, which can take over a second.
+			askTimeout = 30 * time.Second
+			if strings.HasSuffix(test.name, "hangs") {
+				askTimeout = 500 * time.Millisecond
+			}
 			if got := answers(t)[test.id].SignedIn; got != test.want {
 				t.Errorf("%q, want %q", got, test.want)
 			}
