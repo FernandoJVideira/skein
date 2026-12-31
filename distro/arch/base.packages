@@ -71,6 +71,7 @@ seahorse
 qrencode
 slurp
 socat
+sqlite
 sushi
 tar
 tesseract

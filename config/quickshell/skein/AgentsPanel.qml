@@ -1,8 +1,9 @@
 import QtQuick
 import Quickshell.Io
+import "AgentUsage.js" as Usage
 
 // Usage of the coding agents found on this machine: rate limits and tokens by day and by model.
-// Data comes from libexec/agents/skein-agents-data.
+// Data comes from skein-core usage.
 Panel {
   id: root
 
@@ -10,7 +11,7 @@ Panel {
   property int selected: 0
 
   readonly property string mono: "JetBrainsMono Nerd Font"
-  readonly property bool hasLimits: (provider?.limits ?? []).length > 0 || (provider?.limitsNote ?? "") !== ""
+  readonly property bool hasLimits: (provider?.limits ?? []).length > 0 || Usage.limitsNote(provider) !== ""
   readonly property var provider: providers[Math.min(selected, providers.length - 1)] ?? null
   readonly property real maxDay: Math.max(1, ...(provider?.days ?? []).map(day => day.tokens))
   readonly property real maxModel: Math.max(1, ...(provider?.models ?? []).map(model => model.tokens))
@@ -19,7 +20,7 @@ Panel {
     if (!first) {
       return "";
     }
-    const limits = first.limits.map(limit => `${limit.label} ${Math.round(limit.percent)}%`).join(" · ");
+    const limits = first.limits.map(limit => `${Usage.limitLabel(limit.window_minutes)} ${Math.round(limit.used_percent)}%`).join(" · ");
     return limits ? `${first.name}\n${limits}` : first.name;
   }
 
@@ -81,7 +82,7 @@ Panel {
   Process {
     id: load
 
-    command: [`${Skein.skeinPath}/libexec/agents/skein-agents-data`]
+    command: [`${Skein.skeinPath}/libexec/skein-agent-core`, "usage", "--json"]
     stdout: StdioCollector {
       onStreamFinished: {
         try {
@@ -94,7 +95,7 @@ Panel {
   }
 
   Timer {
-    interval: root.open ? 15000 : 120000
+    interval: root.open ? 60000 : 300000
     running: Skein.ai
     repeat: true
     onTriggered: root.refresh()
@@ -257,7 +258,7 @@ Panel {
             Text {
               id: label
 
-              text: limit.modelData.label
+              text: Usage.limitLabel(limit.modelData.window_minutes)
               color: Skein.foreground
               font.family: Skein.fontFamily
               font.pointSize: Skein.fontSize + 0.5
@@ -265,7 +266,7 @@ Panel {
 
             Text {
               anchors.right: parent.right
-              text: `${Math.round(limit.modelData.percent)}%`
+              text: `${Math.round(limit.modelData.used_percent)}%`
               color: Skein.foreground
               font.family: root.mono
               font.pointSize: Skein.fontSize - 1
@@ -274,11 +275,11 @@ Panel {
 
           Track {
             width: parent.width
-            fraction: limit.modelData.percent / 100
+            fraction: limit.modelData.used_percent / 100
           }
 
           Caption {
-            text: root.formatReset(limit.modelData.resetsAt)
+            text: root.formatReset(limit.modelData.resets_at)
           }
         }
       }
@@ -286,7 +287,7 @@ Panel {
       Text {
         visible: (root.provider?.limits ?? []).length === 0
         width: parent.width
-        text: root.provider?.limitsNote ?? ""
+        text: Usage.limitsNote(root.provider)
         wrapMode: Text.Wrap
         color: Qt.alpha(Skein.foreground, 0.6)
         font.family: Skein.fontFamily
@@ -297,6 +298,13 @@ Panel {
 
       Caption {
         text: "Tokens by day"
+      }
+
+      Caption {
+        visible: text !== ""
+        width: parent.width
+        wrapMode: Text.Wrap
+        text: Usage.usageNote(root.provider)
       }
 
       Column {
@@ -311,14 +319,14 @@ Panel {
 
             required property var modelData
 
-            readonly property bool today: modelData.label === "Today"
+            readonly property bool today: Usage.isToday(modelData.date)
 
             width: content.width
             height: 18
 
             Text {
               anchors.verticalCenter: parent.verticalCenter
-              text: day.modelData.label
+              text: Usage.dayLabel(day.modelData.date)
               color: day.today ? Skein.foreground : Qt.alpha(Skein.foreground, 0.6)
               font.family: Skein.fontFamily
               font.pointSize: Skein.fontSize - 1
@@ -346,9 +354,12 @@ Panel {
         }
       }
 
-      Divider {}
+      Divider {
+        visible: (root.provider?.models ?? null) !== null
+      }
 
       Caption {
+        visible: (root.provider?.models ?? null) !== null
         text: "Tokens by model"
       }
 
@@ -379,7 +390,7 @@ Panel {
             Text {
               anchors.verticalCenter: parent.verticalCenter
               x: 10
-              text: model.modelData.name
+              text: Usage.modelName(model.modelData.name)
               color: Skein.foreground
               font.family: Skein.fontFamily
               font.pointSize: Skein.fontSize
@@ -399,7 +410,7 @@ Panel {
       }
 
       Caption {
-        visible: (root.provider?.models ?? []).length === 0
+        visible: root.provider?.models?.length === 0
         text: "No usage in the last 7 days"
       }
     }

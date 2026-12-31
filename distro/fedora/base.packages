@@ -76,6 +76,7 @@ qrencode
 slurp
 socat
 sound-theme-freedesktop
+sqlite
 sushi
 switcheroo-control
 systemd-networkd-defaults

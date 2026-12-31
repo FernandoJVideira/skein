@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "claude",
+  "name": "Claude Code",
+  "plan": "MAX 20X",
+  "limits": [
+    { "window_minutes": 300, "used_percent": 6.5, "resets_at": 1798700000 },
+    { "window_minutes": null, "used_percent": 0, "resets_at": 1798900000 }
+  ],
+  "limits_unknown": null,
+  "days": [
+    { "date": "2026-12-25", "tokens": 0 },
+    { "date": "2026-12-26", "tokens": 1 },
+    { "date": "2026-12-27", "tokens": 2 },
+    { "date": "2026-12-28", "tokens": 3 },
+    { "date": "2026-12-29", "tokens": 4 },
+    { "date": "2026-12-30", "tokens": 5 },
+    { "date": "2026-12-31", "tokens": 6 }
+  ],
+  "models": [
+    { "name": "Model A", "tokens": 20 },
+    { "name": null, "tokens": 1 }
+  ],
+  "usage_unknown": null
+}

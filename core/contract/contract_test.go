@@ -48,10 +48,11 @@ func TestExamples(t *testing.T) {
 	roundTrip[Context](t)
 	roundTrip[Result](t)
 	roundTrip[Usage](t)
+	roundTrip[AgentUsage](t)
 }
 
 func TestSchemasAndTypesAgree(t *testing.T) {
-	for _, record := range []any{Agent{}, Task{}, Context{}, Result{}, Usage{}} {
+	for _, record := range []any{Agent{}, Task{}, Context{}, Result{}, Usage{}, AgentUsage{}} {
 		kind := schemaOf(record)
 		s, err := loadSchema(kind)
 		if err != nil {
@@ -154,12 +155,14 @@ func read(kind, text string) (err error) {
 		_, err = Read[Result](data)
 	case "usage":
 		_, err = Read[Usage](data)
+	case "agent-usage":
+		_, err = Read[AgentUsage](data)
 	}
 	return err
 }
 
 func TestVersions(t *testing.T) {
-	for _, kind := range []string{"agent", "task", "context", "result", "usage"} {
+	for _, kind := range []string{"agent", "task", "context", "result", "usage", "agent-usage"} {
 		text := example(t, kind)
 		// The first one is the record's own: a result also holds that of its usage
 		newer := strings.Replace(text, `"schema_version": 1`, `"schema_version": 2`, 1)

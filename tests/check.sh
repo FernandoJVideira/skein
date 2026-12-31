@@ -359,13 +359,21 @@ check_shell() {
   mkdir -p "$home/.local/share" "$home/.config/quickshell"
   mkdir -m 700 "$runtime"
   installed_copy "$skein"
-  # Tells when the shell asks for the agents' usage
-  chmod u+w "$skein/libexec/agents/skein-agents-data"
-  printf '#!/bin/sh\ntouch "$HOME/asked"\necho "[]"\n' >"$skein/libexec/agents/skein-agents-data"
-  chmod a-w "$skein/libexec/agents/skein-agents-data"
-  # And when it asks skein-core for the list of agents
+  # Tells when the shell asks skein-core for the agents' usage, and for the list of agents
   chmod u+w "$skein/libexec/skein-agent-core"
-  printf '#!/bin/sh\ntouch "$HOME/asked-core"\necho '\''[{"schema_version":1,"id":"claude","name":"Claude Code","version":"1.0.0","installed":"yes","managed_by":"mise","capabilities":{}},{"schema_version":1,"id":"codex","name":"Codex","version":null,"installed":"no","capabilities":{}}]'\''\n' >"$skein/libexec/skein-agent-core"
+  cat >"$skein/libexec/skein-agent-core" <<'STUB'
+#!/bin/sh
+case "$1" in
+usage)
+  touch "$HOME/asked"
+  echo '[{"schema_version":1,"id":"claude","name":"Claude Code","plan":null,"limits":[],"limits_unknown":"not_set_up","days":null,"models":null,"usage_unknown":"unreadable"}]'
+  ;;
+agents)
+  touch "$HOME/asked-core"
+  echo '[{"schema_version":1,"id":"claude","name":"Claude Code","version":"1.0.0","installed":"yes","managed_by":"mise","capabilities":{}},{"schema_version":1,"id":"codex","name":"Codex","version":null,"installed":"no","capabilities":{}}]'
+  ;;
+esac
+STUB
   chmod a-w "$skein/libexec/skein-agent-core"
   touch "$work/installed"
   ln -s "$skein" "$home/.local/share/skein"

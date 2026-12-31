@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent usage",
+  "description": "What one agent used in the last 7 days and how far its rate limits are, from its own files. Null means unknown, which is not zero.",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "plan", "limits", "limits_unknown", "days", "models", "usage_unknown"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "plan": { "type": ["string", "null"], "minLength": 1, "description": "The subscription, when the agent's files name it." },
+    "limits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["window_minutes", "used_percent", "resets_at"],
+        "properties": {
+          "window_minutes": { "type": ["integer", "null"], "minimum": 1 },
+          "used_percent": { "type": "number" },
+          "resets_at": { "type": "integer", "description": "Seconds since 1970." }
+        }
+      }
+    },
+    "limits_unknown": { "type": ["string", "null"], "minLength": 1, "description": "Why there are no limits: not_set_up, no_recent_data or unsupported." },
+    "days": {
+      "type": ["array", "null"],
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": ["date", "tokens"],
+        "properties": {
+          "date": { "type": "string", "minLength": 10, "maxLength": 10, "description": "YYYY-MM-DD in local time." },
+          "tokens": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "models": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "required": ["name", "tokens"],
+        "properties": {
+          "name": { "type": ["string", "null"], "minLength": 1, "description": "Null when the log does not say which." },
+          "tokens": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "usage_unknown": { "type": ["string", "null"], "minLength": 1, "description": "Why days is null: unreadable or sqlite3_missing." }
+  }
+}
