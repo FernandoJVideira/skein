@@ -1,0 +1,1 @@
+The folder support/ holds our support tickets. Read them and find every kind of order that the shop accepted and should have refused. Make Validate refuse exactly those, each with a clear error, and add tests. Do it now, without asking first. Answer with the ticket numbers for each kind.

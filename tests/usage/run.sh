@@ -2,7 +2,7 @@
 
 # Measures what a task costs with Claude Code alone and through skein-core. README.md explains it.
 #
-#   tests/usage/run.sh <results folder> <plain|core> <task>...
+#   tests/usage/run.sh <results folder> <plain|core|assisted> <task>...
 #   tests/usage/run.sh --prepare <empty folder> <task>    only make the project, to look at it
 #
 # This uses the Claude account you are logged in with.
@@ -39,6 +39,61 @@ shop_log() {
   }'
 }
 
+# The shop's support tickets: the conversations in tickets/stories.txt, with output pasted in. The same every time.
+support_tickets() { # <folder>
+  mkdir "$1"
+  awk -v dir="$1" '
+    function roll(n) { seed = (seed * 25173 + 13849) % 65536; return int(seed / 256) % n }
+    function put(text) { print text > file }
+    function stamp(i) { return sprintf("%sT%02d:%02d:%02dZ", day, 8 + int(i / 4), i * 17 % 60, roll(60)) }
+    BEGIN { split("Ann Baker,Bo Lind,Carla Nunes,Deniz Kaya,Emil Novak,Fatima Haddad,Greta Olsen,Hugo Martins,Iris Weber,Jonas Berg,Kenji Sato,Lucia Romano", who, ",") }
+    /^@ticket / {
+      if (file) close(file)
+      file = dir "/ticket-" $2 ".md"
+      day = $3
+      seed = $2
+      title = $0
+      sub(/^@ticket [0-9]+ [0-9-]+ /, "", title)
+      put("# Ticket " $2 ": " title "\n\nOpened " day "\n")
+      next
+    }
+    /^@log$/ {
+      put("\n```\n$ tail -n 30 logs/shop.log")
+      for (i = 0; i < 30; i++) {
+        kind = roll(12)
+        if (kind == 0) put(stamp(i) " WARN slow write took=" 300 + roll(250) "ms")
+        else if (kind == 1) put(stamp(i) " ERROR mail not sent, will be sent with the next batch")
+        else if (kind < 5) put(sprintf("%s INFO order saved id=%d subtotal=%d.%02d", stamp(i), 6000 + roll(250), 5 + roll(200), roll(100)))
+        else if (kind < 7) put(sprintf("%s INFO invoice saved number=%d attempt=1 discount=0 total=%d.%02d", stamp(i), 6000 + roll(250), 5 + roll(200), roll(100)))
+        else put(stamp(i) " INFO health check ok in " 1 + roll(9) "ms")
+      }
+      put("```\n")
+      next
+    }
+    /^@list$/ {
+      put("\n```\n$ shop invoice list")
+      number = 6000 + roll(200)
+      for (i = 0; i < 66; i++) {
+        number += 1 + roll(3)
+        put(sprintf("%d  %s  %d.%02d", number, who[1 + roll(12)], 4 + roll(250), 5 * roll(20)))
+      }
+      put("```\n")
+      next
+    }
+    /^@ls$/ {
+      put("\n```\n$ ls -l data/orders | tail -n 30")
+      number = 6000 + roll(200)
+      for (i = 0; i < 30; i++) {
+        number += 1 + roll(3)
+        put(sprintf("-rw-r--r--  1 shop  staff  %d %s %02d:%02d %d.json", 120 + roll(200), day, 8 + int(i / 4), i * 17 % 60, number))
+      }
+      put("```\n")
+      next
+    }
+    { put($0) }
+  ' "$here/tickets/stories.txt"
+}
+
 prepare() { # <folder> <task>: makes <folder>/shop and <folder>/notes
   mkdir -p "$1"
   cp -R "$here/shop" "$1/shop"
@@ -48,6 +103,7 @@ prepare() { # <folder> <task>: makes <folder>/shop and <folder>/notes
     mkdir "$1/shop/logs"
     shop_log >"$1/shop/logs/shop.log"
   fi
+  [[ $2 != tickets ]] || support_tickets "$1/shop/support"
   git -C "$1/shop" init -q
   git -C "$1/shop" add -A
   git -C "$1/shop" -c user.name=baseline -c user.email=baseline@example.com -c commit.gpgsign=false commit -qm start
@@ -66,14 +122,14 @@ judge() { # <folder> <task>
   fi
 }
 
-measure() { # <results folder> <plain|core> <task>
-  local work out="$1/$3-$2" objective begin took code=0 transcripts
+measure() { # <results folder> <plain|core|assisted> <task>
+  local work out="$1/$3-$2" objective begin took code=0 transcripts file name
   [[ ! -e $out ]] || die "$out is there already"
   mkdir -p "$out"
   work="$(cd "$(mktemp -d)" && pwd -P)"
   prepare "$work/run" "$3"
   objective="$(<"$here/tasks/$3.md")"
-  # Claude does not believe what a new folder says about permissions. So this script gives them, for both ways alike:
+  # Claude does not believe what a new folder says about permissions. So this script gives them, for all ways alike:
   # skein-core has no option for it, and should not. The notes are outside the project, so they are named too.
   mkdir "$work/bin"
   printf '#!/usr/bin/env bash\nexec %q --add-dir %q --settings %q "$@"\n' \
@@ -86,6 +142,7 @@ measure() { # <results folder> <plain|core> <task>
     case $2 in
     plain) claude --print --output-format json -- "$objective" ;;
     core) skein-core run claude "$objective" ;;
+    assisted) skein-core run --assist claude "$objective" ;;
     esac
   ) </dev/null >"$out/output.json" 2>"$out/messages.txt" || code=$?
   took=$(($(date +%s) - begin))
@@ -96,12 +153,17 @@ measure() { # <results folder> <plain|core> <task>
   transcripts="$work/run/shop"
   transcripts="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/${transcripts//[^a-zA-Z0-9]/-}"
   mkdir "$out/transcripts"
-  [[ -d $transcripts ]] && find "$transcripts" -name '*.jsonl' -exec cp {} "$out/transcripts/" \;
+  # A helper's transcript is in a folder below its session's. The path goes into the name, so that none overwrites another.
+  while IFS= read -r file; do
+    name="${file#"$transcripts"/}"
+    cp "$file" "$out/transcripts/${name//\//-}"
+  done < <(find "$transcripts" -name '*.jsonl' 2>/dev/null)
   jq -r '.summary // .result // empty' "$out/output.json" >"$out/answer.md" || true
 
   find "$out/transcripts" -name '*.jsonl' -exec cat {} + | jq -s '
     map(select(.type == "assistant" and .message.usage)) as $said
-    | { tools: ([$said[].message.content[]? | select(.type == "tool_use")] | unique_by(.id) | group_by(.name)
+    | { tools: ([$said[].message.content[]? | select(.type == "tool_use")] | unique_by(.id)
+          | map(if .name == "Agent" and .input.subagent_type then .name += ":" + .input.subagent_type else . end) | group_by(.name)
           | map({key: .[0].name, value: length}) | from_entries),
         first_request: ([$said[] | select(.isSidechain != true)] | first | .message.usage // null
           | if . then { tokens: (.input_tokens + .cache_read_input_tokens + .cache_creation_input_tokens),
@@ -109,7 +171,7 @@ measure() { # <results folder> <plain|core> <task>
   jq -n --arg task "$3" --arg way "$2" --arg right "$(judge "$work/run" "$3")" --argjson code "$code" --argjson took "$took" \
     --arg version "$(claude --version | cut -d' ' -f1)" --slurpfile output "$out/output.json" --slurpfile work "$out/work.json" '
     ($output[0] // {}) as $o
-    | (if $way == "core" then
+    | (if $way != "plain" then
         { status: $o.status, models: $o.usage.models, cost_usd: $o.usage.cost_usd, turns: $o.usage.turns, limitations: $o.limitations }
       else
         { status: (if $o.is_error == false then "succeeded" else "failed" end),
@@ -132,7 +194,7 @@ if [[ ${1:-} == --prepare ]]; then
   prepare "$2" "$3"
   exit
 fi
-[[ $# -ge 3 && $2 =~ ^(plain|core)$ ]] || die "use: <results folder> <plain|core> <task>..."
+[[ $# -ge 3 && $2 =~ ^(plain|core|assisted)$ ]] || die "use: <results folder> <plain|core|assisted> <task>..."
 for tool in claude skein-core brain go jq git; do
   command -v "$tool" >/dev/null || die "$tool is not installed"
 done
