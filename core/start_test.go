@@ -91,7 +91,6 @@ func TestStartAnswersOfTheBrain(t *testing.T) {
 		{"hangs", "@sleep@ 20", "a long task here", ""},
 	}
 	old := brainTimeout
-	brainTimeout = time.Second
 	defer func() { brainTimeout = old }()
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -100,6 +99,11 @@ func TestStartAnswersOfTheBrain(t *testing.T) {
 				programs["brain"] = test.brain
 			}
 			machine(t, programs)
+			// macOS checks a new script on its first run, which can take over a second.
+			brainTimeout = 30 * time.Second
+			if strings.HasSuffix(test.name, "hangs") {
+				brainTimeout = time.Second
+			}
 			argv, code, errs := start(t, "claude", test.task)
 			if code != 0 || errs != "" {
 				t.Fatalf("code %d: %s", code, errs)
