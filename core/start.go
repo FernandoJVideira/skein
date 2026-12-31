@@ -26,6 +26,7 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 	project := flags.String("project", "", "")
 	noNotes := flags.Bool("no-notes", false, "")
 	dryRun := flags.Bool("dry-run", false, "")
+	assist := flags.Bool("assist", false, "")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			fmt.Fprint(stdout, usage)
@@ -37,6 +38,10 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 	fail := func(code int, format string, a ...any) int {
 		fmt.Fprintf(stderr, "skein-core: "+format+"\n", a...)
 		return code
+	}
+	// Before the default agent is read, so that no other complaint comes first
+	if *assist && !unattended && strings.TrimSpace(flags.Arg(1)) == "" {
+		return fail(exitUsage, "--assist needs a task")
 	}
 	var id string
 	var rest []string
@@ -106,6 +111,14 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 			task.Notes = "off"
 			fmt.Fprintf(stderr, "skein-core: Skein does not know that this %s can take notes, so it starts without them\n", name)
 		}
+		if *assist {
+			if adapter.helper != nil && agent.Can(contract.CanSubagents) == contract.Yes {
+				task.Mode = "assisted"
+				plan.Command = append(plan.Command, adapter.helper...)
+			} else {
+				fmt.Fprintf(stderr, "skein-core: Skein does not know that this %s can have a helper, so it works alone\n", name)
+			}
+		}
 		if plan.Task, err = contract.Write(task); err != nil {
 			return fail(1, "%v", err)
 		}
@@ -134,6 +147,10 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 		result, err := runTask(task, id, adapter, plan.Command, stderr)
 		if err != nil {
 			return fail(1, "%s did not start: %v", name, err)
+		}
+		// Added here, after the agent's report, which may replace what was there
+		if *assist && task.Mode != "assisted" {
+			result.Limitations = append(result.Limitations, "no helper: the agent worked alone")
 		}
 		record, err := contract.Write(result)
 		if err != nil {

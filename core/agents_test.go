@@ -15,6 +15,7 @@ import (
 
 const fullHelp = `Usage: claude [options] [command] [prompt]
   --append-system-prompt <prompt>  Add text
+  --agents <json-or-file>  Define agents
   --output-format <format>  "text" (default), "json" (single result)
   -p, --print  Print response and exit`
 
@@ -92,16 +93,19 @@ func TestClaudeCapabilities(t *testing.T) {
 	tests := []struct {
 		name, script, version            string
 		task, context, unattended, usage contract.Answer
+		subagents                        contract.Answer
 	}{
-		{"tested version", claude("2.1.331 (Claude Code)", fullHelp), "2.1.331", y, y, y, y},
-		{"later patch", claude("2.1.400 (Claude Code)", fullHelp), "2.1.400", y, y, y, y},
-		{"older", claude("2.1.99 (Claude Code)", fullHelp), "2.1.99", y, y, y, u},
-		{"next series", claude("2.2.0 (Claude Code)", fullHelp), "2.2.0", y, y, y, u},
-		{"no context option", claude("2.1.331", without("--append-system-prompt")), "2.1.331", y, u, y, y},
-		{"only a longer option", claude("2.1.331", strings.ReplaceAll(fullHelp, "--append-system-prompt", "--append-system-prompt-file")), "2.1.331", y, u, y, y},
-		{"no JSON", claude("2.1.331", without(`"json"`)), "2.1.331", y, y, u, u},
-		{"no version", claude("hello", fullHelp), "", y, y, y, u},
-		{"fails", "echo 2.1.331 " + "--append-system-prompt; exit 1", "", u, u, u, u},
+		{"tested version", claude("2.1.331 (Claude Code)", fullHelp), "2.1.331", y, y, y, y, y},
+		{"later patch", claude("2.1.400 (Claude Code)", fullHelp), "2.1.400", y, y, y, y, y},
+		{"older", claude("2.1.99 (Claude Code)", fullHelp), "2.1.99", y, y, y, u, u},
+		{"next series", claude("2.2.0 (Claude Code)", fullHelp), "2.2.0", y, y, y, u, u},
+		{"no context option", claude("2.1.331", without("--append-system-prompt")), "2.1.331", y, u, y, y, y},
+		{"only a longer option", claude("2.1.331", strings.ReplaceAll(fullHelp, "--append-system-prompt", "--append-system-prompt-file")), "2.1.331", y, u, y, y, y},
+		{"no JSON", claude("2.1.331", without(`"json"`)), "2.1.331", y, y, u, u, u},
+		{"no version", claude("hello", fullHelp), "", y, y, y, u, u},
+		{"no helper option", claude("2.1.331", without("--agents")), "2.1.331", y, y, y, y, u},
+		{"only the singular option", claude("2.1.331", strings.ReplaceAll(fullHelp, "--agents", "--agent")), "2.1.331", y, y, y, y, u},
+		{"fails", "echo 2.1.331 " + "--append-system-prompt; exit 1", "", u, u, u, u, u},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -117,7 +121,7 @@ func TestClaudeCapabilities(t *testing.T) {
 			if version != test.version {
 				t.Errorf("version %q, want %q", version, test.version)
 			}
-			for name, want := range map[string]contract.Answer{"task": test.task, "context": test.context, "unattended": test.unattended, "usage": test.usage} {
+			for name, want := range map[string]contract.Answer{"task": test.task, "context": test.context, "unattended": test.unattended, "usage": test.usage, "subagents": test.subagents} {
 				if got := agent.Can(name); got != want {
 					t.Errorf("%s: %s, want %s", name, got, want)
 				}
@@ -194,7 +198,7 @@ func TestText(t *testing.T) {
 	machine(t, map[string]string{"claude": claude("2.1.331", fullHelp), "opencode": ""})
 	var out bytes.Buffer
 	run([]string{"agents"}, &out, &out)
-	want := "claude (Claude Code), 2.1.331, managed by unknown\n  task yes, context yes, unattended yes, usage yes\n" +
+	want := "claude (Claude Code), 2.1.331, managed by unknown\n  task yes, context yes, unattended yes, usage yes, subagents yes\n" +
 		"opencode (OpenCode), version unknown, managed by unknown\n  not checked: everything unknown\n"
 	if out.String() != want {
 		t.Errorf("got:\n%s", out.String())

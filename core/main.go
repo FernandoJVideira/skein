@@ -42,6 +42,8 @@ const usage = `usage: skein-core <command>
   start and run take these options, before the agent:
     --project <id>   search the notes of this project instead of the folder's
     --no-notes       do not look in the notes
+    --assist         give the agent a helper that only reads, or say that it works alone.
+                     Needs a task
     --dry-run        show what would be started, as JSON, and start nothing
 `
 
