@@ -67,10 +67,11 @@ SettingsPage {
         unknown: "installed by the system"
       })[agent.managed_by];
     const version = agent.version ? `Version ${agent.version}` : "Version not known";
-    return by ? `${version}, ${by}` : version;
+    const text = by ? `${version}, ${by}` : version;
+    return agent.signed_in === "no" ? `${text}. Not signed in` : text;
   }
 
-  // Start, install, update or remove. The terminal launcher hands its arguments to a shell, so only an
+  // Start, sign in, install, update or remove. The terminal launcher hands its arguments to a shell, so only an
   // id from the list that is a plain word gets that far.
   function act(verb: string, id: string): void {
     if (!agents.some(a => a.id === id) || !/^[a-z0-9-]+$/.test(id)) {
@@ -198,6 +199,12 @@ SettingsPage {
 
         Row {
           spacing: 6
+
+          SmallButton {
+            visible: agentRow.modelData.signed_in === "no"
+            text: "Sign in"
+            onClicked: root.act("login", agentRow.modelData.id)
+          }
 
           SmallButton {
             text: "Start"

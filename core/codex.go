@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"skein-core/contract"
 )
@@ -22,6 +23,18 @@ func probeCodex(path string) (string, map[string]contract.Answer) {
 		contract.CanUnattended: answer(unattended),
 		contract.CanUsage:      answer(unattended && sameSeries(version, codexTested)),
 	}
+}
+
+// codexSignedIn: a failure that is not the plain "Not logged in", such as a broken config.toml, tells nothing.
+func codexSignedIn(path string) contract.Answer {
+	_, errs, code := call(path, "login", "status")
+	switch {
+	case code == 0:
+		return contract.Yes
+	case code == 1 && strings.Contains(errs, "Not logged in"):
+		return contract.No
+	}
+	return contract.Unknown
 }
 
 // codexArgs puts the notes in the prompt: Codex's only other way is deprecated and replaces the user's developer_instructions.

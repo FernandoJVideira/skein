@@ -46,13 +46,19 @@ type adapter struct {
 	unattendedArgs func(objective, notes string) []string
 	// report fills in the result from what the agent printed. It returns false when that is not a result.
 	report func(output []byte, result *contract.Result) bool
+	// signedIn asks the agent whether it has a login of its own. It never passes on whose.
+	signedIn func(path string) contract.Answer
+	// login are the arguments that make the agent's program sign in.
+	login []string
 }
 
 // No option here may skip or loosen an agent's questions before it acts: a task can carry text from a crash
 // or a log. Anyone who wants fewer questions sets that in the agent's own settings.
 var adapters = map[string]adapter{
-	"claude":       {probe: probeClaude, args: claudeArgs, unattendedArgs: claudeUnattendedArgs, report: claudeReport},
-	"codex":        {probe: probeCodex, args: codexArgs, unattendedArgs: codexUnattendedArgs, report: codexReport},
+	"claude": {probe: probeClaude, args: claudeArgs, unattendedArgs: claudeUnattendedArgs, report: claudeReport,
+		signedIn: claudeSignedIn, login: []string{"auth", "login"}},
+	"codex": {probe: probeCodex, args: codexArgs, unattendedArgs: codexUnattendedArgs, report: codexReport,
+		signedIn: codexSignedIn, login: []string{"login"}},
 	"opencode":     {args: taskAfter("--prompt")},
 	"agy":          {args: taskAfter("--prompt-interactive")},
 	"copilot":      {args: taskAfter("--interactive")},
@@ -119,7 +125,8 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 		if agent.Version != nil {
 			version = *agent.Version
 		}
-		fmt.Fprintf(stdout, "%s (%s), %s, managed by %s\n", agent.ID, agent.Name, version, agent.ManagedBy)
+		signedIn := map[contract.Answer]string{contract.Yes: ", signed in", contract.No: ", not signed in"}[agent.SignedIn]
+		fmt.Fprintf(stdout, "%s (%s), %s, managed by %s%s\n", agent.ID, agent.Name, version, agent.ManagedBy, signedIn)
 		if len(agent.Capabilities) == 0 {
 			fmt.Fprintln(stdout, "  not checked: everything unknown")
 			continue
@@ -138,7 +145,13 @@ func findAgents(all bool) []contract.Agent {
 	agents := []contract.Agent{}
 	for _, k := range known {
 		if path, found := findProgram(k.id); found {
-			agents = append(agents, describe(k.id, k.name, path))
+			agent := describe(k.id, k.name, path)
+			// Not in describe, which start and run use too: a login is nothing they wait for.
+			// Installed is unknown for a script that downloads the agent, which must not be run.
+			if signedIn := adapters[k.id].signedIn; signedIn != nil && agent.Installed == contract.Yes {
+				agent.SignedIn = signedIn(path)
+			}
+			agents = append(agents, agent)
 		} else if all {
 			agents = append(agents, contract.Agent{SchemaVersion: contract.Version, ID: k.id, Name: k.name,
 				Installed: contract.No, Capabilities: map[string]contract.Answer{}})
@@ -182,6 +195,15 @@ var askTimeout = 10 * time.Second
 
 // ask runs a program with these options and returns what it prints, or nothing when it fails.
 func ask(path string, options ...string) string {
+	out, _, code := call(path, options...)
+	if code != 0 {
+		return ""
+	}
+	return out
+}
+
+// call runs a program and returns what it prints on each stream and its exit code, -1 when it gave none.
+func call(path string, options ...string) (stdout, stderr string, code int) {
 	ctx, cancel := context.WithTimeout(context.Background(), askTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, options...)
@@ -189,9 +211,13 @@ func ask(path string, options ...string) string {
 	cmd.Dir = os.TempDir()      // not the user's project, whose settings could play a part
 	// mise's stand-ins for programs may install a missing version when they are run
 	cmd.Env = append(os.Environ(), "MISE_AUTO_INSTALL=false", "MISE_EXEC_AUTO_INSTALL=false")
-	out, err := cmd.Output()
-	if err != nil {
-		return ""
+	var out, errs bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errs
+	var exit *exec.ExitError
+	if err := cmd.Run(); errors.As(err, &exit) {
+		code = exit.ExitCode()
+	} else if err != nil {
+		code = -1
 	}
-	return string(out)
+	return out.String(), errs.String(), code
 }

@@ -430,3 +430,41 @@ func TestManageWrongUse(t *testing.T) {
 		}
 	}
 }
+
+func TestLogin(t *testing.T) {
+	tests := []struct {
+		name, id string
+		setup    func(b box)
+		code     int
+		ran      string
+		says     string
+	}{
+		{"claude", "claude", func(b box) { b.program("claude", "") }, 0, "claude auth login\n", ""},
+		{"codex", "codex", func(b box) { b.program("codex", "") }, 0, "codex login\n", ""},
+		{"its exit code", "codex", func(b box) { b.program("codex", "exit 7") }, 7, "codex login\n", "exit status 7"},
+		{"not installed", "claude", func(box) {}, 1, "", "skein-core install claude"},
+		{"not supported", "pi", func(b box) { b.program("pi", "") }, 1, "", "does not know how to sign in"},
+		{"unknown", "vim", func(box) {}, exitUsage, "", "no such agent"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			b := newBox(t)
+			test.setup(b)
+			code, out, errs := b.core("", "login", test.id)
+			if code != test.code || b.changes() != test.ran || !strings.Contains(out+errs, test.says) {
+				t.Errorf("code %d, ran %q, said %q", code, b.changes(), out+errs)
+			}
+		})
+	}
+}
+
+func TestHintAfterInstall(t *testing.T) {
+	for id, want := range map[string]bool{"claude": true, "codex": true, "pi": false} {
+		b := newBox(t)
+		b.mise(`printf '#!/bin/sh\n' >"$BOX/bin/` + id + `"; @chmod@ +x "$BOX/bin/` + id + `"`)
+		code, out, errs := b.core("", "install", id)
+		if code != 0 || strings.Contains(out, "skein-core login "+id) != want {
+			t.Errorf("%s: code %d, said %q", id, code, out+errs)
+		}
+	}
+}

@@ -6,6 +6,7 @@
 #   skein-default-agent none               have no default agent
 # Agents: pi, omp, opencode, ori, claude, codex, crush, grok, agy, copilot, muse, cursor-agent
 # To install, update or remove one: skein-agent-core install|update|remove <agent>
+# To sign in to Claude Code or Codex: skein-agent-core login <agent>
 
 agent_file="$HOME/.config/skein/defaults/agent"
 

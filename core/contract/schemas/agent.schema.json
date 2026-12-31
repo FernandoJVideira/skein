@@ -11,6 +11,7 @@
     "version": { "type": ["string", "null"], "description": "The version the capabilities were checked for. Null when the program did not tell." },
     "installed": { "enum": ["yes", "no", "unknown"], "description": "Whether the program is in PATH. Unknown when only a script that downloads the agent is there." },
     "managed_by": { "enum": ["nix", "mise", "homebrew", "self", "script", "unknown"], "description": "Who installed the program, and so who updates and removes it. Left out when it is not installed." },
+    "signed_in": { "enum": ["yes", "no", "unknown"], "description": "Whether the agent has a login of its own. It may work without one. Left out when Skein does not know how to ask." },
     "capabilities": {
       "type": "object",
       "description": "Each is yes, no or unknown. One that is missing is unknown.",
