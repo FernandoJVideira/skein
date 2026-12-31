@@ -6,7 +6,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
 # shellcheck source=lib/distro.sh
 source "$SKEIN_LIB_DIR/distro.sh"
-distro_require_mutable || exit 1
 
 # shellcheck source=lib/update.sh
 source "$SKEIN_LIB_DIR/update.sh"
@@ -22,6 +21,9 @@ require_cmd gum
 update_confirm() {
   # Wrap inside the terminal, otherwise long lines break the border
   local width=$(($(tput cols 2>/dev/null || echo 80) - 2))
+  local warning="• You cannot stop the update once you start!"
+  distro_require_mutable 2>/dev/null ||
+    warning="• You are asked again before the new system is applied"
 
   gum style \
     --border normal \
@@ -31,7 +33,7 @@ update_confirm() {
     "" \
     "The update process includes: Skein, $DISTRO_PACKAGE_MANAGER packages, Flatpaks, Cargo bins, and firmware." \
     "" \
-    "• You cannot stop the update once you start!" \
+    "$warning" \
     "• Make sure you're connected to power or have a full battery"
 
   confirm "Continue with update?"
@@ -76,8 +78,11 @@ update_perform() {
   info_heading "Updating git..."
   "$SKEIN_LIBEXEC_DIR/skein-update-git"
 
-  info_heading "Running migrations..."
-  "$SKEIN_LIBEXEC_DIR/skein-update-migrate"
+  # Where the system is declarative, Nix owns the migrations and skein-core
+  if distro_require_mutable 2>/dev/null; then
+    info_heading "Running migrations..."
+    "$SKEIN_LIBEXEC_DIR/skein-update-migrate"
+  fi
 
   info_heading "Updating system packages..."
   "$SKEIN_LIBEXEC_DIR/skein-update-system-pkgs"
@@ -85,7 +90,7 @@ update_perform() {
   info_heading "Updating cargo packages..."
   "$SKEIN_LIBEXEC_DIR/skein-update-cargo"
 
-  if "$SKEIN_LIBEXEC_DIR/skein-ai" is-on; then
+  if distro_require_mutable 2>/dev/null && "$SKEIN_LIBEXEC_DIR/skein-ai" is-on; then
     info_heading "Building skein-core..."
     "$SKEIN_LIBEXEC_DIR/skein-core-build" || info "skein-core was not built. The rest of the update goes on."
   fi

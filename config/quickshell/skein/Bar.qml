@@ -318,7 +318,7 @@ PanelWindow {
 
     BarItem {
       text: Skein.glyph(0xf1ce)
-      tooltip: "Skein Menu\n\nSuper + Alt + Space"
+      tooltip: "Skein Menu\n\nSuper + Shift + Space"
       onLeftClicked: Skein.run("skein-exec skein-menu")
       onRightClicked: Skein.run("xdg-terminal-exec")
     }
@@ -501,9 +501,10 @@ PanelWindow {
       script: "libexec/waybar/skein-waybar-update"
       interval: 60
       command: 'skein-exec skein-launch-floating-terminal-with-presentation "skeinctl update all"'
-      alertClasses: ["error", "reboot-required", "relaunch-required", "security"]
+      alertClasses: ["reboot-required", "relaunch-required", "security"]
+      showText: true
+      // No "updated" or "unchecked" glyph, so the button is hidden then
       icons: ({
-          "updated": Skein.glyph(0xf03d7),
           "updates": Skein.glyph(0xf03d5),
           "security": Skein.glyph(0xf03ed),
           "relaunch-required": Skein.glyph(0xf0453),

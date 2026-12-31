@@ -41,7 +41,7 @@ This also has help and bash completion to make things a bit nicer.
 
 ## How do I keep Skein updated?
 
-There is an update indicator which appears in the top right of the bar that indicates update status; clicking this will pop a terminal and execute the update script.
+An update button appears in the top right of the bar only when something is waiting: updates, a restart, or a check that failed. Clicking it opens a terminal and runs the update. This works on every distribution Skein supports. On NixOS it asks again before applying the new system, and shows it first when there is a flake with a `flake.lock`. Without one, the button cannot count system updates, but the update itself works.
 The script can be manually run via `skeinctl update`, and will update Skein to the latest version, along with system packages, firmware, flatpaks, and cargo-installed binaries.
 The update check will be performed a few times per day, however you can force an update check with `skeinctl update check`.
 

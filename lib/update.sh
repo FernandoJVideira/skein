@@ -88,7 +88,16 @@ update_collect_skein() {
 # The distribution's own packages. The state keys keep their "dnf" names on every distribution, so
 # the JSON its consumers read stays the same.
 update_collect_packages() {
-  if ! distro_updates >"$SKEIN_UPDATE_DNF_UPGRADES_LIST"; then
+  local rc=0
+  distro_updates >"$SKEIN_UPDATE_DNF_UPGRADES_LIST" || rc=$?
+
+  # 2: this machine has nothing to check
+  if ((rc == 2)); then
+    dnf_status="unavailable"
+    return 0
+  fi
+
+  if ((rc != 0)); then
     dnf_status="error"
     with_errors=true
     return 1
@@ -166,16 +175,9 @@ update_collect_packages() {
 }
 
 update_collect_cargo() {
-  if ! has_cmd cargo; then
-    cargo_status="error"
-    with_errors=true
-    return 1
-  fi
-
-  if ! cargo install-update --version >/dev/null 2>&1; then
-    cargo_status="error"
-    with_errors=true
-    return 1
+  if ! has_cmd cargo || ! cargo install-update --version >/dev/null 2>&1; then
+    cargo_status="unavailable"
+    return 0
   fi
 
   if ! cargo install-update --list \
@@ -194,9 +196,8 @@ update_collect_cargo() {
 
 update_collect_flatpak() {
   if ! has_cmd flatpak; then
-    flatpak_status="error"
-    with_errors=true
-    return 1
+    flatpak_status="unavailable"
+    return 0
   fi
 
   if ! output="$(printf 'n\n' | LC_ALL=C flatpak update 2>&1)"; then
@@ -265,18 +266,15 @@ update_write_state() {
   local total_updates
 
   dnf_items="$(
-    jq -Rsc 'split("\n") | map(select(length > 0))' \
-      "$SKEIN_UPDATE_DNF_UPGRADES_LIST" 2>/dev/null ||
-      printf '[]'
+    { cat "$SKEIN_UPDATE_DNF_UPGRADES_LIST" 2>/dev/null || true; } |
+      jq -Rsc 'split("\n") | map(select(length > 0))'
   )"
   flatpak_items="$(
-    jq -Rsc 'split("\n") | map(select(length > 0)) | unique' \
-      "$SKEIN_UPDATE_FLATPAK_UPGRADES_LIST" 2>/dev/null ||
-      printf '[]'
+    { cat "$SKEIN_UPDATE_FLATPAK_UPGRADES_LIST" 2>/dev/null || true; } |
+      jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
   )"
   cargo_items="$(
-    awk '$NF == "Yes" { print $1 }' \
-      "$SKEIN_UPDATE_CARGO_UPGRADES_LIST" 2>/dev/null |
+    { awk '$NF == "Yes" { print $1 }' "$SKEIN_UPDATE_CARGO_UPGRADES_LIST" 2>/dev/null || true; } |
       jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
   )"
   firmware_items="$(
@@ -329,7 +327,7 @@ update_write_state() {
     --argjson flatpak_items "$flatpak_items" \
     --arg flatpak_status "$flatpak_status" \
     --argjson firmware_total "$firmware_total" \
-    --argjson firmware_items "$firmware_items" \
+    --argjson firmware_items "${firmware_items:-[]}" \
     --arg firmware_status "$firmware_status" \
     --argjson dnf_advisory_total "$dnf_advisory_total" \
     --argjson dnf_security_total "$dnf_security_total" \
@@ -338,7 +336,7 @@ update_write_state() {
     --argjson dnf_bugfix_total "$dnf_bugfix_total" \
     --argjson dnf_enhancement_total "$dnf_enhancement_total" \
     --argjson dnf_other_total "$dnf_other_total" \
-    --argjson dnf_advisories "$dnf_advisories" \
+    --argjson dnf_advisories "${dnf_advisories:-[]}" \
     '
 {
   schema_version: 2,

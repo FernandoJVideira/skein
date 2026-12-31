@@ -25,8 +25,11 @@ check_nvidia_mismatch() {
 
 info "Updating system packages"
 
-distro_upgrade ||
-  die "failed to upgrade system packages"
+status=0
+distro_upgrade || status=$?
+# 130: you said no
+((status != 130)) || exit 130
+((status == 0)) || die "failed to upgrade system packages"
 
 if distro_restart_needed; then
   sudo touch /run/reboot-required

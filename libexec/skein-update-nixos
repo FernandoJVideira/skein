@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Updates a NixOS machine; with a flake.lock the new system is shown first. A system that updates in its own way replaces this file.
+# Exit 0 = applied or nothing newer, 130 = you said no, anything else = failed.
+set -euo pipefail
+
+# shellcheck source=lib/common/init.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
+
+folder="${SKEIN_NIXOS_FLAKE:-/etc/nixos}"
+folder="$(readlink -f "$folder" 2>/dev/null || printf '%s' "$folder")"
+boot=/nix/var/nix/profiles/system
+
+if [[ ! -f $folder/flake.lock ]]; then
+  # nixos-rebuild would ignore the folder you named
+  [[ -z ${SKEIN_NIXOS_FLAKE:-} ]] || die "SKEIN_NIXOS_FLAKE names $folder, which has no flake.lock, so nothing was changed."
+  info "This NixOS has no flake.lock in $folder, so the changes cannot be shown first."
+  if ! confirm "Build /etc/nixos/configuration.nix, apply it now and make it the boot default?"; then
+    info "Not applied. Nothing was changed."
+    exit 130
+  fi
+  sudo nixos-rebuild switch --upgrade
+  exit
+fi
+
+# A Git folder as it is, so that untracked files, which may hold secrets, stay out of the Nix store
+# Git is not asked: it refuses a folder of another owner, such as a root-owned /etc/nixos
+ref=path:$folder
+dir=$folder
+while [[ $dir == /?* && ! -e $dir/.git ]]; do dir=${dir%/*}; done
+if [[ -e $dir/.git ]]; then ref=$folder; fi
+
+nix_flakes() { nix --extra-experimental-features "nix-command flakes" "$@"; }
+
+tmp="$(mktemp -d)"
+replaced=""
+system=""
+
+finish() {
+  local status=$?
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  if [[ -n $replaced && $status != 0 ]]; then
+    if cmp -s "$tmp/old" "$folder/flake.lock"; then
+      warn "not applied: $folder/flake.lock was not changed."
+    elif [[ $(readlink -f "$boot") == "$system" ]]; then
+      warn "the new system is installed, but the switch reported an error. $folder/flake.lock keeps the new versions."
+    elif sudo cp "$tmp/old" "$folder/flake.lock"; then
+      warn "the switch failed. $folder/flake.lock is as before."
+    else
+      warn "the switch failed, and so did restoring $folder/flake.lock. Restore it by hand."
+    fi
+  fi
+  rm -rf "$tmp"
+  exit "$status"
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+nix_flakes flake update --flake "$ref" --output-lock-file "$tmp/flake.lock"
+if cmp -s "$folder/flake.lock" "$tmp/flake.lock"; then
+  info "Nothing is newer."
+  exit 0
+fi
+
+nix_flakes build "$ref#nixosConfigurations.\"$(uname -n)\".config.system.build.toplevel" \
+  --reference-lock-file "$tmp/flake.lock" --no-write-lock-file --out-link "$tmp/system"
+system="$(readlink -f "$tmp/system")"
+nix_flakes store diff-closures /run/current-system "$system"
+
+if ! confirm "Apply this system now and make it the boot default?"; then
+  info "Not applied. Nothing was changed."
+  exit 130
+fi
+
+cp "$folder/flake.lock" "$tmp/old"
+replaced=yes
+# cp keeps the owner of the file, which may be a user's
+sudo cp "$tmp/flake.lock" "$folder/flake.lock"
+sudo nixos-rebuild switch --store-path "$system"
+replaced=""
+info "The system is updated. $folder/flake.lock changed."

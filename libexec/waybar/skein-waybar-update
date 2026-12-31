@@ -25,7 +25,7 @@ update_error() {
 }
 
 if [[ ! -f $STATE_FILE ]]; then
-  update_error "Update status unavailable"
+  jq -nc '{text:"", alt:"unchecked", class:[], tooltip:"Updates not checked yet"}'
   exit 0
 fi
 

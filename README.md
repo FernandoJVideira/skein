@@ -63,7 +63,7 @@ Log in through the greeter; it starts the **Skein** session.
 
 Open the menu with `skeinctl menu` (or its keybinding) to change the theme, wallpaper, defaults and more. Everything is also available from the CLI: run `skeinctl` for the list of commands.
 
-Update with `skeinctl update`. Updates pull over HTTPS, so they work without an SSH agent.
+Update with `skeinctl update`. Updates pull over HTTPS, so they work without an SSH agent. The bar shows a button with a count when updates are waiting, and a click installs them. It works on Fedora, Arch and NixOS; on NixOS with a `flake.lock` you see the changes and confirm first (see [distro/README.md](distro/README.md)).
 
 Stop Skein by using the power menu or executing `skeinctl session logout`.
 
