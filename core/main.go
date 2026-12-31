@@ -19,14 +19,21 @@ const usage = `usage: skein-core <command>
     --json           the answer for programs: a list of agent records
     --all            also the known agents that are not installed
 
-  start <agent> [task]
-                     start an agent in this folder, with the notes that match the task
+  default [<agent>|none]
+                     print, choose or clear the default agent
+  install <agent>    install an agent, with skein-ai on a Nix system and with mise elsewhere
+  update <agent>     update an agent with whatever installed it
+  remove <agent>     remove an agent with whatever installed it. Its login, settings and data stay
+
+  start [<agent> [task]]
+                     start an agent in this folder, with the notes that match the task.
+                     Without a name, the default agent
   run <agent> <task>
                      do a task without a conversation, and print a result record as JSON.
                      Exits with 0 when the agent says that it finished, 3 when it was also
                      refused something, and 1 when it failed
 
-  Both take these options, before the agent:
+  start and run take these options, before the agent:
     --project <id>   search the notes of this project instead of the folder's
     --no-notes       do not look in the notes
     --dry-run        show what would be started, as JSON, and start nothing
@@ -46,6 +53,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runAgents(args[1:], stdout, stderr)
 	case "start", "run":
 		return runStart(args[0], args[1:], stdout, stderr)
+	case "default", "install", "update", "remove":
+		return runManage(args[0], args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return 0

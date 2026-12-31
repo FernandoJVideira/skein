@@ -39,6 +39,7 @@ type Agent struct {
 	Name          string            `json:"name"`
 	Version       *string           `json:"version"`
 	Installed     Answer            `json:"installed,omitempty"`
+	ManagedBy     string            `json:"managed_by,omitempty"`
 	Capabilities  map[string]Answer `json:"capabilities"`
 }
 

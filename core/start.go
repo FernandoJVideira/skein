@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"syscall"
 
@@ -39,10 +38,22 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "skein-core: "+format+"\n", a...)
 		return code
 	}
-	if flags.NArg() == 0 {
+	var id string
+	var rest []string
+	if flags.NArg() > 0 {
+		id, rest = flags.Arg(0), flags.Args()[1:]
+	} else if unattended {
 		return fail(exitUsage, "%s needs an agent, such as claude", command)
+	} else {
+		chosen, err := readDefault()
+		if err != nil {
+			return fail(1, "%v", err)
+		}
+		if chosen == "" {
+			return fail(1, "no default agent. Name one, or choose one with: skein-core default <agent>")
+		}
+		id = chosen
 	}
-	id, rest := flags.Arg(0), flags.Args()[1:]
 	if len(rest) > 1 {
 		return fail(exitUsage, "give the task as one argument, in quotes")
 	}
@@ -51,12 +62,7 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 		return fail(exitUsage, "run needs a task")
 	}
 
-	name := ""
-	for _, k := range known {
-		if k.id == id {
-			name = k.name
-		}
-	}
+	name := agentName(id)
 	if name == "" {
 		return fail(exitUsage, "no such agent: %s", id)
 	}
@@ -67,8 +73,8 @@ func runStart(command string, args []string, stdout, stderr io.Writer) int {
 	if objective != "" && adapter.args == nil {
 		return fail(1, "%s cannot start with a task and still ask before it acts. Start it without one", name)
 	}
-	path, err := exec.LookPath(id)
-	if err != nil {
+	path, found := findProgram(id)
+	if !found {
 		return fail(1, "%s is not installed", name)
 	}
 	folder, err := os.Getwd()

@@ -18,7 +18,7 @@ import (
 )
 
 // known is every agent Skein can start. The id is also the name of its program.
-// libexec/skein-default-agent, which installs them on Linux, has the same list.
+// libexec/skein-default-agent, which chooses them on Linux, takes each of them.
 var known = []struct{ id, name string }{
 	{"claude", "Claude Code"},
 	{"codex", "Codex"},
@@ -119,7 +119,7 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 		if agent.Version != nil {
 			version = *agent.Version
 		}
-		fmt.Fprintf(stdout, "%s (%s), %s\n", agent.ID, agent.Name, version)
+		fmt.Fprintf(stdout, "%s (%s), %s, managed by %s\n", agent.ID, agent.Name, version, agent.ManagedBy)
 		if len(agent.Capabilities) == 0 {
 			fmt.Fprintln(stdout, "  not checked: everything unknown")
 			continue
@@ -137,7 +137,7 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 func findAgents(all bool) []contract.Agent {
 	agents := []contract.Agent{}
 	for _, k := range known {
-		if path, err := exec.LookPath(k.id); err == nil {
+		if path, found := findProgram(k.id); found {
 			agents = append(agents, describe(k.id, k.name, path))
 		} else if all {
 			agents = append(agents, contract.Agent{SchemaVersion: contract.Version, ID: k.id, Name: k.name,
@@ -151,6 +151,7 @@ func findAgents(all bool) []contract.Agent {
 func describe(id, name, path string) contract.Agent {
 	agent := contract.Agent{SchemaVersion: contract.Version, ID: id, Name: name, Capabilities: map[string]contract.Answer{}}
 	agent.Installed = contract.Yes
+	agent.ManagedBy = owner(id, path)
 	if downloads(path) {
 		agent.Installed = contract.Unknown
 	} else if a := adapters[id]; a.probe != nil {
