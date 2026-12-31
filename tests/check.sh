@@ -300,7 +300,7 @@ check_core() {
 
   # The project that tasks are measured with
   local task
-  for task in edit feature money investigation; do
+  for task in edit feature money investigation tickets; do
     tests/usage/run.sh --prepare "$work/usage-$task" "$task" || { bad=1; continue; }
     (cd "$work/usage-$task/shop" && go vet ./... && go test ./...) >"$work/usage.txt" 2>&1 ||
       { cat "$work/usage.txt"; problem "tests/usage: the project for $task is broken"; }

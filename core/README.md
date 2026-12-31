@@ -69,6 +69,24 @@ skein-core run claude "List the tests that have no assertion"
 - **Codex refuses to work in a folder that is neither trusted nor in a Git repository.** The Core does not switch that off.
 - **Stopping it** (Ctrl-C) stops the agent and gives a result that says `cancelled`.
 
+## With a helper
+
+```bash
+skein-core run --assist claude "Which of these logs shows the first failure?"
+```
+
+`--assist` gives the agent a helper, `skein-helper`, for a side job with much to read and little to report back. `start`
+and `run` take it, only with a task. It is not the default, and the agent decides whether to use the helper.
+
+- **The helper only reads.** It has the tools `Read`, `Grep` and `Glob`, so it cannot start others.
+- **Claude's own permission rules are what limit it.** The Core names no model and no permission mode for it.
+- **Only Claude Code can have one,** of the tested version or a later patch, when its help lists `--agents`. Other agents
+  work alone and say so. A `result` then has that in `limitations`, and its status does not change.
+- The task record says `assisted` in `mode` when the helper was given, and `direct` otherwise.
+- **The task has to ask for the helper.** In the measurements, Claude did not start it by itself.
+- **Asked for, it took about twice as long** and cost the same to 2.2 times as much, with results as right. See
+  [the measurements](../tests/usage/README.md#with-a-helper).
+
 ## Choosing, installing, signing in, updating and removing
 
 ```bash
@@ -129,6 +147,7 @@ so it costs nothing. `--all` also lists the known agents that are not there. Set
 | `context` | get the Core's notes with the task |
 | `unattended` | do a task without a conversation and report the end as JSON |
 | `usage` | say in that report what it used |
+| `subagents` | get a helper from the Core that only reads, and count what it used |
 
 - **`yes`** needs evidence from the installed version: its own `--help` lists the options that the Core needs.
 - **`unknown`** is everything else. An option that the help does not mention may only be undocumented, so that is not a
@@ -142,8 +161,8 @@ so it costs nothing. `--all` also lists the known agents that are not there. Set
 | Codex | 0.180.0 | One unattended task whose file change and command were refused: JSON events with tokens, and a `partial` result. One question that it answered from the added notes, with its tokens. Outside a Git repository it refused to work |
 
 The help does not tell that an agent's JSON reports usage. `usage` is therefore `yes` only for the version in the table
-and later patches of it (`claudeTested` in `claude.go`, `codexTested` in `codex.go`). After trying a newer series, change
-both the table and that value.
+and later patches of it (`claudeTested` in `claude.go`, `codexTested` in `codex.go`). `subagents` is tied to it too.
+After trying a newer series, change both the table and that value.
 
 ## Usage and limits
 

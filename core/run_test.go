@@ -62,6 +62,59 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRunWithAHelper(t *testing.T) {
+	dir := machine(t, map[string]string{"claude": worker(report, ""), "brain": brain(oneNote)})
+	asked := func() string {
+		data, _ := os.ReadFile(filepath.Join(dir, "claude.asked"))
+		return string(data)
+	}
+	start := "--agents\n" + claudeHelper + "\n--print\n--output-format\njson\n"
+
+	result, code := runs(t, "--assist", "claude", "why the invoice export?")
+	if code != 0 || len(result.Limitations) != 0 {
+		t.Errorf("code %d: %+v", code, result)
+	}
+	if got := asked(); !strings.HasPrefix(got, start+"--append-system-prompt\n") ||
+		!strings.HasSuffix(got, "\n--\nwhy the invoice export?\n") || !strings.Contains(got, "Exports are XLSX") {
+		t.Errorf("asked %s", got)
+	}
+	runs(t, "--assist", "--no-notes", "claude", "a task")
+	if got := asked(); got != start+"--\na task\n" {
+		t.Errorf("no notes: asked %q", got)
+	}
+}
+
+func TestRunWorksAlone(t *testing.T) {
+	old := func(script string) string { return strings.Replace(script, "2.1.331", "2.1.99", 1) }
+	tests := []struct {
+		name, id, script, status string
+		code                     int
+	}{
+		{"Codex", "codex", codexWorker(codexRefused, ""), "partial", exitPartial},
+		{"no helper option", "claude", strings.Replace(worker(report, ""), "--agents", "", 1), "succeeded", 0},
+		{"older", "claude", old(worker(report, "")), "succeeded", 0},
+		{"no result", "claude", old(worker("hello", "")), "failed", 1},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dir := machine(t, map[string]string{test.id: test.script})
+			var out, errs bytes.Buffer
+			code := run([]string{"run", "--assist", "--no-notes", test.id, "a task"}, &out, &errs)
+			result, err := contract.Read[contract.Result](out.Bytes())
+			if err != nil || code != test.code || result.Status != test.status ||
+				!slices.Contains(result.Limitations, "no helper: the agent worked alone") {
+				t.Errorf("%v: code %d: %+v", err, code, result)
+			}
+			if !strings.Contains(errs.String(), "can have a helper, so it works alone") {
+				t.Errorf("said %q", errs.String())
+			}
+			if asked, _ := os.ReadFile(filepath.Join(dir, test.id+".asked")); len(asked) == 0 || strings.Contains(string(asked), "--agents") {
+				t.Errorf("asked %q", asked)
+			}
+		})
+	}
+}
+
 func TestRunThatDoesNotSucceed(t *testing.T) {
 	denied := `{"type":"result","is_error":false,"result":"I could not","permission_denials":[{"tool_name":"Bash","tool_input":{"command":"private"}},{"tool_name":"Bash"}],"modelUsage":{}}`
 	tests := []struct {

@@ -108,7 +108,7 @@ func TestRefused(t *testing.T) {
 		{"task", "two values", "\n}\n", "\n} {}", "more than one JSON value"},
 		{"task", "missing field", `"id": "t-1",`, ``, "must have id"},
 		{"task", "empty objective", `"Why is the invoice export a spreadsheet?"`, `""`, "objective must not be empty"},
-		{"task", "unknown mode", `"mode": "auto"`, `"mode": "secret"`, "mode must be one of auto, direct"},
+		{"task", "unknown mode", `"mode": "auto"`, `"mode": "secret"`, "mode must be one of auto, direct, assisted"},
 		{"task", "null", `"unattended": true`, `"unattended": null`, "unattended must be boolean"},
 		{"task", "other case", `"notes": "auto"`, `"notes": "auto", "Notes": "secret"`, "must spell notes in lower case"},
 		{"agent", "guess", `"usage": "unknown"`, `"usage": "probably"`, "capabilities.usage must be one of yes, no, unknown"},

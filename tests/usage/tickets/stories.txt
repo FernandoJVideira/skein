@@ -1,0 +1,551 @@
+@ticket 2101 2026-09-01 Receipt printer prints half a page
+**Marta (counter):** The printer by the door stops halfway down every invoice since this morning. The file on screen is complete, it is only the paper.
+
+**Joao (IT):** Can you print a test page from the printer itself?
+
+**Marta:** Same thing, cut off after the address block. I restarted it twice and changed the roll.
+
+**Joao:** Then it is not the shop program. Here is what the machine was doing while you printed, nothing unusual in it.
+@log
+**Joao:** The feed roller is worn, you can see a shiny strip on it. I ordered a new one. Until Thursday print on the office printer upstairs.
+
+**Marta:** Upstairs works. Thanks.
+
+**Joao (Thursday):** Roller replaced, printed five pages without trouble. Closing. For the record, these are the invoices you asked me to reprint.
+@list
+**Marta:** All there. The customer who was waiting got hers by mail in the meantime.
+@ticket 2102 2026-09-02 Kowalski was charged for staplers on two separate lines
+**Rita (accounts):** Mr Kowalski rang. His invoice has the stapler listed, then the envelopes, then the stapler again. He only wanted three staplers and we billed him for six.
+
+**Sam (counter):** That was me. The phone rang, I came back to the command and typed the stapler a second time.
+
+```
+$ shop order add --id 5012 --customer "P. Kowalski" --item Stapler:3:7.50 --item Envelopes:2:4.00 --item Stapler:3:7.50
+order 5012: 53.00
+```
+
+**Rita:** And it just took it?
+
+**Sam:** It did. No complaint at all.
+
+**Rita:** It ought to have. One article gets one line on an order, and if somebody wants more of it the number goes up. Two lines for one thing is always a typing accident here. Here is the list from that afternoon so you can find the invoice.
+@list
+**Sam:** Refunded the 22.50 and sent a corrected invoice.
+@log
+**Rita:** Leaving this open until the program stops letting us do that.
+@ticket 2103 2026-09-03 Cannot sign in to the office computer
+**Pieter:** My password is refused since the weekend. I am sure I type it right.
+
+**Joao (IT):** Is caps lock on? Is the keyboard on the English layout?
+
+**Pieter:** Layout! It says PT. I never changed it.
+
+**Joao:** The cleaner leans on the keys, it happens every few weeks. Press the two keys next to the space bar to switch back. While I was on the machine I looked at the order folder to be sure nothing was damaged.
+@ls
+**Pieter:** I am in. Can you make the layout stay on English?
+
+**Joao:** Done, I removed the second layout completely. The log from your morning is below, all normal.
+@log
+**Pieter:** Great, closing.
+@ticket 2104 2026-09-04 Invoice went out addressed to nobody
+**Rita:** I have an invoice here with nothing at all where the customer name belongs. Order 5031. The courier brought the parcel back because there was no one to hand it to.
+
+**Sam:** I think that was the walk-in who paid cash. I did not catch his name, so I put a few presses of the space bar in the name box to get past it.
+
+```
+$ shop order add --id 5031 --customer "   " --item Notebook:4:2.25
+order 5031: 9.00
+```
+
+**Sam:** It refuses when you leave the name empty, so I thought spaces would be refused too.
+
+**Rita:** Evidently they count as a name. They should not. A blank is a blank, however many times you press the bar. The parcel cost us the courier fee twice.
+@list
+**Sam:** From now on I ask for a name.
+@log
+**Rita:** People will forget. The program should say no.
+@ticket 2105 2026-09-05 Order saved with an item that costs nothing
+**Pieter:** Look at order 5040, one line says 0.00 for the price. That cannot be right, did the program swallow the price?
+
+```
+$ shop order add --id 5040 --customer "Lena Fischer" --item Binder:6:3.10 --item "Sample pack:1:0"
+order 5040: 18.60
+```
+
+**Sam:** That is the sample pack. We give one away with every first order over fifteen euros. Marta started it in spring.
+
+**Pieter:** Nobody told me. So the zero is on purpose?
+
+**Marta:** Yes, and please keep it that way. If the program refused a free line I could not record the samples and stock would never add up.
+@list
+**Pieter:** All right, false alarm. Nothing wrong on our side.
+@log
+**Pieter:** I added a note about the samples to the counter binder. Closing.
+@ticket 2106 2026-09-08 Warehouse cannot fill the envelope order for the school
+**Dirk (warehouse):** Order 5052 asks for 750 of the C4 envelopes. I cannot pick that. No article goes out in more than 500 per order, that is as much as one cage takes and what the insurer covers. I have told the counter this before.
+
+**Sam:** The school asked for 750 and the program accepted it, so I assumed it was fine.
+
+```
+$ shop order add --id 5052 --customer "Hillside School" --item "Envelope C4:750:0.12"
+order 5052: 90.00
+```
+
+**Dirk:** It is not fine. Exactly 500 I can do. One more than that and it has to be refused at the counter, not discovered by me at seven in the morning.
+@list
+**Sam:** I rang the school. They take 500 now and the rest next month as a new order.
+@log
+@ticket 2107 2026-09-09 Order confirmation mail never arrived
+**Customer service:** Ms Duarte says she never received the confirmation for her order last Tuesday.
+
+**Joao:** The log shows the mail server was unreachable for a while that afternoon. The program keeps unsent mail and sends it with the next batch.
+@log
+**Customer service:** She checked again, still nothing.
+
+**Joao:** Ask her to look in the junk folder. The batch went out at 18:00 and our side shows it accepted by her provider.
+
+**Customer service:** Found it in junk. She has marked us as safe.
+
+**Joao:** For completeness, the invoices of that day.
+@list
+**Customer service:** Closing, nothing to change.
+@ticket 2108 2026-09-10 Address label for Meyer came out on two lines and pushed the street off
+**Dirk:** The label for order 5063 is broken. The name starts on the first line, carries on on the second, and the street fell off the bottom. The driver could not deliver.
+
+**Sam:** I copied the name out of her mail. The mail had it as two lines, first name and surname, and the whole thing went into the box.
+
+```
+$ shop order add --id 5063 --customer "Katrin
+> Meyer" --item Calendar:2:8.00
+order 5063: 16.00
+```
+
+**Dirk:** So there is a return key inside the name. A name is one line. Whatever has a break in the middle should never get into the system.
+@list
+**Sam:** Fixed the order by hand and printed a new label.
+@log
+**Dirk:** Delivered on the second try. The program let it through, that is the part that worries me.
+@ticket 2109 2026-09-11 Customer wants the invoice in another address
+**Rita:** Ostrowski and Sons moved. They ask for last month's invoices to show the new street.
+
+**Joao:** We do not keep streets in the shop program, only the name. The address is on the label sheet that Dirk maintains.
+
+**Rita:** Then it is the label sheet. Can you give me the invoice numbers for them anyway?
+@list
+**Rita:** Thanks. I wrote the new street on the cover letter and Dirk updated his sheet.
+
+**Dirk:** Updated. Next parcel goes to the new place.
+@ls
+**Rita:** Closing this.
+@ticket 2110 2026-09-12 The office is freezing and the laptop will not start
+**Marta:** It was four degrees in the back room this morning and the laptop only shows a black screen.
+
+**Joao:** Leave it closed for an hour in a warm room before you try again. Condensation is the usual cause.
+
+**Marta:** It started after lunch. Is my work still there?
+
+**Joao:** Yes, everything is in the data folder on the disk. Here is the listing.
+@ls
+**Joao:** And the last lines before the weekend, a clean stop.
+@log
+**Marta:** Heating is fixed too. Closing.
+@ticket 2111 2026-09-15 Courier charged us for a second attempt
+**Dirk:** The courier invoice has a second attempt fee for the Fonseca parcel.
+
+**Customer service:** She was at work. The driver left no card.
+
+**Dirk:** Then I dispute it. I need the order and invoice numbers.
+@list
+**Customer service:** It is in the list above, the one for Fonseca.
+
+**Dirk:** Sent the dispute. They refunded 6.40 a week later.
+@log
+**Dirk:** Closing, nothing for IT here.
+@ticket 2112 2026-09-16 Same order from Brandt entered twice this morning
+**Rita:** Orders 5081 and 5082 are word for word the same, Brandt, ten reams of paper, four minutes apart. Surely one is a mistake and the program should have caught it.
+
+```
+$ shop order add --id 5081 --customer "Brandt Legal" --item "Paper A4:10:3.80"
+order 5081: 38.00
+$ shop order add --id 5082 --customer "Brandt Legal" --item "Paper A4:10:3.80"
+order 5082: 38.00
+```
+
+**Sam:** I asked them. Two departments, two orders, two budgets. They want both and two invoices.
+
+**Rita:** Oh. Then it is right as it is. They do this now and then, apparently.
+@list
+**Sam:** Both delivered and paid.
+@log
+**Rita:** Closing, the program did what it should.
+@ticket 2113 2026-09-17 How do I see only this week's invoices
+**Pieter:** Is there a way to show only this week? The list is getting long.
+
+**Joao:** Not in the program. The numbers go up over time, so the last lines are the newest ones.
+@list
+**Pieter:** I want to give the accountant just September.
+
+**Joao:** Copy the lines from the first September number downwards. If she wants a file we can talk about it, but that is a new feature and not for this ticket.
+@ls
+**Pieter:** Copying is fine for now. Closing.
+@ticket 2114 2026-09-18 Disk almost full warning on the shop machine
+**Joao:** The nightly check says the disk is at 92 percent. Looking.
+
+```
+$ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2       118G  109G  9.0G  92% /
+```
+
+**Joao:** It is not the orders, they are tiny.
+@ls
+**Joao:** Someone stored holiday videos in the shared folder. Marta, are those yours?
+
+**Marta:** Sorry. Moved them to my own drive.
+
+**Joao:** Down to 61 percent. The log had a few slow writes while it was full, nothing lost.
+@log
+@ticket 2115 2026-09-19 Pens billed at two prices on one invoice
+**Rita:** Invoice 5094 for Vos Architects has the gel pen twice: once 20 at 0.90 and once 10 at 0.75. They are asking which price is real.
+
+**Sam:** The price changed while they were on the phone. They added ten more and I put them in as a new line at the new price.
+
+```
+$ shop order add --id 5094 --customer "Vos Architects" --item "Gel pen:20:0.90" --item "Gel pen:10:0.75"
+order 5094: 25.50
+```
+
+**Rita:** Please never. The same article may not appear a second time in an order, whatever the price on the second line. Agree one price and put one number. The customer cannot check an invoice like this and neither can I.
+@list
+**Sam:** Re-issued with 30 at 0.75. They are happy.
+@log
+**Rita:** It should not have been possible to save it.
+@ticket 2116 2026-09-22 Clock on the till is an hour ahead
+**Marta:** The times in the log are an hour off since Sunday.
+
+**Joao:** The machine had daylight saving set for the wrong region. Changed it.
+@log
+**Marta:** Do the invoices need fixing?
+
+**Joao:** No, invoices carry a number and no time. Only the log and the file dates were off.
+@ls
+**Marta:** Good. Closing.
+@ticket 2117 2026-09-23 Courier rejects parcel with an empty recipient field
+**Dirk:** The courier system bounced order 5108. It says recipient missing. On our screen the field looks empty too, but the program saved the order.
+
+**Joao:** I opened the file. The name is a single tab character.
+
+```
+$ grep customer data/orders/5108.json
+  "customer": "\t",
+```
+
+**Sam:** I tabbed to the next window while the cursor was still inside the quotes.
+
+**Joao:** So to the program that is a name, although nobody could read it. Anything made of nothing but blank characters, tabs included, is no name at all.
+@list
+**Sam:** Asked the customer again, it was Mrs Pereira. Corrected.
+@log
+**Dirk:** Sent. Please make sure the counter cannot do this again.
+@ticket 2118 2026-09-24 Customer asks for a discount after the invoice
+**Customer service:** Mr Jansen says he was promised ten percent and got none.
+
+**Marta:** He was. I forgot the option when I made the invoice.
+
+**Rita:** Make him a credit note by hand, the program does not change invoices that exist.
+
+**Marta:** Done, 4.20 back to him.
+@list
+**Customer service:** He confirmed receipt. My mistake to check next time, not the program's. Closing.
+@log
+@ticket 2119 2026-09-25 Pickers stuck on an order for the trade fair
+**Dirk:** Order 5117 wants eight hundred lanyards. We never take more than half a thousand of any single thing in one order. The bay holds one cage per article and a cage is five hundred pieces.
+
+**Sam:** I did not know it applied to small things like lanyards.
+
+**Dirk:** It applies to everything, pins and desks alike. It is a count per article, not for the whole order: 400 lanyards and 300 badges on one order is no problem at all, they are two cages.
+
+```
+$ shop order add --id 5117 --customer "Expo Team" --item Lanyard:800:0.40
+order 5117: 320.00
+```
+
+**Dirk:** It should have been turned away when you typed it.
+@list
+**Sam:** The fair takes 500 and buys the rest elsewhere.
+@log
+@ticket 2120 2026-09-26 Wrong colour folders delivered
+**Customer service:** Silva Studio got red folders, the order says green.
+
+**Dirk:** Our fault in the warehouse. The boxes look alike and the picker took the neighbouring shelf.
+
+```
+$ grep -c . data/orders/5121.json
+1
+```
+
+**Dirk:** The order itself is correct, green, 25 pieces. Sending the right ones today with a return label.
+@list
+**Customer service:** Received and returned. Closing.
+@log
+**Dirk:** I added coloured tape to the shelf edges.
+@ticket 2121 2026-09-29 An extra row appears in the middle of the invoice list
+**Rita:** My list has a line that begins with "Office" and no number in front of it, and the line above has no total. It breaks the sum in my spreadsheet.
+
+**Joao:** Found it. Invoice 5130 has a customer name that runs over two lines.
+
+```
+$ grep customer data/orders/5130.json
+  "customer": "Nordic Design\r\nOffice",
+```
+
+**Sam:** Pasted from their order form, which puts the department underneath.
+
+**Joao:** Everything that prints one record per line falls over when the name itself contains a new line. The program should not accept such a name in the first place.
+@list
+**Sam:** I joined it with a comma.
+@log
+**Rita:** The sum is right again.
+@ticket 2122 2026-09-30 New colleague needs to learn the commands
+**Marta:** Ines starts on Monday. Is there something written down?
+
+**Joao:** The README of the program has the three commands. She can practise with a separate data folder.
+
+```
+$ shop order add --id 1 --customer "Practice" --item Pen:2:1.50 --data /tmp/practice
+order 1: 3.00
+$ shop invoice make --order 1 --data /tmp/practice
+invoice 1: 3.00
+```
+
+**Marta:** Perfect, she did exactly that.
+@list
+**Marta:** Closing, she is doing well.
+@log
+@ticket 2123 2026-10-01 Suspiciously large mug order
+**Pieter:** Order 5138 has 480 mugs for a company of six people. That looks like a typing slip and the program should be stopping such things.
+
+```
+$ shop order add --id 5138 --customer "Lumen Six" --item Mug:480:2.10
+order 5138: 1008.00
+```
+
+**Sam:** It is not a slip. They give them away at a marathon, I have the mail. 480 is within what the warehouse takes anyway.
+
+**Dirk:** I can pick it, it fits in one cage.
+
+**Pieter:** Then I withdraw the question. A large number is not a wrong number.
+@list
+**Sam:** Delivered, paid, and they sent a photo.
+@log
+@ticket 2124 2026-10-02 Accountant wants to know where the files are
+**Rita:** She asks where orders and invoices are stored.
+
+**Joao:** In the data folder next to the program, one small file for each. There is a folder for orders and one for invoices.
+@ls
+**Rita:** Can she get a copy?
+
+**Joao:** I will put a zip on the shared drive every Friday.
+@log
+**Rita:** She has the first one. Closing.
+@ticket 2125 2026-10-03 Refund for a damaged calendar
+**Customer service:** A calendar arrived with a bent spine. The customer sent a photo.
+
+**Dirk:** Courier damage, the outer box is crushed. We refund and claim from them.
+
+**Rita:** Refunded 8.00 by bank transfer.
+@list
+**Customer service:** Customer is satisfied. Closing.
+@log
+**Dirk:** The claim was paid in full.
+@ticket 2126 2026-10-06 Program seems slow on Monday mornings
+**Marta:** Saving takes a few seconds at nine on Mondays.
+
+**Joao:** That is when the backup runs. You can see the slow writes in the log.
+@log
+**Marta:** Can the backup run at night?
+
+**Joao:** The laptop is off at night. I moved it to lunch time instead.
+@ls
+**Marta:** Much better. Closing.
+@ticket 2127 2026-10-07 Customer name looks like keyboard garbage
+**Rita:** There is a customer called "3Q&B-44 (ex K.)" on invoice 5149. Did somebody lean on the keys? The program should not accept nonsense.
+
+**Sam:** It is their real registered name. A design collective. I have their stamp on the delivery note.
+
+```
+$ shop order add --id 5149 --customer "3Q&B-44 (ex K.)" --item "Poster tube:3:1.90"
+order 5149: 5.70
+```
+
+**Rita:** Unbelievable. Fine, then digits, signs and brackets in a name are all allowed, we have no business judging names.
+@list
+**Sam:** Paid on time, by the way.
+@log
+**Rita:** Closing, not an error.
+@ticket 2128 2026-10-08 Request to stop receiving the newsletter
+**Customer service:** Mr Haas wants no more newsletters.
+
+**Marta:** The newsletter is not sent by the shop program. I removed him from the mail tool.
+
+**Customer service:** He also asks us to confirm we still have his past invoices for his taxes.
+@list
+**Rita:** We keep them ten years. Sent him a copy of his two.
+@log
+**Customer service:** Closing.
+@ticket 2129 2026-10-09 Customer got one box of markers but paid for two
+**Customer service:** Faria and Co paid for two entries of markers and received one box of 12. They think we kept the other.
+
+**Dirk:** The pick slip showed markers at the top and markers at the bottom with tape in between. My picker ticked the first and took the second for a printing echo.
+
+```
+$ shop order add --id 5156 --customer "Faria & Co" --item Marker:12:1.10 --item Tape:2:2.00 --item Marker:12:1.10
+order 5156: 30.40
+```
+
+**Sam:** They said "markers" twice on the phone and I typed what I heard. They meant 12 in total.
+
+**Dirk:** When a name is repeated, somebody downstream will misread it. Such an order has to be stopped before it is saved.
+@list
+**Rita:** Refunded 13.20.
+@log
+@ticket 2130 2026-10-10 Barcode scanner beeps but types nothing
+**Marta:** The scanner beeps, the cursor does not move.
+
+**Joao:** The receiver came out of the port. It was on the floor.
+
+**Marta:** Plugged in, works. We only use it for stock counting, not for orders.
+@ls
+**Joao:** While I was there I checked the log.
+@log
+**Marta:** Closing.
+@ticket 2131 2026-10-13 An extra zero on the cable ties
+**Dirk:** 6000 cable ties on order 5163. The most of one article that can go on an order is 500. I will not even start picking this.
+
+**Sam:** They wanted 600. I typed one zero too many.
+
+**Dirk:** 600 would have been just as impossible. Whether it is a slip or meant, past the 500 mark the program must refuse it. It accepted 6000 without blinking.
+
+```
+$ shop order add --id 5163 --customer "Ribeiro Events" --item "Cable tie:6000:0.02"
+order 5163: 120.00
+```
+@list
+**Sam:** Agreed with them on 500.
+@log
+**Dirk:** Picked and sent.
+@ticket 2132 2026-10-14 Payment reminder sent to someone who had paid
+**Customer service:** Ms Antunes got a reminder although she paid last week.
+
+**Rita:** Her transfer had no reference, so I had not matched it. Matched now.
+@list
+**Customer service:** I apologised to her. Nothing wrong with her order or invoice.
+@log
+**Rita:** I now check unmatched transfers before sending reminders. Closing.
+@ticket 2133 2026-10-15 Monthly statement has a customer with no visible name
+**Rita:** The September statement has a row with an amount and a gap where the name should be. I cannot send a bill to a gap.
+
+**Joao:** The stored name is made of spaces and a tab, nothing else.
+
+```
+$ grep customer data/orders/5170.json
+  "customer": "  \t ",
+```
+
+**Sam:** The autofill put something invisible there and I did not look.
+
+**Rita:** Empty names are refused already. A name that only looks empty is the same thing and must get the same answer.
+@list
+**Sam:** It was the florist on the corner. Corrected.
+@log
+**Rita:** Statement sent.
+@ticket 2134 2026-10-16 Invoice seems to list the same chair twice
+**Pieter:** Invoice 5177 for Moreira shows chairs on two lines. Is this the double entry problem again?
+
+```
+$ shop order add --id 5177 --customer "Moreira Clinic" --item "Chair black:4:39.00" --item "Chair grey:4:39.00"
+order 5177: 312.00
+```
+
+**Sam:** No. Black for the waiting room, grey for the office. Two different articles with their own stock.
+
+**Pieter:** I only read the first word. Sorry.
+
+**Sam:** It turned out they wanted the grey ones in black after all. Their mistake, they wrote grey in their own mail. We exchanged them and they paid the courier.
+@list
+**Pieter:** Nothing to fix then.
+@log
+@ticket 2135 2026-10-17 Screen reader reads prices strangely
+**Marta:** Our colleague who uses a screen reader says prices are read as two numbers.
+
+**Joao:** His reader is set to a language that uses a decimal comma, and the program prints a point. I changed the reader setting for the terminal.
+
+```
+$ shop invoice make --order 5180 --discount 5
+invoice 5180: 42.75
+```
+
+**Marta:** He says it is correct now.
+@list
+**Joao:** Closing.
+@log
+@ticket 2136 2026-10-20 Labels print a blank second label after the Sousa parcel
+**Dirk:** Every time I print the label for order 5184 the printer pushes out a second, empty label. Only for this one.
+
+**Joao:** The name has an Enter at the very end. You cannot see it on screen.
+
+```
+$ grep customer data/orders/5184.json
+  "customer": "Tiago Sousa\n",
+```
+
+**Sam:** I pasted it from the web form and the line ending came with it.
+
+**Joao:** Even at the end it is a line break inside the name, and it does the same damage as one in the middle. The program has to reject it and not keep it quietly.
+@list
+**Sam:** Retyped the name.
+@log
+**Dirk:** One label, as it should be.
+@ticket 2137 2026-10-21 Toner running low upstairs
+**Marta:** The office printer says toner low.
+
+**Joao:** There is a spare in the cupboard, second shelf.
+
+**Marta:** It was the last one. Can you order?
+
+**Joao:** Ordered two. They arrive Friday.
+@ls
+**Marta:** They are here and fitted. Closing.
+@log
+@ticket 2138 2026-10-22 Customer says the total is higher than on the website
+**Customer service:** Mrs Lopes saw 12.00 on the website and the invoice says 14.00.
+
+**Rita:** The website shows last year's price for that binder. The counter price is right and she was told it on the phone.
+
+**Marta:** I updated the website today.
+@list
+**Customer service:** She accepted the price. We gave her free postage as a gesture.
+@log
+**Rita:** Closing. The order was entered correctly.
+@ticket 2139 2026-10-23 Data folder moved by accident
+**Sam:** The list is empty this morning. Are all invoices gone?
+
+```
+$ shop invoice list
+$ ls
+backup  data-old  shop
+```
+
+**Joao:** Someone renamed the data folder. I renamed it back.
+@list
+**Sam:** Everything is there again.
+@ls
+**Joao:** I removed the right to rename it for the counter account. Closing.
+@ticket 2140 2026-10-24 Question about opening hours over the holidays
+**Customer service:** A customer asks whether we deliver between the holidays.
+
+**Dirk:** Last pickup is the 22nd, first one the 3rd. Orders in between wait in the system.
+@list
+**Marta:** Put a sign on the door and the same text on the website.
+@log
+**Customer service:** Answered the customer. Closing.

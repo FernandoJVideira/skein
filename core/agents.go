@@ -44,6 +44,8 @@ type adapter struct {
 	args func(objective, notes string) []string
 	// unattendedArgs do the same without a conversation.
 	unattendedArgs func(objective, notes string) []string
+	// helper are the arguments that give the agent a helper that only reads.
+	helper []string
 	// report fills in the result from what the agent printed. It returns false when that is not a result.
 	report func(output []byte, result *contract.Result) bool
 	// signedIn asks the agent whether it has a login of its own. It never passes on whose.
@@ -56,7 +58,7 @@ type adapter struct {
 // or a log. Anyone who wants fewer questions sets that in the agent's own settings.
 var adapters = map[string]adapter{
 	"claude": {probe: probeClaude, args: claudeArgs, unattendedArgs: claudeUnattendedArgs, report: claudeReport,
-		signedIn: claudeSignedIn, login: []string{"auth", "login"}},
+		signedIn: claudeSignedIn, login: []string{"auth", "login"}, helper: []string{"--agents", claudeHelper}},
 	"codex": {probe: probeCodex, args: codexArgs, unattendedArgs: codexUnattendedArgs, report: codexReport,
 		signedIn: codexSignedIn, login: []string{"login"}},
 	"opencode":     {args: taskAfter("--prompt")},
@@ -132,7 +134,7 @@ func runAgents(args []string, stdout, stderr io.Writer) int {
 			continue
 		}
 		var answers []string
-		for _, name := range []string{contract.CanTask, contract.CanContext, contract.CanUnattended, contract.CanUsage} {
+		for _, name := range []string{contract.CanTask, contract.CanContext, contract.CanUnattended, contract.CanUsage, contract.CanSubagents} {
 			answers = append(answers, name+" "+string(agent.Can(name)))
 		}
 		fmt.Fprintf(stdout, "  %s\n", strings.Join(answers, ", "))

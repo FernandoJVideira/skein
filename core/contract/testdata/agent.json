@@ -6,5 +6,5 @@
   "installed": "yes",
   "managed_by": "self",
   "signed_in": "yes",
-  "capabilities": { "task": "yes", "context": "yes", "unattended": "yes", "usage": "unknown", "voice": "no" }
+  "capabilities": { "task": "yes", "context": "yes", "unattended": "yes", "usage": "unknown", "subagents": "yes", "voice": "no" }
 }

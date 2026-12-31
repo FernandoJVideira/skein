@@ -31,6 +31,7 @@ const (
 	CanContext    = "context"
 	CanUnattended = "unattended"
 	CanUsage      = "usage"
+	CanSubagents  = "subagents"
 )
 
 type Agent struct {

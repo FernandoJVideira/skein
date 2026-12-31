@@ -12,7 +12,7 @@
     "expected_output": { "type": "string", "minLength": 1, "description": "What has to come back, when it is given apart from the objective." },
     "folder": { "type": "string", "minLength": 1, "description": "The full path of the folder to work in." },
     "project": { "type": "string", "minLength": 1, "description": "The project's id in the Brain, when the user named one. Otherwise the folder decides." },
-    "mode": { "enum": ["auto", "direct"], "description": "direct: the user chose one agent working alone. auto: the user did not choose." },
+    "mode": { "enum": ["auto", "direct", "assisted"], "description": "direct: one agent working alone. assisted: the agent also has a helper that only reads. auto: the user did not choose." },
     "unattended": { "type": "boolean", "description": "True to run without a conversation and return a result." },
     "notes": { "enum": ["auto", "off"], "description": "off: do not look in the Brain." }
   }

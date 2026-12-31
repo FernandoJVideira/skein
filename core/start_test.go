@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -180,6 +181,67 @@ func TestStartEveryAgent(t *testing.T) {
 	}
 }
 
+func TestStartWithAHelper(t *testing.T) {
+	machine(t, map[string]string{"claude": claude("2.1.331", fullHelp), "brain": brain(oneNote)})
+	const task = "why the invoice export?"
+	argv, code, errs := start(t, "--assist", "claude", task)
+	if code != 0 || errs != "" || len(argv) != 7 ||
+		!slices.Equal(argv, []string{"claude", "--agents", claudeHelper, "--append-system-prompt", argv[4], "--", task}) ||
+		!strings.Contains(argv[4], "Exports are XLSX") {
+		t.Errorf("code %d, started %q, said %q", code, argv, errs)
+	}
+	argv, code, errs = start(t, "--assist", "--no-notes", "claude", task)
+	if code != 0 || errs != "" || !slices.Equal(argv, []string{"claude", "--agents", claudeHelper, "--", task}) {
+		t.Errorf("no notes: code %d, started %q, said %q", code, argv, errs)
+	}
+	argv, _, _ = start(t, "--no-notes", "claude", task)
+	if !slices.Equal(argv, []string{"claude", "--", task}) {
+		t.Errorf("without --assist: %q", argv)
+	}
+	for _, args := range [][]string{{"--assist"}, {"--assist", "claude"}, {"--assist", "claude", "  "}} {
+		if argv, code, errs := start(t, args...); argv != nil || code != exitUsage || !strings.Contains(errs, "--assist needs a task") {
+			t.Errorf("%q: code %d, started %q, said %q", args, code, argv, errs)
+		}
+	}
+}
+
+func TestHelper(t *testing.T) {
+	var agents map[string]map[string]any
+	if err := json.Unmarshal([]byte(claudeHelper), &agents); err != nil {
+		t.Fatal(err)
+	}
+	helper := agents["skein-helper"]
+	if len(agents) != 1 || len(helper) != 3 || helper["description"] == "" || helper["prompt"] == "" {
+		t.Errorf("got %v", agents)
+	}
+	if tools := []any{"Read", "Grep", "Glob"}; !reflect.DeepEqual(helper["tools"], tools) {
+		t.Errorf("tools %v", helper["tools"])
+	}
+}
+
+func TestStartWorksAlone(t *testing.T) {
+	const says = "can have a helper, so it works alone\n"
+	tests := []struct{ name, id, script string }{
+		{"Codex", "codex", codexWorker(codexRefused, "")},
+		{"no helper option", "claude", claude("2.1.331", strings.ReplaceAll(fullHelp, "--agents", ""))},
+		{"older", "claude", claude("2.1.99", fullHelp)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			machine(t, map[string]string{test.id: test.script})
+			argv, code, errs := start(t, "--assist", "--no-notes", test.id, "a task")
+			if code != 0 || !slices.Equal(argv, []string{test.id, "--", "a task"}) || !strings.HasSuffix(errs, says) {
+				t.Errorf("code %d, started %q, said %q", code, argv, errs)
+			}
+			var out, stderr bytes.Buffer
+			run([]string{"start", "--dry-run", "--assist", "--no-notes", test.id, "a task"}, &out, &stderr)
+			if !strings.Contains(out.String(), `"mode": "direct"`) {
+				t.Errorf("got %s", out.String())
+			}
+		})
+	}
+}
+
 func TestStartRefuses(t *testing.T) {
 	tests := []struct {
 		name string
@@ -237,5 +299,11 @@ func TestDryRun(t *testing.T) {
 	}
 	if found.TaskID != task.ID || task.Mode != "direct" || len(found.Items) != 1 || len(plan.Command) != 5 {
 		t.Errorf("got %s", out.String())
+	}
+
+	out.Reset()
+	run([]string{"start", "--dry-run", "--assist", "claude", "why the invoice export?"}, &out, &errs)
+	if !strings.Contains(out.String(), `"mode": "assisted"`) || errs.Len() > 0 {
+		t.Errorf("got %s, said %q", out.String(), errs.String())
 	}
 }
