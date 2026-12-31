@@ -95,8 +95,8 @@ it. That is `managed_by` in the agent record, worked out from the program's real
 | `unknown` | anything else, such as `/usr/bin` | explained only | explained only |
 
 `login` runs the agent's own sign-in command in this terminal, `claude auth login` or `codex login`, and returns its
-exit code. Skein never reads, keeps, prints or logs a password, key or token, or the account's name, email or plan. The
-agent keeps its login itself:
+exit code. Skein never reads, keeps, prints or logs a password, key or token, or the account's name or email. The name of
+the plan is the one thing it reads about an account: [`usage`](#usage-and-limits) shows it. The agent keeps its login itself:
 
 - **Claude Code:** in the Keychain on macOS, and in a file that only you can read on Linux.
 - **Codex:** in such a file on both, or in the system's keyring when you set `cli_auth_credentials_store = "keyring"` in
@@ -145,6 +145,32 @@ The help does not tell that an agent's JSON reports usage. `usage` is therefore 
 and later patches of it (`claudeTested` in `claude.go`, `codexTested` in `codex.go`). After trying a newer series, change
 both the table and that value.
 
+## Usage and limits
+
+```bash
+skein-core usage                 # every agent that left files on this machine
+skein-core usage --json claude   # agent-usage records, for programs
+```
+
+It shows the tokens of today and the 6 days before, by day and by model, and how much of each rate limit is used. The bar's
+agents panel, Settings > Agents and the control centre take their numbers from it. It asks no service and starts no agent:
+it reads the files that the agents keep themselves, and of those only the ones that changed in these days.
+
+| Agent | Tokens from | Limits from |
+|---|---|---|
+| Claude Code | `~/.claude/projects` | what its status line reports, once `skein-agents-setup claude` has set that up |
+| Codex | `~/.codex/sessions` | the same files |
+| OpenCode | its database, with the `sqlite3` program, and the message files of older versions | not reported |
+| Gemini CLI | `~/.gemini/tmp` | not reported |
+
+- **The tokens include those read from and written to the cache,** which are most of them and cost less. So the number is not a
+  measure of cost.
+- **Unknown is not zero.** When files cannot be read, `days` and `models` are `null` and `usage_unknown` says why. When there
+  are no limits, `limits_unknown` says why. The reasons are fixed words, never an error's text.
+- **Conversations stay where they are.** The logs hold them, but only dates, model names and counts are taken out.
+- **The plan's name** comes from three fields of `~/.claude.json`. Nothing else about the account is taken from it.
+- **A limit is as old as the agent's last message.** One whose window has ended since is left out.
+
 ## Building it
 
 It is part of Skein's AI integration, so it is built only with that on: by the installer, by `skein-update` and when AI is
@@ -166,9 +192,10 @@ as JSON Schemas, and `contract/testdata/` has an example of each.
 | `task` | What the user asked for, where, and how to run it |
 | `context` | The notes found for a task: at most five short extracts, each with its source and date |
 | `result` | How an unattended task ended, in the agent's own words, and what it used |
-| `usage` | Tokens, cost and time |
+| `usage` | Tokens, cost and time of one task |
+| `agent-usage` | What one agent used in the last 7 days over every task, and how far its limits are |
 
-- **Unknown is said, not guessed.** In `usage`, `null` means that the agent did not report it. It never becomes zero. A
+- **Unknown is said, not guessed.** In `usage` and `agent-usage`, `null` means not known. It never becomes zero. A
   capability that is not listed counts as `unknown`.
 - **A claim is not a fact.** `summary` is what the agent says it did. Nobody checked it. Each entry of
   `checks` says whether the agent claims it or the Core saw it.
