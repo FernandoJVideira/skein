@@ -1,6 +1,6 @@
 import QtQuick
 
-// The clock panel: the date, a line of weather, the month and the notifications.
+// The clock panel: the date, a line of weather, the month, the reminders and the notifications.
 Panel {
   id: root
 
@@ -27,13 +27,17 @@ Panel {
     return result;
   }
 
-  // What the screen leaves for the notification cards, under everything else
-  readonly property real listRoom: screen.height - (Skein.barHeight + Skein.barInset + Skein.spaceXs) - Skein.spaceS - 2 * Skein.spaceM - above.height - list.headingHeight - 2 * Skein.spaceS
+  // What the screen leaves for the reminders and the notification cards, under everything else
+  readonly property real listRoom: screen.height - (Skein.barHeight + Skein.barInset + Skein.spaceXs) - Skein.spaceS - 2 * Skein.spaceM - above.height - list.headingHeight - 3 * Skein.spaceS
 
   panelWidth: Math.min(Skein.px(320), screen.width - 2 * Skein.spaceS)
   onOpenChanged: if (open) {
     monthOffset = 0;
     weatherPanel.refresh();
+  }
+
+  function addReminder(): void {
+    reminders.add();
   }
 
   component Line: Rectangle {
@@ -257,11 +261,19 @@ Panel {
     Line {}
   }
 
+  ReminderList {
+    id: reminders
+
+    open: root.open
+    // Leaves room for one notification card
+    listRoom: root.listRoom - reminders.fixedHeight - Skein.px(110)
+  }
+
   NotificationList {
     id: list
 
     open: root.open
     compact: true
-    listRoom: Math.min(460, root.listRoom)
+    listRoom: Math.min(460, root.listRoom - reminders.height)
   }
 }

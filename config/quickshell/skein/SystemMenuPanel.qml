@@ -1,15 +1,17 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
-// The system menu under Skein's logo. Log out, restart and shut down ask first.
+// The system menu under Skein's logo, with the user's own entries. Log out, restart and shut down ask first.
 Panel {
   id: root
 
   // "group" starts a new group; "ask" and "action" make an entry a question before it runs
-  readonly property var entries: [
+  readonly property var entries: builtin.concat(own, session)
+  readonly property var builtin: [
     {
       text: "About this computer",
-      command: "qs -c skein ipc call settings page about"
+      command: "qs -c skein ipc call settings page system"
     },
     {
       text: "Settings…",
@@ -27,10 +29,12 @@ Panel {
       group: true
     },
     {
-      text: "More…",
-      command: "skein-exec skein-menu",
-      keys: "Super Shift Space"
-    },
+      text: "Capture…",
+      command: "qs -c skein ipc call bar panel capture",
+      keys: "Super Ctrl C"
+    }
+  ]
+  readonly property var session: [
     {
       text: "Lock screen",
       command: "skein-exec skein-system-lock",
@@ -62,6 +66,9 @@ Panel {
     }
   ]
 
+  property var own: [] // from menu-items
+  // The most the entries may take before they scroll
+  readonly property real room: screen.height - (Skein.barHeight + Skein.barInset + Skein.spaceXs) - Skein.spaceS - 2 * Skein.spaceM
   property int selected: -1 // none, so a stray Enter does nothing
   property var question: null // the entry being asked about
   property int choice: 0 // 0 is Cancel, 1 the action
@@ -88,6 +95,37 @@ Panel {
       root.open = false;
     }
   }
+
+  // "Label<TAB>command" a line
+  function readOwn(content: string): void {
+    const result = [];
+    for (const line of content.split("\n")) {
+      const match = line.match(/^\t*([^\t]+)\t+(.*?)\t*$/);
+      if (match && match[2] !== "" && !match[1].startsWith("#")) {
+        result.push({
+          text: match[1],
+          command: match[2],
+          group: result.length === 0
+        });
+      }
+    }
+    own = result;
+  }
+
+  // Scroll so the keyboard selection stays visible
+  function reveal(): void {
+    const item = rows.itemAt(selected);
+    if (!item) {
+      return;
+    }
+    if (item.y < flick.contentY) {
+      flick.contentY = item.y;
+    } else if (item.y + item.height > flick.contentY + flick.height) {
+      flick.contentY = item.y + item.height - flick.height;
+    }
+  }
+
+  onSelectedChanged: reveal()
 
   function press(event: var): void {
     const enter = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key);
@@ -141,7 +179,18 @@ Panel {
     question = null;
     updateNote = "";
     updateProc.running = true;
+    flick.contentY = 0;
+    ownFile.reload();
     Qt.callLater(keys.forceActiveFocus);
+  }
+
+  FileView {
+    id: ownFile
+
+    path: `${Quickshell.env("XDG_CONFIG_HOME") || `${Skein.home}/.config`}/skein/menu-items`
+    printErrors: false
+    onLoaded: root.readOwn(text())
+    onLoadFailed: root.own = []
   }
 
   Process {
@@ -159,41 +208,55 @@ Panel {
     width: parent.width
     Keys.onPressed: event => root.press(event)
 
-    Column {
+    Flickable {
+      id: flick
+
       visible: root.question === null
       width: parent.width
+      height: Math.min(list.implicitHeight, root.room)
+      contentHeight: list.implicitHeight
+      clip: true
+      boundsBehavior: Flickable.StopAtBounds
 
-      Repeater {
-        model: root.entries
+      Column {
+        id: list
 
-        Column {
-          id: entry
+        width: parent.width
 
-          required property var modelData
-          required property int index
+        Repeater {
+          id: rows
 
-          width: parent.width
+          model: root.entries
 
-          Item {
-            visible: entry.modelData.group === true
+          Column {
+            id: entry
+
+            required property var modelData
+            required property int index
+
             width: parent.width
-            height: Skein.spaceS + 1
 
-            Rectangle {
-              anchors.verticalCenter: parent.verticalCenter
+            Item {
+              visible: entry.modelData.group === true
               width: parent.width
-              height: 1
-              color: Skein.line
-            }
-          }
+              height: Skein.spaceS + 1
 
-          PanelRow {
-            menu: true
-            text: entry.modelData.text
-            trailing: entry.modelData.update ? root.updateNote : (entry.modelData.keys ?? "")
-            highlighted: root.selected === entry.index
-            onPointed: root.selected = entry.index
-            onClicked: root.activate(entry.modelData)
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 1
+                color: Skein.line
+              }
+            }
+
+            PanelRow {
+              menu: true
+              text: entry.modelData.text
+              trailing: entry.modelData.update ? root.updateNote : (entry.modelData.keys ?? "")
+              highlighted: root.selected === entry.index
+              onPointed: root.selected = entry.index
+              onClicked: root.activate(entry.modelData)
+            }
           }
         }
       }

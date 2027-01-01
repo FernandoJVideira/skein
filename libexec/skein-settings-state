@@ -17,6 +17,39 @@ if [[ -n "$("$here/skein-hw-touchpad" 2>/dev/null)" ]]; then
   [[ -f "$toggles/hypr/touchpad-disabled.lua" ]] && touchpad=false || touchpad=true
 fi
 
+touchscreen=null
+if [[ -n "$("$here/skein-hw-touchscreen" 2>/dev/null)" ]]; then
+  [[ -f "$toggles/hypr/touchscreen-disabled.lua" ]] && touchscreen=false || touchscreen=true
+fi
+
+# A switched-off laptop screen is only listed by "monitors all"
+laptop_display=null
+mirror=null
+if "$here/skein-hw-external-monitors" 2>/dev/null &&
+  hyprctl monitors all -j 2>/dev/null | jq -e 'any(.[]; .name | contains("eDP"))' >/dev/null 2>&1; then
+  laptop_display=$(noflag hypr/internal-monitor-disable.lua)
+  mirror=$(flag hypr/internal-monitor-mirror.lua)
+fi
+
+encrypted=false
+lsblk -rno FSTYPE 2>/dev/null | grep -qx crypto_LUKS && encrypted=true
+
+# shellcheck source=/dev/null
+distro="$(. "${SKEIN_OS_RELEASE:-/etc/os-release}" 2>/dev/null && printf '%s' "${ID:-}")"
+mutable=false
+# shellcheck source=lib/distro.sh
+(source "$here/../lib/distro.sh" && distro_require_mutable) >/dev/null 2>&1 && mutable=true
+
+# What can be edited: the file, or its folder while there is no file. On NixOS some are read-only.
+editable=""
+for entry in hypr:.config/hypr/looknfeel.lua bindings:.config/hypr/bindings.lua hypridle:.config/hypr/hypridle.conf \
+  hyprsunset:.config/hypr/hyprsunset.conf bar:.config/quickshell/skein/Bar.qml compose:.XCompose \
+  tmux:.config/tmux/tmux.conf menuitems:.config/skein/menu-items; do
+  file="$HOME/${entry#*:}"
+  [[ -e $file ]] || file="${file%/*}"
+  [[ -w $file ]] && editable+="${entry%%:*} "
+done
+
 claude_hook=false
 [[ "$(jq -r ".statusLine.command // empty" "$HOME/.claude/settings.json" 2>/dev/null)" == */agents/skein-claude-statusline ]] && claude_hook=true
 
@@ -39,8 +72,18 @@ jq -nc \
   --arg profile "$(powerprofilesctl get 2>/dev/null)" \
   --arg profiles "$("$here/skein-powerprofiles-list" 2>/dev/null)" \
   --arg version "$("$here/skein-version" 2>/dev/null)" \
+  --argjson touchscreen "$touchscreen" \
+  --argjson laptopDisplay "$laptop_display" \
+  --argjson mirror "$mirror" \
+  --arg timezone "$(timedatectl show -p Timezone --value 2>/dev/null)" \
+  --argjson encrypted "$encrypted" \
+  --arg distro "$distro" \
+  --argjson mutable "$mutable" \
+  --arg editable "$editable" \
   '{idle: $idle, nightlight: $nightlight, screensaver: $screensaver, weather: $weather,
     updateCheck: $updateCheck, crashCapture: $crashCapture, gaps: $gaps, squareAspect: $squareAspect,
     touchpad: $touchpad, layout: $layout, agent: $agent, browser: $browser, terminal: $terminal,
     editor: $editor, profile: $profile, profiles: ($profiles | split("\n") | map(select(. != ""))),
-    version: $version, claudeHook: $claudeHook}'
+    version: $version, claudeHook: $claudeHook, touchscreen: $touchscreen,
+    laptopDisplay: $laptopDisplay, mirror: $mirror, timezone: $timezone, encrypted: $encrypted,
+    distro: $distro, mutable: $mutable, editable: ($editable | split(" ") | map(select(. != "")))}'

@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Appearance: theme, wallpaper, text size and terminal font.
+// Settings > Appearance: theme, wallpaper, text, motion and Liquid Glass.
 SettingsPage {
   id: root
 
@@ -21,10 +21,50 @@ SettingsPage {
   property string themeName: ""
   property string fontName: ""
   property var fonts: []
+  property var walls: [] // up to three, the current one first
+  property string fit: "cover"
 
   Component.onCompleted: {
     themeProc.running = true;
     fontProc.running = true;
+    wallProc.running = true;
+    fitProc.running = true;
+  }
+
+  function chooseWallpaper(key: string): void {
+    walls = walls.map(w => Object.assign({}, w, {
+        current: w.key === key
+      }));
+    Quickshell.execDetached([`${scripts}/skein-theme-bg-set`, key]);
+  }
+
+  // The theme commands of a terminal, on a theme picked from your own
+  function pickTheme(script: string, header: string): void {
+    backend.terminal(`'${scripts}/${script}' "$('${scripts}/skein-theme-list-user' | gum choose --header="${header}")"`);
+  }
+
+  Process {
+    id: wallProc
+
+    command: [`${root.scripts}/skein-backgrounds-data`]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          root.walls = JSON.parse(text.trim()).sort((a, b) => b.current - a.current).slice(0, 3);
+        } catch (e) {
+          // no pictures to show
+        }
+      }
+    }
+  }
+
+  Process {
+    id: fitProc
+
+    command: [`${root.scripts}/skein-wallpaper-fit`]
+    stdout: StdioCollector {
+      onStreamFinished: root.fit = text.trim() || "cover"
+    }
   }
 
   Process {
@@ -67,11 +107,138 @@ SettingsPage {
       onClicked: Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "themes", "open"])
     }
 
-    ButtonRow {
+    ActionRow {
+      label: "Your own themes"
+      description: "Themes from a link"
+      actions: [
+        {
+          text: "Add…",
+          run: () => root.backend.terminal(`'${root.scripts}/skein-theme-install' "$(gum input --placeholder="https://github.com/..." --header="Install user theme from repo URL:")"`)
+        },
+        {
+          text: "Update…",
+          run: () => root.pickTheme("skein-theme-update", "Update user theme:")
+        },
+        {
+          text: "Remove…",
+          run: () => root.pickTheme("skein-theme-remove", "Remove user theme:")
+        }
+      ]
+    }
+  }
+
+  SettingsSection {
+    title: "Wallpaper"
+
+    SettingsRow {
       label: "Wallpaper"
-      description: "Pictures, fill mode and your own folder"
-      buttonText: "Open…"
-      onClicked: root.backend.page = "wallpaper"
+      description: root.walls.find(w => w.current)?.label ?? ""
+
+      Row {
+        spacing: Skein.spaceS
+
+        Repeater {
+          model: root.walls
+
+          Rectangle {
+            id: wall
+
+            required property var modelData
+
+            width: Skein.px(46)
+            height: Skein.px(30)
+            radius: Skein.radiusInner
+            color: Skein.card
+            border.width: modelData.current ? 2 : 1
+            border.color: modelData.current ? Skein.accent : Skein.line
+
+            Image {
+              anchors.fill: parent
+              anchors.margins: 2
+              source: `file://${wall.modelData.preview}`
+              sourceSize: Qt.size(160, 100)
+              fillMode: Image.PreserveAspectCrop
+              asynchronous: true
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.chooseWallpaper(wall.modelData.key)
+            }
+          }
+        }
+
+        SmallButton {
+          anchors.verticalCenter: parent.verticalCenter
+          text: "All…"
+          onClicked: root.backend.page = "wallpaper"
+        }
+      }
+    }
+
+    ComboRow {
+      label: "Fill"
+      options: [
+        {
+          label: "Fill Screen",
+          value: "cover"
+        },
+        {
+          label: "Fit to Screen",
+          value: "contain"
+        },
+        {
+          label: "Stretch to Fill",
+          value: "fill"
+        },
+        {
+          label: "Tile",
+          value: "tile"
+        }
+      ]
+      current: root.fit
+      onChosen: value => {
+        root.fit = value;
+        Quickshell.execDetached([`${root.scripts}/skein-wallpaper-fit`, value]);
+      }
+    }
+  }
+
+  SettingsSection {
+    title: "Text and motion"
+
+    SettingsRow {
+      label: "Text size"
+      description: `${Skein.textSize} px`
+      height: Math.round(56 * Skein.textScale)
+
+      StepSlider {
+        width: Math.round(260 * Skein.textScale)
+        stops: root.textSizeStops.length
+        index: root.textStopIndex
+        onReleased: i => Quickshell.execDetached([`${root.scripts}/skein-display-text-size`, `${root.textSizeStops[i]}`])
+      }
+    }
+
+    ComboRow {
+      label: "Terminal font"
+      options: root.fonts
+      current: root.fontName
+      onOpenChanged: if (open && root.fonts.length === 0) {
+        fontListProc.running = true;
+      }
+      onChosen: value => {
+        root.fontName = value;
+        Quickshell.execDetached([`${root.scripts}/skein-font-set`, value]);
+      }
+    }
+
+    SwitchRow {
+      label: "Reduce motion"
+      description: "Windows and panels appear without moving or fading."
+      checked: Skein.reduceMotion
+      onToggled: value => Quickshell.execDetached([`${root.scripts}/skein-reduce-motion`, value ? "on" : "off"])
     }
   }
 
@@ -106,43 +273,6 @@ SettingsPage {
       onMoved: v => {
         Skein.glassBlur = 0.1 + Math.max(0, Math.min(1, v)) * Math.max(0, Math.min(1, v)) * 3.9;
         blurTimer.restart();
-      }
-    }
-  }
-
-  SettingsSection {
-    title: "Text"
-
-    SettingsRow {
-      label: "Text size"
-      description: `${Skein.textSize} px`
-      height: Math.round(56 * Skein.textScale)
-
-      StepSlider {
-        width: Math.round(260 * Skein.textScale)
-        stops: root.textSizeStops.length
-        index: root.textStopIndex
-        onReleased: i => Quickshell.execDetached([`${root.scripts}/skein-display-text-size`, `${root.textSizeStops[i]}`])
-      }
-    }
-
-    SwitchRow {
-      label: "Reduce motion"
-      description: "Windows and panels appear without moving or fading."
-      checked: Skein.reduceMotion
-      onToggled: value => Quickshell.execDetached([`${root.scripts}/skein-reduce-motion`, value ? "on" : "off"])
-    }
-
-    ComboRow {
-      label: "Terminal font"
-      options: root.fonts
-      current: root.fontName
-      onOpenChanged: if (open && root.fonts.length === 0) {
-        fontListProc.running = true;
-      }
-      onChosen: value => {
-        root.fontName = value;
-        Quickshell.execDetached([`${root.scripts}/skein-font-set`, value]);
       }
     }
   }

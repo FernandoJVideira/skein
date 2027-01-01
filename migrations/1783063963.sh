@@ -221,7 +221,6 @@ done
 echo "Copy hook samples"
 mkdir -p "$HOME/.config/skein/hooks"
 cp -rn "$SKEIN_PATH"/config/skein/hooks/. "$HOME/.config/skein/hooks/"
-cp -rn "$SKEIN_PATH"/config/skein/extensions "$HOME/.config/skein/"
 cp -rn "$SKEIN_PATH"/config/skein/themed "$HOME/.config/skein/"
 
 echo "Enable updated login and user services"

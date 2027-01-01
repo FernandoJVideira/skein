@@ -23,9 +23,9 @@ CLI_COMMANDS=(
   "theme||Open the theme select menu|run_menu_theme||"
   "share||Open the share menu|run_menu_share||"
   "capture||Open the capture menu|run_menu_capture||"
-  "power||Open the power menu|run_menu_power||"
+  "power||Open the power settings|run_menu_power||"
   "system||Open the system menu|run_menu_system||"
-  "font||Open the terminal fonts menu|run_menu_font||"
+  "font||Open the appearance settings|run_menu_font||"
   "keybindings||Open the keybindings menu|run_menu_keybindings||"
 )
 

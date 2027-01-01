@@ -54,6 +54,6 @@ BarItem {
       return `${capacity}%`;
     }
   }
-  onLeftClicked: Skein.run("skein-exec skein-menu power")
+  onLeftClicked: Skein.run("qs -c skein ipc call settings page power")
   onRightClicked: Skein.run('notify-send -u low "$(skeinctl info battery)"')
 }

@@ -32,6 +32,9 @@ BarItem {
     function onPanelRequested(name) {
       if (name === "calendar" && (calendar.open || root.barWindow.screen.name === Hyprland.focusedMonitor?.name)) {
         calendar.toggle();
+      } else if (name === "reminder" && (calendar.open || root.barWindow.screen.name === Hyprland.focusedMonitor?.name)) {
+        calendar.open = true;
+        calendar.addReminder();
       }
     }
   }

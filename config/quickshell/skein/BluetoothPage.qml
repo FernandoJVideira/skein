@@ -87,4 +87,15 @@ SettingsPage {
       }
     }
   }
+
+  SettingsSection {
+    title: "Repair"
+
+    ButtonRow {
+      label: "Bluetooth does not work"
+      description: "Lifts a block on the Bluetooth radio"
+      buttonText: "Turn on again"
+      onClicked: root.backend.run("skein-restart-bluetooth")
+    }
+  }
 }

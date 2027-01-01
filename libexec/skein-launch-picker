@@ -13,7 +13,6 @@ height=520
 lines=""
 markup=false
 preselect=0
-extra=""
 search=""
 
 while (($# > 0)); do
@@ -48,10 +47,6 @@ while (($# > 0)); do
     search="$2"
     shift
     ;;
-  --search-extra) # entries that only show up while searching: "<label>\t<parent path>\t<result>"
-    extra="$2"
-    shift
-    ;;
   --define | -D) shift ;; # Wofi-only options
   esac
   shift
@@ -65,7 +60,7 @@ if [[ $(qs -c skein ipc call picker isOpen 2>/dev/null) == true ]]; then
 fi
 
 if [[ $mode == drun ]]; then
-  exec qs -c skein ipc call picker open drun "$prompt" "$width" "$height" false 0 "" "" "" "$search" >/dev/null
+  exec qs -c skein ipc call picker open drun "$prompt" "$width" "$height" false 0 "" "" "$search" >/dev/null
 fi
 
 workdir=$(mktemp -d)
@@ -73,7 +68,7 @@ trap 'rm -rf "$workdir"' EXIT
 cat >"$workdir/items"
 mkfifo "$workdir/out"
 
-if ! qs -c skein ipc call picker open dmenu "$prompt" "$width" "$height" "$markup" "$preselect" "$workdir/items" "$workdir/out" "$extra" "$search" >/dev/null 2>&1; then
+if ! qs -c skein ipc call picker open dmenu "$prompt" "$width" "$height" "$markup" "$preselect" "$workdir/items" "$workdir/out" "$search" >/dev/null 2>&1; then
   echo "skein-launch-picker: the Quickshell shell is not running" >&2
   exit 1
 fi

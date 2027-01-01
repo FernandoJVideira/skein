@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "DisplayModel.js" as Model
 
-// Settings > Display: brightness, scale and nightlight of the focused monitor.
+// Settings > Display: arrangement, resolution, brightness, night light, laptop screen and screen sharing.
 SettingsPage {
   id: root
 
@@ -15,6 +15,9 @@ SettingsPage {
       displays: []
     })
   property int brightnessLive: -1
+  readonly property var sys: backend?.sysState ?? ({})
+  readonly property string sharePickerTool: `${scripts}/skein-share-picker`
+  property bool sharePicker: false
   readonly property var focusedDisplay: monitors.displays.find(d => d.focused) ?? null
   readonly property var scales: focusedDisplay ? Model.availableScales(scalePresets, focusedDisplay.width, focusedDisplay.height) : scalePresets
   readonly property int scaleIndex: focusedDisplay ? Model.matchingScaleIndex(scales, focusedDisplay.scale, focusedDisplay.width, focusedDisplay.height) : -1
@@ -125,6 +128,14 @@ SettingsPage {
 
   Process {
     id: brightnessProc
+  }
+
+  Process {
+    command: [root.sharePickerTool, "status"]
+    running: true
+    stdout: StdioCollector {
+      onStreamFinished: root.sharePicker = text.trim() === "enabled"
+    }
   }
 
   Timer {
@@ -283,6 +294,44 @@ SettingsPage {
       description: "Warmer screen colours (4000 K)"
       checked: root.backend?.sysState.nightlight ?? false
       onToggled: value => root.backend.set("nightlight", value, "skein-toggle-nightlight")
+    }
+  }
+
+  SettingsSection {
+    title: "Laptop screen"
+    visible: typeof root.sys.laptopDisplay === "boolean"
+
+    SwitchRow {
+      label: "Use the laptop screen"
+      description: "Only with another display connected"
+      checked: root.sys.laptopDisplay ?? true
+      onToggled: value => {
+        root.backend.set("laptopDisplay", value, "skein-hyprland-monitor-internal", [value ? "on" : "off"]);
+        refreshTimer.restart();
+      }
+    }
+
+    SwitchRow {
+      label: "Show the same picture on both"
+      checked: root.sys.mirror ?? false
+      onToggled: value => {
+        root.backend.set("mirror", value, "skein-hyprland-monitor-internal-mirror", [value ? "on" : "off"]);
+        refreshTimer.restart();
+      }
+    }
+  }
+
+  SettingsSection {
+    title: "Screen sharing"
+
+    SwitchRow {
+      label: "Skein’s own picker"
+      description: "Shows previews of your screens and windows"
+      checked: root.sharePicker
+      onToggled: value => {
+        root.sharePicker = value;
+        Quickshell.execDetached([root.sharePickerTool, value ? "enable" : "disable"]);
+      }
     }
   }
 }

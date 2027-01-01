@@ -518,14 +518,14 @@ SettingsPage {
       label: "Edit by hand"
       description: "~/.config/skein/bar-items.json: id, label, icon, text, script, interval, tooltip, onClick, onRightClick"
       buttonText: "Open"
-      onClicked: Skein.run("xdg-open \"$HOME/.config/skein/bar-items.json\"")
+      onClicked: root.backend.edit(`${Skein.home}/.config/skein/bar-items.json`)
     }
 
     ButtonRow {
-      label: "Main menu entries"
-      description: "~/.config/skein/menu-items: one \"Label, tab, command\" per line adds a Custom submenu to the Skein menu"
+      label: "Your own menu entries"
+      description: "~/.config/skein/menu-items: one \"Label, tab, command\" per line. They are shown in the menu under the logo."
       buttonText: "Open"
-      onClicked: Skein.run("xdg-open \"$HOME/.config/skein/menu-items\"")
+      onClicked: root.backend.edit(`${Skein.home}/.config/skein/menu-items`)
     }
   }
 

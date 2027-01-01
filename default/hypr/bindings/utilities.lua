@@ -1,10 +1,10 @@
 -- Menus.
 o.bind("SUPER + SPACE", "Launch apps", o.libexec("skein-menu apps"))
 o.bind("SUPER + CTRL + C", "Capture menu", o.libexec("skein-menu capture"))
-o.bind("SUPER + CTRL + H", "Hardware menu", o.libexec("skein-menu hardware"))
+o.bind("SUPER + CTRL + H", "Display settings", o.libexec("skein-menu hardware"))
 o.bind("SUPER + SHIFT + SPACE", "Skein menu", o.libexec("skein-menu"))
 o.bind("SUPER + SHIFT + code:201", "Skein menu", o.libexec("skein-menu"))
-o.bind("SUPER + ESCAPE", "System menu", o.libexec("skein-menu system"))
+o.bind("SUPER + ESCAPE", "Skein menu", o.libexec("skein-menu system"))
 o.bind("XF86PowerOff", "Power menu", o.libexec("skein-menu system"), { locked = true })
 o.bind("SUPER + K", "Show key bindings", o.libexec("skein-menu-keybindings"))
 o.bind("SUPER + ALT + K", "Show Tmux key bindings", o.libexec("skein-menu-tmux-keybindings"))
