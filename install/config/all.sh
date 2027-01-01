@@ -1,4 +1,5 @@
 source "$SKEIN_INSTALL/config/config.sh"
+source "$SKEIN_INSTALL/config/login-shell.sh"
 source "$SKEIN_INSTALL/config/theme.sh"
 source "$SKEIN_INSTALL/config/cursor.sh"
 source "$SKEIN_INSTALL/config/branding.sh"

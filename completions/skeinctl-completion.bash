@@ -1,5 +1,5 @@
 SKEIN_ROOT="$(
-  cd "$(dirname "${BASH_SOURCE[0]}")/.." &&
+  cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." &&
     pwd
 )"
 
@@ -15,9 +15,10 @@ _skeinctl_completion() {
 
   COMPREPLY=()
 
-  mapfile -t results < <(
-    "$SKEIN_ROOT/bin/skeinctl" __complete "$cur" "${COMP_WORDS[@]:1:prev_count}" 2>/dev/null
-  )
+  # Not mapfile, which Zsh does not have
+  while IFS= read -r line; do
+    results+=("$line")
+  done < <("$SKEIN_ROOT/bin/skeinctl" __complete "$cur" "${COMP_WORDS[@]:1:$prev_count}" 2>/dev/null)
 
   for line in "${results[@]}"; do
     if [[ "$line" == __skeinctl_compopt:* ]]; then

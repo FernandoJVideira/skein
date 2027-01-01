@@ -70,6 +70,20 @@ Update with `skeinctl update`. Updates pull over HTTPS, so they work without an 
 
 Stop Skein from the system menu (Super + Esc), which asks first, or with `skeinctl session logout`, which does not.
 
+## Shell
+
+New installations use Zsh, with history, completion, fuzzy search, suggestions, highlighting, the Starship prompt in the current theme's colors (a `~/.config/starship.toml` of your own wins) and aliases. The plugins ship with Skein, so nothing is downloaded. Your own aliases and settings go in `~/.zshrc.d/` (`~/.bashrc.d/` for Bash), which Skein leaves alone.
+
+Settings > Apps > Terminal changes the shell (or `skein-exec skein-shell zsh|bash`; not on NixOS, where the system configuration sets it) and turns on Vim keys on the command line. An update never changes your shell.
+
+## Windows, screens and Caps Lock
+
+New installations have gaps between windows, and you can drag a window's edge to resize it. Each screen runs its own resolution at the highest refresh rate it offers, with five workspaces. `Super + H/J/K/L` moves between windows, but while tmux, Neovim or Herdr runs in the foreground of kitty, Alacritty, foot or Ghostty it sends `Ctrl + H/J/K/L` to move between their panes, so use `Super + arrows` there to move between windows.
+
+Caps Lock is a normal Caps Lock. Settings > Input (or `skein-exec skein-caps-key caps|super|compose`) makes it a Super key or the Compose key, which types emoji and accents. As a Super key it is Caps Lock again while a game has focus, and `Super + Ctrl + F12` switches that by hand for a game Skein does not recognise.
+
+Updating changes none of your Hyprland files.
+
 ## Frequently Asked Questions
 
 Check out the [FAQ.md](FAQ.md).

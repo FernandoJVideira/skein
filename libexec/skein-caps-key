@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# What the Caps Lock key does (Settings > Input).
+#   skein-caps-key                      print the current choice
+#   skein-caps-key caps|super|compose   choose
+
+here="$(dirname "${BASH_SOURCE[0]}")"
+toggles="$HOME/.local/state/skein/toggles/hypr"
+
+case "${1:-}" in
+"")
+  for choice in caps super compose; do
+    if [[ -f $toggles/caps-key-$choice.lua ]]; then
+      echo "$choice"
+      exit 0
+    fi
+  done
+  # Nothing chosen: whatever the Hyprland configuration says
+  json="$(hyprctl getoption input:kb_options -j 2>/dev/null)" || exit 1
+  options="$(jq -er '.str // .value' <<<"$json" 2>/dev/null)" || exit 1
+  case ",${options// /}," in
+  *,compose:caps,*) echo compose ;;
+  *,caps:super,*) echo super ;;
+  *) echo caps ;;
+  esac
+  ;;
+caps | super | compose)
+  mkdir -p "$toggles"
+  rm -f "$toggles"/caps-key-*.lua "${XDG_RUNTIME_DIR:-/tmp}/skein-caps-forced"
+  cp --no-preserve=mode "$here/../default/hypr/toggles/caps-key-$1.lua" "$toggles/"
+  hyprctl reload >/dev/null
+  ;;
+*)
+  echo "Usage: skein-caps-key [caps|super|compose]" >&2
+  exit 1
+  ;;
+esac

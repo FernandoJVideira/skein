@@ -68,6 +68,27 @@ SettingsPage {
         Quickshell.execDetached(["sh", "-c", `sed -i 's/kb_layout *= *"[^"]*"/kb_layout = "${value}"/' '${root.inputFile}' && hyprctl reload`]);
       }
     }
+
+    ComboRow {
+      label: "Caps Lock key"
+      description: "Compose types emoji and accents from key sequences"
+      options: [
+        {
+          label: "Caps Lock",
+          value: "caps"
+        },
+        {
+          label: "Super key",
+          value: "super"
+        },
+        {
+          label: "Compose key",
+          value: "compose"
+        }
+      ]
+      current: root.sys.capsKey ?? ""
+      onChosen: value => root.backend.set("capsKey", value, "skein-caps-key", [value])
+    }
   }
 
   SettingsSection {

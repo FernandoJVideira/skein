@@ -93,7 +93,7 @@ Scope {
       label: "Input",
       group: "Devices",
       glyph: Skein.glyph(0xf11c),
-      keywords: "keyboard layout touchpad touchscreen mouse"
+      keywords: "keyboard layout touchpad touchscreen mouse caps lock super compose"
     },
     {
       key: "power",
@@ -107,7 +107,7 @@ Scope {
       label: "Apps",
       group: "Apps",
       glyph: Skein.glyph(0xf009),
-      keywords: "default browser terminal editor install remove flathub flatpak system packages web apps webapp tui"
+      keywords: "default browser terminal editor install remove flathub flatpak system packages web apps webapp tui shell zsh bash vim"
     },
     {
       key: "agents",

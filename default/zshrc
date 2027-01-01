@@ -1,0 +1,9 @@
+# Source the default Skein zsh config
+# (don't mess with these directly, just overwrite them in ~/.zshrc.d)
+. ~/.local/share/skein/default/zsh/rc
+
+# Source user zsh config
+for rc in "$HOME"/.zshrc.d/*(N-.); do
+  . "$rc"
+done
+unset rc

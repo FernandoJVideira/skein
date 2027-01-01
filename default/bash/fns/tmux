@@ -59,6 +59,8 @@ tdlm() {
   local ai2="$2"
   local base_dir="$PWD"
   local first=true
+  # Zsh fails on a pattern without a match
+  [[ -n ${ZSH_VERSION:-} ]] && setopt local_options null_glob
 
   # Rename the session to the current directory name (replace dots/colons which tmux disallows)
   tmux rename-session "$(basename "$base_dir" | tr '.:' '--')"
@@ -94,22 +96,22 @@ tsl() {
   local cmd="$2"
   local current_dir="${PWD}"
   local -a panes
+  local new_pane split_target
 
   tmux rename-window -t "$TMUX_PANE" "$(basename "$current_dir")"
 
   panes+=("$TMUX_PANE")
 
   while ((${#panes[@]} < count)); do
-    local new_pane
-    local split_target="${panes[-1]}"
+    split_target="${panes[-1]}"
     new_pane=$(tmux split-window -h -t "$split_target" -c "$current_dir" -P -F '#{pane_id}')
     panes+=("$new_pane")
-    tmux select-layout -t "${panes[0]}" tiled
+    tmux select-layout -t "$TMUX_PANE" tiled
   done
 
   for pane in "${panes[@]}"; do
     tmux send-keys -t "$pane" "$cmd" C-m
   done
 
-  tmux select-pane -t "${panes[0]}"
+  tmux select-pane -t "$TMUX_PANE"
 }

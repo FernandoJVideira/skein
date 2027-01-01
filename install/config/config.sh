@@ -11,6 +11,11 @@ if [[ -f ~/.bashrc ]] && ! cmp -s "$SKEIN_PATH/default/bashrc" ~/.bashrc; then
   mkdir -p "$backup_dir"
   cp -a ~/.bashrc "$backup_dir/bashrc"
 fi
+# A link is kept as a link, and what it points to is left alone
+if [[ -e ~/.zshrc || -L ~/.zshrc ]] && ! cmp -s "$SKEIN_PATH/default/zshrc" ~/.zshrc; then
+  mkdir -p "$backup_dir"
+  cp -a ~/.zshrc "$backup_dir/zshrc"
+fi
 [[ -d "$backup_dir" ]] && echo "Backed up existing configs to: $backup_dir"
 unset backup_dir file rel
 
@@ -18,5 +23,6 @@ unset backup_dir file rel
 mkdir -p ~/.config
 cp -R --no-preserve=mode "$SKEIN_PATH/config/." ~/.config/
 
-# Use default bashrc
+# Use default bashrc and zshrc
 cp --no-preserve=mode "$SKEIN_PATH/default/bashrc" ~/.bashrc
+cp --no-preserve=mode --remove-destination "$SKEIN_PATH/default/zshrc" ~/.zshrc

@@ -20,5 +20,10 @@ _prepend_path() {
 [[ -d "$HOME/.local/bin" ]] && _prepend_path "$HOME/.local/bin"
 unset -f _prepend_path
 
+# The prompt in the theme's colors, unless you chose a configuration of your own
+if [[ -z ${STARSHIP_CONFIG:-} && ! -e $HOME/.config/starship.toml && -f $HOME/.config/skein/current/theme/starship.toml ]]; then
+  export STARSHIP_CONFIG=$HOME/.config/skein/current/theme/starship.toml
+fi
+
 # Uncomment the following line if you don't like systemctl's auto-paging feature:
 export SYSTEMD_PAGER=

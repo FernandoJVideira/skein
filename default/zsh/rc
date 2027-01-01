@@ -1,0 +1,37 @@
+# Skein's zsh configuration. Nothing here may write into SKEIN_PATH: it can be read-only.
+SKEIN_PATH=$HOME/.local/share/skein
+
+export GPG_TTY=$TTY
+if (( $+commands[nvim] )); then
+  export EDITOR=${EDITOR:-nvim}
+  export VISUAL=${VISUAL:-$EDITOR}
+fi
+
+source $SKEIN_PATH/default/bash/envs
+if [[ -d $HOME/go/bin ]]; then
+  path+=($HOME/go/bin)
+fi
+
+if [[ -o interactive && -t 1 ]] && (( $+commands[fastfetch] )); then
+  () {
+    local args=()
+    # Without a configuration of your own, Skein's, and its logo until you have one
+    if [[ ! -e ${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch/config.jsonc ]]; then
+      args=(--config $SKEIN_PATH/config/fastfetch/config.jsonc)
+      [[ -e $HOME/.config/skein/branding/about.txt ]] || args+=(--file $SKEIN_PATH/icon.txt)
+    fi
+    fastfetch $args
+  }
+fi
+
+for _skein_part in history options zoxide completion fzf aliases bindings plugins prompt; do
+  source $SKEIN_PATH/default/zsh/$_skein_part.zsh
+done
+unset _skein_part
+
+if (( $+commands[mise] )); then
+  eval "$(mise activate zsh)"
+fi
+
+# The first prompt shows the last status
+true

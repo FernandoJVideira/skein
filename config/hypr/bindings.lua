@@ -24,10 +24,25 @@ hl.unbind("SUPER + F")
 hl.unbind("SUPER + SHIFT + F")
 hl.unbind("SUPER + ALT + K")
 
-o.bind("SUPER + H", "Focus on left window", hl.dsp.focus({ direction = "l" }))
-o.bind("SUPER + L", "Focus on right window", hl.dsp.focus({ direction = "r" }))
-o.bind("SUPER + K", "Focus on above window", hl.dsp.focus({ direction = "u" }))
-o.bind("SUPER + J", "Focus on below window", hl.dsp.focus({ direction = "d" }))
+-- While tmux, Neovim or Herdr runs in the foreground of a terminal, Super+H/J/K/L send it Ctrl+H/J/K/L
+-- to move between its panes. Otherwise they move between windows.
+local panes = require("default.hypr.panes")
+local terminals = { kitty = true, Alacritty = true, foot = true, ["com.mitchellh.ghostty"] = true }
+local function pane_or_window(key, direction)
+  return function()
+    local window = hl.get_active_window()
+    if window and terminals[window.class] and panes.takes_keys(window.pid) then
+      hl.dispatch(hl.dsp.send_shortcut({ mods = "CTRL", key = key }))
+    else
+      hl.dispatch(hl.dsp.focus({ direction = direction }))
+    end
+  end
+end
+
+o.bind("SUPER + H", "Focus on left window", pane_or_window("h", "l"))
+o.bind("SUPER + L", "Focus on right window", pane_or_window("l", "r"))
+o.bind("SUPER + K", "Focus on above window", pane_or_window("k", "u"))
+o.bind("SUPER + J", "Focus on below window", pane_or_window("j", "d"))
 o.bind("SUPER + SHIFT + H", "Swap window to the left", hl.dsp.window.swap({ direction = "l" }))
 o.bind("SUPER + SHIFT + L", "Swap window to the right", hl.dsp.window.swap({ direction = "r" }))
 o.bind("SUPER + SHIFT + K", "Swap window up", hl.dsp.window.swap({ direction = "u" }))

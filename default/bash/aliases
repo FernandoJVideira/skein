@@ -24,12 +24,12 @@ sff() {
 cd() {
   case "$1" in
   --help | -P | -L | -@ | -)
-    command cd "$@" || return 1
+    builtin cd "$@" || return 1
     return
     ;;
   esac
 
-  if command cd "$@" 2>/dev/null; then
+  if builtin cd "$@" 2>/dev/null; then
     return
   fi
 

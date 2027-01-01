@@ -95,6 +95,7 @@ xdg-user-dirs
 polkit
 zenity
 zoxide
+zsh
 hypridle
 hyprland
 hyprpicker
