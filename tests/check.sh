@@ -22,7 +22,7 @@
 #             made-up project in tests/usage, whose own checks fail before the work is done
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
-#   desktop   the network state is right without iw, and the menu asks before it ends the session
+#   desktop   the network state is right without iw, old menu names lead to their new places, reminders work
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
 #             logs no errors in its code. With AI off it never asks for agents or their usage. It runs from a copy
 #             of Skein that nothing may change

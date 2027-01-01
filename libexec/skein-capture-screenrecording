@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Start or stop screen recording
-# args=[--with-desktop-audio] [--with-microphone-audio] [--with-webcam] [--webcam-device=<device>] [--resolution=<size>] [--stop-recording]
+# args=[--list-webcams] [--with-desktop-audio] [--with-microphone-audio] [--with-webcam] [--webcam-device=<device>] [--resolution=<size>] [--stop-recording]
 
 # Env: SKEIN_SCREENRECORD_USE_PORTAL=true skips the built-in slurp picker and
 # uses gpu-screen-recorder's xdg-desktop-portal capture backend instead. The
@@ -14,6 +14,15 @@
 # Env: SKEIN_SCREENRECORD_DEBUG=true appends gpu-screen-recorder's stderr (and
 # the picker target it was launched with) to /tmp/skein-screenrecord.log so
 # users can attach a log when reporting capture failures.
+
+if [[ ${1:-} == --list-webcams ]]; then
+  command -v v4l2-ctl >/dev/null || exit 0
+  # A camera is a name line followed by its indented device nodes; the first video node is the one to use
+  v4l2-ctl --list-devices 2>/dev/null | awk '
+    /^[^ \t]/ { name = $0; sub(/:$/, "", name); next }
+    name != "" && /\/dev\/video/ { sub(/^[ \t]+/, ""); print $0 "\t" name; name = "" }'
+  exit 0
+fi
 
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${SKEIN_SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-$HOME/Videos}}"

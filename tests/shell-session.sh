@@ -30,6 +30,8 @@ qs -c skein -n >"$work/qs.log" 2>&1 &
 shell=$!
 
 wait_for 30 qs -c skein ipc call picker isOpen || fail "the shell does not answer"
+# skein-restart-bar asks like this, so the option must exist in this Quickshell
+[[ $(timeout 60 qs -c skein ipc --any-display call lock isLocked) == false ]] || fail "the shell does not say whether it is locked"
 # Settings is the largest part, and each of its pages is only read when it is opened
 for page in config/quickshell/skein/*Page.qml; do
   page="$(basename "$page" Page.qml)"
@@ -38,7 +40,7 @@ for page in config/quickshell/skein/*Page.qml; do
   sleep 1
 done
 # Panels of items on the bar and off it; check.sh looks for errors in the shell's log
-for panel in menu calendar audio bluetooth; do
+for panel in menu calendar audio bluetooth capture reminder; do
   timeout 60 qs -c skein ipc call bar panel "$panel" || fail "the panel $panel cannot be asked for"
   sleep 1
 done

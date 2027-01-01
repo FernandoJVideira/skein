@@ -83,14 +83,14 @@ Item {
       glyph: Skein.glyph(0xf0ec2)
       active: root.recording
       tooltip: active ? "Stop recording" : "Screen Recording"
-      onLeftClicked: Skein.run(root.recording ? "skein-exec skein-capture-screenrecording --stop-recording" : "skein-exec skein-menu screenrecord")
+      onLeftClicked: Skein.run(root.recording ? "skein-exec skein-capture-screenrecording --stop-recording" : "qs -c skein ipc call bar panel capture")
     }
 
     Indicator {
       glyph: Skein.glyph(0xf088c)
       active: root.reminders > 0
       tooltip: root.reminders > 0 ? `${root.reminders} reminder${root.reminders === 1 ? "" : "s"}` : "Set a reminder"
-      onLeftClicked: Skein.run(root.reminders > 0 ? "skein-exec skein-reminder show" : "skein-exec skein-menu reminder")
+      onLeftClicked: Skein.run(`qs -c skein ipc call bar panel ${root.reminders > 0 ? "calendar" : "reminder"}`)
     }
 
     Indicator {

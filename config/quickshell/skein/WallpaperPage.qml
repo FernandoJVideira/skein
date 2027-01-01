@@ -2,8 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Wallpaper, laid out like macOS: your displays on top, the current picture with its
-// fill mode, then grids of the theme's wallpapers and your own from ~/Pictures/Wallpapers/<theme>.
+// Settings > Appearance > Wallpaper, laid out like macOS: your displays on top, the current
+// picture, then grids of the theme's wallpapers and your own from ~/Pictures/Wallpapers/<theme>.
 SettingsPage {
   id: root
 
@@ -29,11 +29,6 @@ SettingsPage {
         current: w.key === wallpaper.key
       }));
     Quickshell.execDetached([`${scripts}/skein-theme-bg-set`, wallpaper.key]);
-  }
-
-  function setFit(mode: string): void {
-    fit = mode;
-    Quickshell.execDetached([`${scripts}/skein-wallpaper-fit`, mode]);
   }
 
   Component.onCompleted: {
@@ -146,6 +141,11 @@ SettingsPage {
     }
   }
 
+  SmallButton {
+    text: "‹ Appearance"
+    onClicked: root.backend.page = "appearance"
+  }
+
   // Displays
   Row {
     anchors.horizontalCenter: parent.horizontalCenter
@@ -195,30 +195,6 @@ SettingsPage {
     SettingsRow {
       label: root.current ? root.current.label : "No wallpaper"
       description: root.themeName ? `Theme: ${root.themeName}` : ""
-    }
-
-    ComboRow {
-      label: "Fill"
-      options: [
-        {
-          label: "Fill Screen",
-          value: "cover"
-        },
-        {
-          label: "Fit to Screen",
-          value: "contain"
-        },
-        {
-          label: "Stretch to Fill",
-          value: "fill"
-        },
-        {
-          label: "Tile",
-          value: "tile"
-        }
-      ]
-      current: root.fit
-      onChosen: value => root.setFit(value)
     }
   }
 

@@ -180,7 +180,15 @@ PanelWindow {
     target: Skein
 
     function onPanelRequested(name) {
-      const id = name === "calendar" ? "clock" : name;
+      // Not a bar item: made the first time it is asked for
+      if (name === "capture") {
+        if (capture.item?.open || bar.screen.name === Hyprland.focusedMonitor?.name) {
+          capture.active = true;
+          capture.item.toggle();
+        }
+        return;
+      }
+      const id = name === "calendar" || name === "reminder" ? "clock" : name;
       if (bar.screen.name !== Hyprland.focusedMonitor?.name || Skein.sectionOf(id) !== "" || bar.offBar.includes(id)) {
         return;
       }
@@ -191,6 +199,14 @@ PanelWindow {
         }
         Skein.panelRequested(name);
       });
+    }
+  }
+
+  LazyLoader {
+    id: capture
+
+    CapturePanel {
+      barWindow: bar
     }
   }
 

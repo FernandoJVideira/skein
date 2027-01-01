@@ -41,10 +41,9 @@ parse_systemd_timespan() {
   echo "$total"
 }
 
-show_reminders() {
-  local timers timer next next_seconds uptime remaining body=""
-  local reminder_dir="${XDG_RUNTIME_DIR:-/tmp}/skein-reminders"
-  local reminder_message=""
+# One "at<TAB>unit<TAB>minutes<TAB>seconds left" line for each pending reminder, soonest first
+list_reminders() {
+  local timers timer next next_seconds uptime unit minutes set_at
 
   timers=$(systemctl --user list-timers --all --no-legend --no-pager "skein-reminder-*.timer" 2>/dev/null | awk '{ print $(NF - 1) }')
   uptime=${SECONDS_SINCE_BOOT:-$(awk '{ print int($1) }' /proc/uptime)}
@@ -56,26 +55,58 @@ show_reminders() {
     next_seconds=$(parse_systemd_timespan "$next")
     ((next_seconds <= uptime)) && continue
 
-    remaining=$((next_seconds - uptime))
-    reminder=${timer%.timer}
-    reminder=${reminder#skein-reminder-}
-    set_at=${reminder##*-}
-    reminder_minutes=${reminder%%m-*}
-    reminder_message=""
-    [[ -f $reminder_dir/${timer%.timer}.message ]] && reminder_message=$(<"$reminder_dir/${timer%.timer}.message")
+    unit=${timer%.timer}
+    set_at=${unit##*-}
+    minutes=${unit#skein-reminder-}
+    minutes=${minutes%%m-*}
+    printf '%s\t%s\t%s\t%s\n' "$((set_at + 10#$minutes * 60))" "$unit" "$minutes" "$((next_seconds - uptime))"
+  done | sort -n
+}
 
-    if [[ -n $reminder_message ]]; then
-      body+="$reminder_message in $(format_remaining $remaining) ($(date -d "@$((set_at + reminder_minutes * 60))" +%-H:%M))"$'\n'
-    else
-      body+="${reminder_minutes}-min reminder in $(format_remaining $remaining) ($(date -d "@$((set_at + reminder_minutes * 60))" +%-H:%M))"$'\n'
-    fi
-  done
+reminder_message() {
+  local file="${XDG_RUNTIME_DIR:-/tmp}/skein-reminders/$1.message"
+  if [[ -f $file ]]; then
+    cat "$file"
+  fi
+}
+
+show_reminders() {
+  local list at unit minutes remaining message body=""
+
+  list=$(list_reminders)
+  while IFS=$'\t' read -r at unit minutes remaining; do
+    [[ -z $unit ]] && continue
+    message=$(reminder_message "$unit")
+    body+="${message:-${minutes}-min reminder} in $(format_remaining "$remaining") ($(date -d "@$at" +%-H:%M))"$'\n'
+  done <<<"$list"
 
   if [[ -z $body ]]; then
     skein_run skein-notification-send "󰔛" "Upcoming reminders" "No outstanding reminders" -u low
   else
     skein_run skein-notification-send "󰔛" "Upcoming reminders" "${body%$'\n'}" -u low
   fi
+}
+
+json_reminders() {
+  local list at unit minutes remaining
+
+  list=$(list_reminders)
+  while IFS=$'\t' read -r at unit minutes remaining; do
+    [[ -z $unit ]] && continue
+    jq -n --arg id "$unit" --arg message "$(reminder_message "$unit")" --argjson at "$at" '{id: $id, message: $message, at: $at}'
+  done <<<"$list" | jq -s .
+}
+
+cancel_reminder() {
+  local unit=$1
+
+  if [[ ! $unit =~ ^skein-reminder-[0-9]+m-[0-9]+$ ]]; then
+    echo "Usage: skein-reminder cancel <id>"
+    exit 1
+  fi
+
+  systemctl --user stop "$unit.timer" "$unit.service" 2>/dev/null || true
+  rm -f "${XDG_RUNTIME_DIR:-/tmp}/skein-reminders/$unit.message"
 }
 
 clear_reminders() {
@@ -97,6 +128,14 @@ show | list)
   show_reminders
   exit 0
   ;;
+json)
+  json_reminders
+  exit 0
+  ;;
+cancel)
+  cancel_reminder "${2:-}"
+  exit 0
+  ;;
 clear)
   clear_reminders
   exit 0
@@ -111,6 +150,8 @@ custom_message="$message"
 if [[ -z $minutes ]] || [[ ! $minutes =~ ^[0-9]+$ ]] || ((minutes == 0)); then
   echo "Usage: skein-reminder <minutes> [message]"
   echo "       skein-reminder show"
+  echo "       skein-reminder json"
+  echo "       skein-reminder cancel <id>"
   echo "       skein-reminder clear"
   exit 1
 fi

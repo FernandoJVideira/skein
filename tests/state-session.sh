@@ -175,6 +175,43 @@ echo '{"textSize": 14, "barLayout": {}, "clockStyle": "day", "controlCenter": tr
 bar_is '. == {"textSize": 14}'
 rm "$shell_json"
 
+# An untouched menu.sh of the old menu says nothing; your own is reported, and neither is touched
+extensions="$HOME/.config/skein/extensions/menu.sh"
+menu_migration() { SKEIN_PATH="$skein" bash "$skein/migrations/1798850000.sh" 2>/dev/null; }
+reports() { menu_migration | grep 'does not read' >/dev/null; }
+rm -f "$extensions"
+if reports; then fail "the migration reports a missing menu.sh"; fi
+mkdir -p "${extensions%/*}"
+cat >"$extensions" <<'SHIPPED'
+# Overwrite parts of the skein-menu with user-specific submenus.
+# See $SKEIN_PATH/libexec/skein-menu for functions that can be overwritten.
+#
+# WARNING: Overwritten functions will obviously not be updated when Skein changes.
+#
+# Example of minimal system menu:
+#
+# show_system_menu() {
+#   case $(menu "System" "  Lock\n󰐥  Shutdown") in
+#   *Lock*) skein_run skein-system-lock ;;
+#   *Shutdown*) skein_run skein-system-shutdown ;;
+#   *) back_to show_main_menu ;;
+#   esac
+# }
+#
+# Example of overriding just the about menu action: (Using zsh instead of bash (default))
+#
+# show_about() {
+#   skein_exec skein-launch-or-focus-tui "zsh -c 'fastfetch; read -k 1'"
+# }
+SHIPPED
+if reports; then fail "the migration reports the menu.sh that Skein shipped"; fi
+echo '# mine' >>"$extensions"
+cp "$extensions" "$HOME/menu.sh.before"
+for _ in 1 2; do reports || fail "the migration does not report your menu.sh"; done
+cmp "$HOME/menu.sh.before" "$extensions" || fail "the migration changes your menu.sh"
+rm "$extensions" "$HOME/menu.sh.before"
+rm -f "$bar_qml".bak.*
+
 if grep -rIlF "$package" "$HOME"; then fail "these files name the package's own folder"; fi
 if find "$HOME" -type l -lname "$package*" ! -path "$skein" | grep .; then fail "these links go to the package's own folder"; fi
 if find "$HOME" ! -type l ! -perm -u+w | grep .; then fail "these copies are read-only"; fi

@@ -330,4 +330,15 @@ SettingsPage {
       }
     }
   }
+
+  SettingsSection {
+    title: "Repair"
+
+    ButtonRow {
+      label: "Wi-Fi does not work"
+      description: "Lifts a block on the Wi-Fi radio"
+      buttonText: "Turn on again"
+      onClicked: root.backend.run("skein-restart-wifi")
+    }
+  }
 }

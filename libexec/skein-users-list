@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 
-# Print the human accounts on this machine (UID 1000 and up), as JSON, for the Settings Users page.
+# Print the human accounts on this machine, as JSON, for the Settings Users page: UID 1000 and up, without
+# those whose shell is nologin or false, such as the Nix build users.
 
 admins="$(getent group wheel | cut -d: -f4)"
 
-getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print }' | while IFS=: read -r name _ uid _ gecos home shell; do
+getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(^|\/)(nologin|false)$/' | while IFS=: read -r name _ uid _ gecos home shell; do
   admin=false
   [[ ",$admins," == *",$name,"* ]] && admin=true
   jq -nc --arg name "$name" --argjson uid "$uid" --arg full "${gecos%%,*}" --arg home "$home" --arg shell "$shell" \

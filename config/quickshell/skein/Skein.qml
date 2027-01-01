@@ -106,6 +106,14 @@ Singleton {
   readonly property int normal: reduceMotion ? 0 : 200
   readonly property int easing: Easing.OutCubic
 
+  // Programs that not every system has; what needs a missing one is hidden. Empty until the first look
+  readonly property var tools: foundTools
+  property var foundTools: []
+
+  function refreshTools(): void {
+    toolsProc.running = true;
+  }
+
   // Skein's AI integration (Settings > Agents): on when the file skein-ai makes exists
   property bool ai: false
 
@@ -392,6 +400,20 @@ Singleton {
       }
     }
     onLoadFailed: root.customItems = []
+  }
+
+  Process {
+    id: toolsProc
+
+    running: true
+    command: ["bash", "-c", `
+      for tool in flatpak tesseract ffmpeg; do command -v $tool >/dev/null && echo $tool; done
+      { command -v localsend || command -v localsend_app; } >/dev/null && echo localsend
+      flatpak info com.dec05eba.gpu_screen_recorder >/dev/null 2>&1 && echo recorder
+    `]
+    stdout: StdioCollector {
+      onStreamFinished: root.foundTools = text.split("\n").filter(line => line !== "")
+    }
   }
 
   // Liquid Glass settings: enabled=1 / blur=1.0 (written by skein-glass)

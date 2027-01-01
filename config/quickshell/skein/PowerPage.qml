@@ -1,10 +1,15 @@
 import QtQuick
 
-// Settings > Power & Idle: power profile, idle lock, screensaver, update checks.
+// Settings > Power & Lock: power profile, idle lock and screensaver.
 SettingsPage {
   id: root
 
   readonly property var sys: backend?.sysState ?? ({})
+
+  // Each choice opens a window: an editor, a file picker or the screensaver itself
+  function screensaver(choice: string): void {
+    backend.external([`${Skein.skeinPath}/libexec/skein-branding-screensaver`, choice], false);
+  }
 
   SettingsSection {
     title: "Power"
@@ -22,7 +27,7 @@ SettingsPage {
   }
 
   SettingsSection {
-    title: "Idle"
+    title: "When you are away"
 
     SwitchRow {
       label: "Lock when idle"
@@ -37,13 +42,22 @@ SettingsPage {
       onToggled: value => root.backend.set("screensaver", value, "skein-toggle-screensaver")
     }
 
-    ButtonRow {
-      label: "Lock now"
-      buttonText: "Lock"
-      onClicked: {
-        root.backend.close();
-        root.backend.run("skein-system-lock");
-      }
+    ActionRow {
+      label: "Screensaver text or picture"
+      actions: [
+        {
+          text: "Edit text",
+          run: () => root.screensaver("text")
+        },
+        {
+          text: "Picture…",
+          run: () => root.screensaver("image")
+        },
+        {
+          text: "Default",
+          run: () => root.screensaver("reset")
+        }
+      ]
     }
   }
 }

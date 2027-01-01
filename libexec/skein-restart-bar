@@ -5,4 +5,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
 # Restart the top bar
 
+# Restarting a locked bar crashes the lock screen and locks you out
+if [[ $(timeout 5 qs -c skein ipc --any-display call lock isLocked 2>/dev/null) == true ]]; then
+  echo "The screen is locked, so the bar is not restarted. The new bar comes at your next login." >&2
+  exit 0
+fi
+
 systemctl --user restart skein-bar.service

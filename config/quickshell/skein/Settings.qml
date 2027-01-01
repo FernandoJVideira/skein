@@ -16,126 +16,141 @@ Scope {
   property string page: "appearance"
   property string query: ""
 
+  // A page with a parent is not in the sidebar: its parent's row is the highlighted one, and holds its search words
   readonly property var pages: [
     {
       key: "network",
       label: "Network",
       group: "Connections",
       glyph: Skein.glyph(0xf1eb),
-      keywords: "wifi internet ethernet"
+      keywords: "wifi internet ethernet dns speed test ping repair restart turn on again"
     },
     {
       key: "bluetooth",
       label: "Bluetooth",
       group: "Connections",
       glyph: Skein.glyph(0xf00af),
-      keywords: "devices pair headphones"
+      keywords: "devices pair headphones repair restart turn on again"
     },
     {
       key: "appearance",
       label: "Appearance",
       group: "Desktop",
       glyph: Skein.glyph(0xf1fc),
-      keywords: "theme wallpaper background text size font colors reduce motion animation"
+      keywords: "theme style wallpaper background picture image folder fill fit text size font terminal colors reduce motion animation liquid glass install update remove"
     },
     {
       key: "wallpaper",
       label: "Wallpaper",
       group: "Desktop",
       glyph: Skein.glyph(0xf03e),
-      keywords: "background picture image folder fill fit"
+      parent: "appearance"
     },
     {
       key: "menubar",
-      label: "Menu Bar",
+      label: "Menu Bar & Dock",
       group: "Desktop",
       glyph: Skein.glyph(0xf035c),
-      keywords: "top bar control center notification center clock tray cpu battery indicators weather"
+      keywords: "top bar control center notification center clock tray cpu battery indicators weather menu entries custom items dock launcher pinned apps magnification auto hide taskbar running icon pack"
     },
     {
       key: "dock",
-      label: "Dock",
+      label: "Menu Bar & Dock",
       group: "Desktop",
-      glyph: Skein.glyph(0xf0e4),
-      keywords: "apps launcher pinned magnification auto hide taskbar running"
+      glyph: Skein.glyph(0xf035c),
+      parent: "menubar"
     },
     {
       key: "windows",
       label: "Windows",
       group: "Desktop",
       glyph: Skein.glyph(0xf2d0),
-      keywords: "tiling layout gaps bar notifications"
+      keywords: "tiling layout gaps square dwindle scrolling hyprland"
+    },
+    {
+      key: "notifications",
+      label: "Notifications",
+      group: "Desktop",
+      glyph: Skein.glyph(0xf0f3),
+      keywords: "silence sound do not disturb alerts"
     },
     {
       key: "display",
       label: "Display",
       group: "Devices",
       glyph: Skein.glyph(0xf0379),
-      keywords: "brightness scale resolution monitor nightlight"
+      keywords: "brightness scale resolution refresh rate arrangement monitor nightlight night light laptop screen mirror same picture screen sharing share picker"
     },
     {
       key: "audio",
-      label: "Audio",
+      label: "Sound",
       group: "Devices",
       glyph: Skein.glyph(0xf028),
-      keywords: "sound volume output input microphone speaker mute"
+      keywords: "audio volume output input microphone speaker mute repair restart pipewire"
     },
     {
       key: "input",
       label: "Input",
       group: "Devices",
       glyph: Skein.glyph(0xf11c),
-      keywords: "keyboard layout touchpad mouse"
+      keywords: "keyboard layout touchpad touchscreen mouse"
     },
     {
       key: "power",
-      label: "Power & Idle",
+      label: "Power & Lock",
       group: "Devices",
       glyph: Skein.glyph(0xf0e7),
-      keywords: "battery profile lock screensaver sleep idle"
+      keywords: "battery profile lock screensaver sleep idle away logo text picture"
     },
     {
-      key: "defaults",
-      label: "Defaults",
+      key: "apps",
+      label: "Apps",
       group: "Apps",
-      glyph: Skein.glyph(0xf02e),
-      keywords: "browser terminal editor agent default apps"
+      glyph: Skein.glyph(0xf009),
+      keywords: "default browser terminal editor install remove flathub flatpak system packages web apps webapp tui"
     },
     {
       key: "agents",
       label: "Agents",
       group: "Apps",
       glyph: Skein.glyph(0xf06a9),
-      keywords: "claude codex opencode ai limits usage tokens default agent"
+      keywords: "claude codex opencode ai limits usage tokens default agent crash"
+    },
+    {
+      key: "users",
+      label: "Users & Security",
+      group: "System",
+      glyph: Skein.glyph(0xf0c0),
+      keywords: "accounts avatar password administrator fingerprint fido2 security key disk drive encryption"
     },
     {
       key: "system",
       label: "System",
       group: "System",
       glyph: Skein.glyph(0xf013),
-      keywords: "updates weather crash logout reboot shutdown"
+      keywords: "software updates time zone timezone about computer os version hardware name memory storage help learn skein hyprland zsh bash neovim tmux"
     },
     {
-      key: "users",
-      label: "Users",
+      key: "advanced",
+      label: "Advanced",
       group: "System",
-      glyph: Skein.glyph(0xf0c0),
-      keywords: "accounts avatar password administrator"
-    },
-    {
-      key: "about",
-      label: "About",
-      group: "System",
-      glyph: Skein.glyph(0xf05a),
-      keywords: "computer os version hardware logo"
+      glyph: Skein.glyph(0xf0ad),
+      keywords: "config files edit restore restart hyprland keybindings keyboard shortcuts hypridle hyprsunset night light menu bar quickshell xcompose compose key tmux plymouth start-up screen menu entries"
     }
   ]
+  readonly property var oldNames: ({
+      defaults: "apps",
+      about: "system"
+    })
 
   readonly property var visiblePages: {
     const q = query.trim().toLowerCase();
-    return q === "" ? pages : pages.filter(p => p.label.toLowerCase().includes(q) || p.keywords.includes(q));
+    return pages.filter(p => !p.parent && (q === "" || p.label.toLowerCase().includes(q) || p.keywords.includes(q)));
   }
-  readonly property string pageTitle: pages.find(p => p.key === page)?.label ?? ""
+  readonly property var currentPage: pages.find(p => p.key === page)
+  readonly property string pageTitle: currentPage?.label ?? ""
+  readonly property string sidebarKey: currentPage?.parent ?? page
+  readonly property bool tabbed: page === "menubar" || page === "dock"
 
   // Switch and default states from skein-settings-state, re-read after every change
   property var sysState: ({})
@@ -225,9 +240,19 @@ Scope {
     }
   }
 
+  function terminal(command: string): void {
+    external([`${Skein.skeinPath}/libexec/skein-launch-floating-terminal-with-presentation`, command], false);
+  }
+
+  function edit(path: string): void {
+    external([`${Skein.skeinPath}/libexec/skein-launch-editor`, path], false);
+  }
+
+  // An unknown name keeps the page that was open last
   function open(name: string): void {
-    if (name) {
-      page = name;
+    const key = oldNames[name] ?? name;
+    if (pages.some(p => p.key === key)) {
+      page = key;
     }
     query = "";
     active = true;
@@ -238,6 +263,7 @@ Scope {
   }
 
   onActiveChanged: if (active) {
+    Skein.refreshTools();
     refresh();
   }
 
@@ -286,7 +312,7 @@ Scope {
       root.close();
     }
 
-    // Open on a page: appearance, wallpaper, display, audio, input, power, network, bluetooth, menubar, windows, dock, agents, defaults, system, users or about
+    // Open on a page: network, bluetooth, appearance, wallpaper, menubar, dock, windows, notifications, display, audio, input, power, apps, agents, users, system or advanced
     function page(name: string): void {
       root.open(name);
     }
@@ -534,7 +560,7 @@ Scope {
           boundsBehavior: Flickable.StopAtBounds
 
           function reveal(): void {
-            const row = pageRepeater.itemAt(root.visiblePages.findIndex(p => p.key === root.page));
+            const row = pageRepeater.itemAt(root.visiblePages.findIndex(p => p.key === root.sidebarKey));
             if (row && height > 0) {
               contentY = Math.max(0, Math.min(row.y, Math.max(contentY, row.y + row.height - height)));
             }
@@ -595,7 +621,7 @@ Scope {
                   width: parent.width
                   height: Math.round(32 * Skein.textScale)
                   radius: Skein.radiusInner
-                  color: root.page === entry.modelData.key ? Skein.selected : (rowMouse.containsMouse ? Skein.hover : "transparent")
+                  color: root.sidebarKey === entry.modelData.key ? Skein.selected : (rowMouse.containsMouse ? Skein.hover : "transparent")
 
                   // Plain glyph in the same Nerd Font the launcher categories use, no badge behind it
                   Text {
@@ -621,7 +647,7 @@ Scope {
                     color: Skein.foreground
                     font.family: Skein.fontFamily
                     font.pointSize: Skein.textBody
-                    font.weight: root.page === entry.modelData.key ? Font.Medium : Font.Normal
+                    font.weight: root.sidebarKey === entry.modelData.key ? Font.Medium : Font.Normal
                   }
 
                   MouseArea {
@@ -669,6 +695,38 @@ Scope {
         font.family: Skein.fontFamily
         font.pointSize: Skein.textLarge
         font.weight: Font.Medium
+      }
+
+      // Menu Bar and Dock are two tabs of one entry
+      Row {
+        id: tabs
+
+        visible: root.tabbed
+        anchors.top: title.bottom
+        anchors.topMargin: Skein.spaceM
+        anchors.left: title.left
+        spacing: Skein.spaceXs
+
+        Repeater {
+          model: [
+            {
+              key: "menubar",
+              label: "Menu bar"
+            },
+            {
+              key: "dock",
+              label: "Dock"
+            }
+          ]
+
+          SmallButton {
+            required property var modelData
+
+            text: modelData.label
+            highlighted: root.page === modelData.key
+            onClicked: root.page = modelData.key
+          }
+        }
       }
 
       // Dropdown list, drawn above the whole window so no card can clip or cover it
@@ -810,7 +868,7 @@ Scope {
       Loader {
         id: pageLoader
 
-        anchors.top: title.bottom
+        anchors.top: root.tabbed ? tabs.bottom : title.bottom
         anchors.topMargin: 20
         anchors.bottom: parent.bottom
         anchors.left: sidebar.right

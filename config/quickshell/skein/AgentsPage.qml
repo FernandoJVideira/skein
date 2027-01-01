@@ -186,6 +186,18 @@ SettingsPage {
   }
 
   SettingsSection {
+    title: "Crash help"
+    visible: Skein.ai
+
+    SwitchRow {
+      label: "Crash capture"
+      description: "Offer a diagnosis by your agent when a program crashes"
+      checked: root.sys.crashCapture ?? true
+      onToggled: value => root.backend.set("crashCapture", value, "skein-toggle-crash-capture")
+    }
+  }
+
+  SettingsSection {
     title: "Installed agents"
     // Hidden until there is a list, so that nothing is said to be missing while it loads
     visible: Skein.ai && root.agents.length > 0

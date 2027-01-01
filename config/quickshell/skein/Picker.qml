@@ -17,7 +17,6 @@ Scope {
   property bool markup: false
   property string outFile: ""
   property var items: []
-  property var extraItems: [] // only shown while searching
   property string query: ""
 
   readonly property string mono: Skein.monoFamily
@@ -76,14 +75,32 @@ Scope {
       cmd: [`${Skein.skeinPath}/libexec/skein-capture-screenshot`]
     },
     {
-      label: "Power Menu",
-      glyph: "\uf011",
-      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "system"]
+      label: "Record the Screen",
+      needs: "recorder",
+      glyph: "\uf03d",
+      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "screenrecord"]
     },
     {
-      label: "Skein Menu",
-      glyph: "\uf0c9",
-      cmd: [`${Skein.skeinPath}/libexec/skein-menu`]
+      label: "Share…",
+      needs: "localsend",
+      glyph: "\uf1e0",
+      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "share"]
+    },
+    {
+      label: "Convert a Picture or Video…",
+      needs: "ffmpeg",
+      glyph: "\uf0ec",
+      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "transcode"]
+    },
+    {
+      label: "Set a Reminder",
+      glyph: "\uf017",
+      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "reminder"]
+    },
+    {
+      label: "Power Menu",
+      glyph: "\uf011",
+      cmd: ["qs", "-c", "skein", "ipc", "call", "bar", "panel", "menu"]
     },
     {
       label: "Clear Clipboard History",
@@ -104,18 +121,7 @@ Scope {
     if (q === "") {
       return root.items;
     }
-    const direct = root.items.filter(item => item.plain.toLowerCase().includes(q));
-    // Deeper entries: those whose own name matches rank first, then ones matching their path
-    const ranked = root.extraItems.map(item => {
-      const name = item.plain.toLowerCase();
-      const rank = name.startsWith(q) ? 0 : (name.includes(q) ? 1 : (item.search.includes(q) ? 2 : 3));
-      return {
-        item: item,
-        rank: rank
-      };
-    }).filter(entry => entry.rank < 3);
-    ranked.sort((a, b) => a.rank - b.rank);
-    return direct.concat(ranked.map(entry => entry.item));
+    return root.items.filter(item => item.plain.toLowerCase().includes(q));
   }
 
   function rankByName(list: var, q: string): var {
@@ -168,7 +174,7 @@ Scope {
             sub: "",
             id: item.id
           })).filter(item => match(item.label)), q);
-    const actions = root.actionItems.filter(item => match(item.label)).map(item => ({
+    const actions = root.actionItems.filter(item => (!item.needs || Skein.tools.includes(item.needs)) && match(item.label)).map(item => ({
           type: "action",
           label: item.label,
           glyph: item.glyph,
@@ -346,35 +352,6 @@ Scope {
     }
   }
 
-  function glyphOf(text: string): var {
-    const glyph = text.match(/^([\uE000-\uF8FF]|[\uD800-\uDBFF][\uDC00-\uDFFF])\s+/);
-    return glyph;
-  }
-
-  function loadExtraItems(extraFile: string): void {
-    if (extraFile === "") {
-      root.extraItems = [];
-      return;
-    }
-    extraView.path = "";
-    extraView.path = extraFile;
-    root.extraItems = extraView.text().split("\n").filter(line => line !== "").map(line => {
-      const [left, parent = "", result = ""] = line.split("\t");
-      const glyph = root.glyphOf(left);
-      const label = glyph ? left.slice(glyph[0].length) : left;
-      return {
-        text: result,
-        label: label,
-        plain: label,
-        search: `${label} ${parent}`.toLowerCase(),
-        glyph: glyph ? glyph[1] : "",
-        trailing: parent,
-        id: "",
-        icon: ""
-      };
-    });
-  }
-
   // The installed apps. Quickshell scans the desktop entries in the background, so this is empty
   // until that is done; the Connections below fills the list in when it arrives.
   function appItems(): var {
@@ -456,7 +433,7 @@ Scope {
   IpcHandler {
     target: "picker"
 
-    function open(mode: string, prompt: string, width: int, height: int, markup: bool, preselect: int, itemsFile: string, outFile: string, extraFile: string, search: string): void {
+    function open(mode: string, prompt: string, width: int, height: int, markup: bool, preselect: int, itemsFile: string, outFile: string, search: string): void {
       if (root.active) {
         root.reply("");
       }
@@ -468,7 +445,6 @@ Scope {
       root.outFile = outFile;
       root.query = search;
       root.loadItems(itemsFile);
-      root.loadExtraItems(extraFile);
       root.pendingSelect = preselect > 0 && preselect <= root.items.length ? preselect - 1 : -1;
       root.scope = "all";
       root.fileResults = [];
@@ -476,6 +452,7 @@ Scope {
         clipProc.running = false;
         clipProc.running = true;
       }
+      Skein.refreshTools();
       root.active = true;
       if (root.pendingSelect >= 0) {
         spotList.currentIndex = root.pendingSelect;
@@ -496,13 +473,6 @@ Scope {
 
   FileView {
     id: itemsView
-
-    blockLoading: true
-    printErrors: false
-  }
-
-  FileView {
-    id: extraView
 
     blockLoading: true
     printErrors: false

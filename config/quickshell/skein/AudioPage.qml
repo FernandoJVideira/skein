@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Services.Pipewire
 
-// Settings > Audio: default output and input devices, volume and mute.
+// Settings > Sound: default output and input devices, volume and mute.
 SettingsPage {
   id: root
 
@@ -82,6 +82,16 @@ SettingsPage {
       checked: root.source?.audio ? !root.source.audio.muted : false
       enabled: root.source?.audio !== undefined && root.source?.audio !== null
       onToggled: value => root.source.audio.muted = !value
+    }
+  }
+
+  SettingsSection {
+    title: "Repair"
+
+    ButtonRow {
+      label: "Sound does not work"
+      buttonText: "Restart sound"
+      onClicked: root.backend.run("skein-restart-pipewire")
     }
   }
 }

@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Input: keyboard layout and touchpad.
+// Settings > Input: keyboard layout, touchpad and touchscreen.
 SettingsPage {
   id: root
 
@@ -79,6 +79,17 @@ SettingsPage {
       checked: root.sys.touchpad ?? false
       enabled: root.sys.touchpad !== null && root.sys.touchpad !== undefined
       onToggled: value => root.backend.set("touchpad", value, "skein-toggle-touchpad", [value ? "on" : "off"])
+    }
+  }
+
+  SettingsSection {
+    title: "Touchscreen"
+    visible: typeof root.sys.touchscreen === "boolean"
+
+    SwitchRow {
+      label: "Touchscreen"
+      checked: root.sys.touchscreen ?? false
+      onToggled: value => root.backend.set("touchscreen", value, "skein-toggle-touchscreen", [value ? "on" : "off"])
     }
   }
 }

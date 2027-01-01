@@ -2,11 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Users: list, add and remove accounts, administrator rights and passwords.
+// Settings > Users & Security: accounts, administrator rights, and how you sign in.
 // Changes go through polkit, so a password prompt appears for each one.
 SettingsPage {
   id: root
 
+  readonly property var sys: backend?.sysState ?? ({})
   readonly property string scripts: `${Skein.skeinPath}/libexec`
   property var users: []
   property string confirming: "" // account whose delete button was pressed once
@@ -16,10 +17,6 @@ SettingsPage {
 
   function q(text: string): string {
     return `'${text.replace(/'/g, "'\\''")}'`;
-  }
-
-  function terminal(command: string): void {
-    backend.external([`${scripts}/skein-launch-floating-terminal-with-presentation`, command], false);
   }
 
   function run(script: string, args: var): void {
@@ -115,10 +112,12 @@ SettingsPage {
         onAccepted: value => root.run("skein-user-fullname", [modelData.name, value])
       }
 
+      // Your own is under "Signing in"
       ButtonRow {
+        visible: !modelData.current
         label: "Password"
         buttonText: "Change…"
-        onClicked: root.terminal(`${root.scripts}/skein-user-password ${root.q(modelData.name)}`)
+        onClicked: root.backend.terminal(`${root.scripts}/skein-user-password ${root.q(modelData.name)}`)
       }
 
       ButtonRow {
@@ -176,11 +175,60 @@ SettingsPage {
       buttonText: "Create"
       enabled: root.nameValid
       onClicked: {
-        root.terminal(`${root.scripts}/skein-user-add ${root.q(newName.text)} ${root.q(newFull.text)} ${newAdmin.checked ? "admin" : "user"}`);
+        root.backend.terminal(`${root.scripts}/skein-user-add ${root.q(newName.text)} ${root.q(newFull.text)} ${newAdmin.checked ? "admin" : "user"}`);
         newName.text = "";
         newFull.text = "";
         newAdmin.checked = false;
       }
+    }
+  }
+
+  SettingsSection {
+    title: "Signing in"
+
+    ButtonRow {
+      label: "Your password"
+      buttonText: "Change…"
+      onClicked: root.backend.terminal("passwd")
+    }
+
+    ActionRow {
+      visible: root.sys.mutable ?? false
+      label: "Fingerprint"
+      actions: [
+        {
+          text: "Set up…",
+          run: () => root.backend.terminal(`${root.scripts}/skein-setup-security-fingerprint`)
+        },
+        {
+          text: "Remove",
+          run: () => root.backend.terminal(`${root.scripts}/skein-remove-security-fingerprint`)
+        }
+      ]
+    }
+
+    ActionRow {
+      visible: root.sys.mutable ?? false
+      label: "Security key"
+      description: "A FIDO2 key you plug in"
+      actions: [
+        {
+          text: "Set up…",
+          run: () => root.backend.terminal(`${root.scripts}/skein-setup-security-fido2`)
+        },
+        {
+          text: "Remove",
+          run: () => root.backend.terminal(`${root.scripts}/skein-remove-security-fido2`)
+        }
+      ]
+    }
+
+    ButtonRow {
+      visible: root.sys.encrypted ?? false
+      label: "Disk password"
+      description: "Unlocks the encrypted disk when the computer starts"
+      buttonText: "Change…"
+      onClicked: root.backend.terminal(`${root.scripts}/skein-drive-password`)
     }
   }
 }

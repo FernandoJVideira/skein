@@ -9,10 +9,12 @@ jobs:
   fedora:
     runs-on: ubuntu-latest
     container: fedora:44
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Install what the checks need
         run: |
+          # One slow mirror must not use up the job's time; the leading newline keeps these on lines of their own
+          printf '\nmax_parallel_downloads=20\nfastestmirror=True\n' >>/etc/dnf/dnf.conf
           dnf -y install dnf5-plugins
           for copr in lionheartp/Hyprland jdxcode/mise atim/starship; do dnf -y copr enable "$copr"; done
           dnf -y install git ShellCheck golang lua python3 jq sqlite quickshell qt6-qtdeclarative-devel \
