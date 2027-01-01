@@ -51,7 +51,7 @@ while (($#)); do
   case "$1" in -p) prompt=$2 ;; --search-extra) cp "$2" "$HOME/index" ;; esac
   shift
 done
-echo "$prompt $(head -n1 | cut -c4-)" >>"$HOME/asked"
+echo "$prompt $(sed '1!d; s/^[^ ]*  //')" >>"$HOME/asked"
 answer="$(head -n1 "$HOME/answers")"
 sed -i 1d "$HOME/answers"
 [[ -n $answer ]] && printf '%s\n' "$answer"
