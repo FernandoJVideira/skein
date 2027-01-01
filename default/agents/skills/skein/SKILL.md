@@ -55,7 +55,7 @@ on its own. A reload that fails to parse keeps the old shell running, so check
 - **Defaults**: `skein-default-agent|browser|terminal|editor <name>`; with no argument they print the current one.
 - **Coding agents**: `skein-default-agent <name>` only chooses an installed one. Install, update or remove with `skein-agent-core install|update|remove <name>`. `remove` always asks first; `install` and `update` ask only on Nix, where `skein-ai` shows the change to the system, and with mise they run without a question. So get the user's yes before you run any of the three. Signing in is `skein-agent-core login <name>` (Claude Code and Codex): leave it to the user. Start one that is not the default with `skein-agent --agent <name>`.
 - **Brightness / scale / text size**: `skein-brightness-display`, `skein-hyprland-monitor-scaling <1-4>`, `skein-display-text-size <9-20>`.
-- **Reduce motion**: `skein-reduce-motion on|off|get`.
+- **Animation speed**: `skein-motion get|off|fast|normal|slow`. `skein-reduce-motion on|off|get` is the on/off form (on is Off, off is Normal).
 - **Keybindings**: `default/hypr/bindings/*.lua`; the user's own go in `~/.config/hypr/bindings.lua`. Reload with `hyprctl reload`.
 - **Diagnostics**: `skein-debug --print --no-sudo` writes a system report; crashes are handled by the `diagnose-crash` skill.
 

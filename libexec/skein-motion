@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# How fast things move: the shell (motion in ~/.config/skein/shell.json), Hyprland and GTK apps.
+#   skein-motion get                       print off, fast, normal or slow
+#   skein-motion off|fast|normal|slow
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/skein/shell.json"
+
+get() {
+  # reduceMotion is the old setting, still there where no migration or change has removed it
+  local word
+  word="$(jq -r 'if .motion | IN("off", "fast", "normal", "slow") then .motion
+    elif .reduceMotion == true then "off" else "normal" end' "$config" 2>/dev/null)" || word=""
+  echo "${word:-normal}"
+}
+
+set_to() { # off|fast|normal|slow
+  local switch=off animations=true data='{}' state="${XDG_STATE_HOME:-$HOME/.local/state}/skein"
+  [[ $1 == off ]] && switch=on animations=false
+  mkdir -p "$(dirname "$config")" "$state"
+  # A file that cannot be read back holds settings: never replace it
+  if [[ -s $config ]] && ! data="$(jq -sec 'select(length == 1 and (.[0] | type) == "object") | .[0]' "$config" 2>/dev/null)"; then
+    echo "skein-motion: $config is not a JSON object, nothing changed" >&2
+    exit 1
+  fi
+  # Not joined by &&, where set -e would not stop at a failed save
+  jq --arg v "$1" '.motion = $v | del(.reduceMotion)' <<<"$data" >"$config.tmp"
+  mv "$config.tmp" "$config"
+  # Before the toggle, which reloads Hyprland
+  echo "$1" >"$state/motion"
+  gsettings set org.gnome.desktop.interface enable-animations "$animations" 2>/dev/null || true
+  "$(dirname "${BASH_SOURCE[0]}")/skein-hyprland-toggle" reduce-motion "$switch"
+}
+
+case "${1:-}" in
+get) get ;;
+off | fast | normal | slow) set_to "$1" ;;
+*)
+  echo "Usage: skein-motion get|off|fast|normal|slow" >&2
+  exit 1
+  ;;
+esac

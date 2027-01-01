@@ -136,5 +136,88 @@ for _ in 1 2; do
   [[ ! -e $HOME/asked-core ]] || fail "the shell asks skein-core for agents after AI is turned off"
 done
 
+# Panels open only on the screen Hyprland has focused, which sway does not have: a copy of the shell holds one
+cp -r "$HOME/.config/quickshell/skein" "$work/motion"
+cat >"$work/motion/shell.qml" <<'QML'
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+  PanelWindow {
+    id: bar
+
+    anchors.top: true
+    implicitHeight: 1
+  }
+
+  Panel {
+    id: panel
+
+    barWindow: bar
+  }
+
+  IpcHandler {
+    target: "test"
+
+    function toggle(): void {
+      panel.toggle();
+    }
+
+    function shown(): bool {
+      return panel.visible;
+    }
+
+    function speed(): int {
+      return Skein.normal;
+    }
+  }
+}
+QML
+qs -p "$work/motion" -n >"$work/motion.log" 2>&1 &
+panels=$!
+panel() { timeout 60 qs -p "$work/motion" ipc call test "$1"; }
+panel_is() { [[ $(panel shown) == "$1" ]]; }
+wait_for 30 qs -p "$work/motion" ipc call test shown || fail "the shell with a panel does not answer"
+export -f panel panel_is
+export work
+# Sway does not list layer surfaces, so a dismissal is seen on the bus
+gdbus monitor --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications >"$work/closed.log" 2>&1 &
+monitor=$!
+wait_for 10 grep -q 'is owned by' "$work/closed.log" || fail "the notifications cannot be watched"
+# 2 is "dismissed"
+closed() { grep -cF "NotificationClosed (uint32 $1, uint32 2)" "$work/closed.log"; }
+shell_json="$HOME/.config/skein/shell.json"
+for speed in slow:300 off:0; do
+  jq --arg v "${speed%:*}" '.motion = $v' "$shell_json" >"$work/shell.json" && mv "$work/shell.json" "$shell_json"
+  wait_for 20 bash -c '[[ $(panel speed) == "$0" ]]' "${speed#*:}" || fail "the shell does not take the speed ${speed%:*}"
+
+  panel toggle
+  panel_is true || fail "the panel does not open at ${speed%:*}"
+  sleep 1
+  panel toggle
+  wait_for 5 bash -c 'panel_is false' || fail "the panel does not go at ${speed%:*}"
+  panel toggle
+  sleep 1
+  panel toggle
+  panel toggle # again while it closes
+  sleep 1
+  panel_is true || fail "the panel does not open again while it closes at ${speed%:*}"
+  panel toggle
+  wait_for 5 bash -c 'panel_is false' || fail "the reopened panel does not go at ${speed%:*}"
+
+  id="$(gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify test 0 "" "Leaving" "" "[]" "{}" 60000)" || fail "no notification"
+  id="${id#*uint32 }"
+  id="${id%%,*}"
+  sleep 1
+  qs -c skein ipc call notifications dismiss || fail "the notification cannot be dismissed"
+  [[ $speed != slow:* ]] || qs -c skein ipc call notifications dismiss || fail "a second dismissal fails"
+  wait_for 5 grep -qF "NotificationClosed (uint32 $id, uint32 2)" "$work/closed.log" || fail "the dismissed notification stays at ${speed%:*}"
+  sleep 1
+  [[ $(closed "$id") == 1 ]] || fail "the notification is closed more than once at ${speed%:*}"
+done
+kill "$panels" "$monitor" 2>/dev/null
+! grep -E 'ReferenceError|TypeError|SyntaxError|is not a type|Failed to load' "$work/motion.log" || fail "the panel logged errors"
+
 kill -0 "$shell" 2>/dev/null || fail "the shell stopped by itself"
 echo "  $(timeout 60 qs -c skein ipc show | grep -c '^target') parts answer"

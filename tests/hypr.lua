@@ -32,7 +32,7 @@ end
 -- Records what the configuration asks Hyprland for
 local function hyprland(state)
   state = state or {}
-  local w = { config = {}, binds = {}, handlers = {}, monitors = {}, workspaces = {}, done = {}, changes = 0 }
+  local w = { config = {}, binds = {}, handlers = {}, monitors = {}, workspaces = {}, done = {}, animations = {}, changes = 0 }
   w.window, w.screens = state.window, state.screens or {}
 
   local function dsp(name)
@@ -96,6 +96,10 @@ local function hyprland(state)
       table.insert(w.done, command)
     end,
     env = function() end,
+    curve = function() end,
+    animation = function(rule)
+      w.animations[rule.leaf] = rule
+    end,
     window_rule = function() end,
   }
 
@@ -143,6 +147,38 @@ w = hyprland()
 load_config("looknfeel")
 check("blur with glass", w.config["decoration.blur.size"], nil)
 os.remove(home .. "/.config/skein/glass.conf")
+
+-- Animation speeds: the shell's word, and your own animations after it
+local function speeds(word, own)
+  os.remove(home .. "/.local/state/skein/motion")
+  if word then
+    write(home .. "/.local/state/skein/motion", word .. "\n")
+  end
+  local w = hyprland()
+  dofile(root .. "/default/hypr/looknfeel.lua")
+  if own then
+    assert(load(own))()
+  end
+  return w.animations.border.speed, w.animations.windows.speed
+end
+sh('mkdir -p "$HOME/.local/state/skein"')
+-- Never the state folder of whoever runs this
+require("default.hypr.paths").state_home = home .. "/.local/state"
+for _, case in ipairs({
+  { "off", 1.2, 2 },
+  { "fast", 0.72, 1.2 },
+  { "normal", 1.2, 2 },
+  { "slow", 1.8, 3 },
+  { "sideways", 1.2, 2 },
+  { false, 1.2, 2 },
+}) do
+  local fast, normal = speeds(case[1] or nil)
+  check("fast speed for " .. tostring(case[1]), fast, case[2])
+  check("normal speed for " .. tostring(case[1]), normal, case[3])
+end
+local _, mine = speeds("slow", 'hl.animation({ leaf = "windows", speed = 7 })')
+check("your own animation wins", mine, 7)
+os.remove(home .. "/.local/state/skein/motion")
 
 -- Pane keys, with a made-up /proc
 local function fake(pid, name, group, foreground, children, thread)

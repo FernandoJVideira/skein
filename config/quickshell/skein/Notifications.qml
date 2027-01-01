@@ -14,15 +14,19 @@ Scope {
 
   property int shownCount: 0
 
+  function items(): var {
+    return Array.from({
+      length: popups.count
+    }, (_, i) => popups.itemAt(i)).filter(item => item);
+  }
+
   function visibleItems(): var {
-    const out = [];
-    for (let i = 0; i < popups.count; i++) {
-      const item = popups.itemAt(i);
-      if (item && item.shown) {
-        out.push(item);
-      }
-    }
-    return out;
+    return root.items().filter(item => item.shown);
+  }
+
+  // The newest card that is not already on its way out by a dismissal or its action
+  function lastOpen(): var {
+    return root.visibleItems().filter(item => !item.going).pop();
   }
 
   // The popup window is only mapped while something is shown, so layout can't drive this
@@ -69,30 +73,21 @@ Scope {
     target: "notifications"
 
     function dismiss(): void {
-      const shown = root.visibleItems();
-      if (shown.length > 0) {
-        shown[shown.length - 1].notification.dismiss();
-      }
+      root.lastOpen()?.leave("dismiss");
     }
 
     function dismissAll(): void {
-      for (const n of [...server.trackedNotifications.values]) {
-        n.dismiss();
+      for (const item of root.items()) {
+        item.leave("dismiss");
       }
     }
 
     function dismissBySummary(summary: string): void {
-      const match = server.trackedNotifications.values.find(n => n.summary.includes(summary));
-      if (match) {
-        match.dismiss();
-      }
+      root.items().find(item => !item.going && item.notification.summary.includes(summary))?.leave("dismiss");
     }
 
     function invokeLast(): void {
-      const shown = root.visibleItems();
-      if (shown.length > 0) {
-        shown[shown.length - 1].activate();
-      }
+      root.lastOpen()?.leave("invoke");
     }
 
     // Bring back the newest popup that timed out
@@ -100,14 +95,8 @@ Scope {
       if (Skein.openList !== null) {
         return;
       }
-      for (let i = popups.count - 1; i >= 0; i--) {
-        const item = popups.itemAt(i);
-        if (item && !item.shown && !item.suppressed) {
-          item.expired = false;
-          item.restart();
-          return;
-        }
-      }
+      const item = root.items().filter(item => !item.suppressed && (!item.shown || item.leaving === "expire")).pop();
+      item?.revive();
     }
 
     function toggleSilenced(): bool {
@@ -132,7 +121,11 @@ Scope {
       right: Skein.spaceS
     }
     implicitWidth: root.popupWidth
-    implicitHeight: Math.max(1, Math.min(stack.childrenRect.height, 500))
+    // One height, so the window is not resized on every frame of a card leaving
+    implicitHeight: 500
+    mask: Region {
+      item: stack
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "skein-notifications"
@@ -143,6 +136,15 @@ Scope {
 
       width: parent.width
       spacing: Skein.spaceS
+
+      // Closes the gap a card leaves
+      move: Transition {
+        NumberAnimation {
+          property: "y"
+          duration: Skein.fast
+          easing.type: Skein.easing
+        }
+      }
 
       // Newest on top
       Repeater {
@@ -161,11 +163,49 @@ Scope {
           readonly property bool critical: notification.urgency === NotificationUrgency.Critical
           readonly property string iconSource: notification.image !== "" ? notification.image : (notification.appIcon !== "" ? Quickshell.iconPath(notification.appIcon, true) ?? "" : "")
 
-          function restart(): void {
-            expiry.restart();
+          property string leaving: "" // while it fades, what follows: "expire", "dismiss" or "invoke"
+          readonly property bool going: leaving === "dismiss" || leaving === "invoke"
+
+          // Every way out: a dismissal or action takes over from running out of time, not the other way round
+          function leave(how: string): void {
+            if (going) {
+              return;
+            }
+            const fading = leaving !== "";
+            leaving = how;
+            if (!shown || Skein.fast === 0) {
+              finish();
+            } else if (!fading) {
+              arriveFade.stop();
+              fade.restart();
+            }
           }
 
-          function activate(): void {
+          function finish(): void {
+            if (leaving === "invoke") {
+              act();
+            } else if (leaving === "dismiss") {
+              notification.dismiss();
+            } else {
+              expired = true;
+              leaving = "";
+              opacity = 1;
+            }
+          }
+
+          // New content, or asked back: it stays after all
+          function revive(): void {
+            fade.stop();
+            leaving = "";
+            opacity = 1;
+            expired = Skein.openList !== null;
+            // Restarting an interval of 0 would expire a critical one at once
+            if (expiry.interval > 0) {
+              expiry.restart();
+            }
+          }
+
+          function act(): void {
             if (notification.summary.includes("Welcome to Skein")) {
               Skein.run("skein-exec skein-menu-keybindings");
             } else {
@@ -191,6 +231,17 @@ Scope {
             root.recount();
           }
           Component.onDestruction: Qt.callLater(root.recount)
+
+          NumberAnimation {
+            id: fade
+
+            target: popup
+            property: "opacity"
+            to: 0
+            duration: Skein.fast
+            easing.type: Skein.easing
+            onFinished: popup.finish()
+          }
 
           // Slides in from the right when a notification arrives
           transform: Translate {
@@ -235,7 +286,7 @@ Scope {
 
             function onOpenListChanged() {
               if (Skein.openList !== null) {
-                popup.expired = true;
+                popup.leave("expire");
               }
             }
           }
@@ -245,13 +296,11 @@ Scope {
             target: popup.notification
 
             function onSummaryChanged() {
-              popup.expired = Skein.openList !== null;
-              expiry.restart();
+              popup.revive();
             }
 
             function onBodyChanged() {
-              popup.expired = Skein.openList !== null;
-              expiry.restart();
+              popup.revive();
             }
           }
 
@@ -262,7 +311,7 @@ Scope {
 
             interval: popup.critical ? 0 : (requested > 0 ? requested : root.defaultTimeout)
             running: interval > 0 && popup.shown
-            onTriggered: popup.expired = true
+            onTriggered: popup.leave("expire")
           }
 
           Row {
@@ -314,7 +363,7 @@ Scope {
           MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: mouse => mouse.button === Qt.RightButton ? popup.notification.dismiss() : popup.activate()
+            onClicked: mouse => popup.leave(mouse.button === Qt.RightButton ? "dismiss" : "invoke")
           }
         }
       }

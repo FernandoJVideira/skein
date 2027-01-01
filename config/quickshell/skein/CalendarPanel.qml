@@ -277,7 +277,8 @@ Panel {
   ReminderList {
     id: reminders
 
-    open: root.open
+    // Not open: the add form would close, and the panel shrink, while it fades
+    open: root.visible
     // Leaves room for one notification card
     listRoom: root.listRoom - reminders.fixedHeight - Skein.px(110)
   }

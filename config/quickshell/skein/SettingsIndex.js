@@ -7,7 +7,7 @@
 var pages = [
     {page: "network", label: "Network", words: "wifi internet ethernet dns speed test ping repair restart turn on again"},
     {page: "bluetooth", label: "Bluetooth", words: "devices pair headphones repair restart turn on again"},
-    {page: "appearance", label: "Appearance", words: "theme style wallpaper background picture image folder fill fit text size font terminal colors reduce motion animation liquid glass install update remove"},
+    {page: "appearance", label: "Appearance", words: "theme style wallpaper background picture image folder fill fit text size font terminal colors reduce motion animation speed liquid glass install update remove"},
     {page: "menubar", label: "Menu bar and dock", words: "top bar control center notification center clock tray cpu battery indicators weather menu entries custom items dock launcher pinned apps magnification auto hide taskbar running icon pack"},
     {page: "dock", label: "Menu bar and dock", words: ""},
     {page: "windows", label: "Windows", words: "tiling layout gaps square dwindle scrolling hyprland"},
@@ -49,7 +49,7 @@ var entries = [
     {page: "appearance", section: "Wallpaper", label: "Fill", words: "wallpaper fit stretch tile", needs: ""},
     {page: "appearance", section: "Text and motion", label: "Text size", words: "font size bigger scale zoom", needs: ""},
     {page: "appearance", section: "Text and motion", label: "Terminal font", words: "monospace typeface", needs: ""},
-    {page: "appearance", section: "Text and motion", label: "Reduce motion", words: "animations accessibility", needs: ""},
+    {page: "appearance", section: "Text and motion", label: "Animation speed", words: "reduce motion animations accessibility", needs: ""},
     {page: "appearance", section: "Liquid Glass", label: "Liquid Glass", words: "transparency blur effect", needs: ""},
     {page: "appearance", section: "Liquid Glass", label: "Blur", words: "glass transparency", needs: ""},
     {page: "menubar", section: "Look", label: "Height", words: "bar size panel", needs: ""},
