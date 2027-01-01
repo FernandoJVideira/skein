@@ -8,16 +8,40 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 source "$SKEIN_LIB_DIR/theme.sh"
 
 # List the installed themes as JSON for the Quickshell theme switcher.
-#   [{"name":"tokyo-night","label":"Tokyo Night","preview":"/…/preview.png","background":"/…/0-winding-road.webp","current":true}]
-# The preview is the theme's preview.png, or its first background when it has none.
+#   [{"name":"tokyo-night","label":"Tokyo Night","background":"/…/0-winding-road.webp","current":true,
+#     "colors":{"background":"#1a1b26","foreground":"#a9b1d6","accent":"#7aa2f7","red":"#f7768e","yellow":"#e0af68","green":"#9ece6a"}}]
+# The switcher draws each theme from `colors`, read from its colors.toml (yours first, then Skein's). A theme
+# without that file, or with one of the six colours missing or not #rrggbb, gets no `colors`.
 
 require_cmd jq
 
 current="$(theme_current 2>/dev/null || true)"
 
-first_file() { # <directory> [name filter]
+first_file() { # <directory>
   [[ -d $1 ]] || return 0
-  find -L "$1" -maxdepth 1 -type f ${2:+-name "$2"} 2>/dev/null | sort | head -n1
+  find -L "$1" -maxdepth 1 -type f 2>/dev/null | sort | head -n1
+}
+
+color_keys=(background foreground accent red yellow green)
+color_line="^[[:space:]]*(background|foreground|accent|red|yellow|green)[[:space:]]*=[[:space:]]*[\"'](#[0-9A-Fa-f]{6})[\"'][[:space:]]*(#.*)?\$"
+
+# Sets `colors` to the six values in that order, or to nothing. Runs no process, to stay fast
+read_colors() { # <colors.toml>
+  local line key
+  local -A found=()
+  colors=""
+  [[ -f $1 && -r $1 ]] || return 0
+
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ $line =~ $color_line ]] && found[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}"
+  done <"$1"
+
+  for key in "${color_keys[@]}"; do
+    [[ -n ${found[$key]:-} ]] || return 0
+  done
+  for key in "${color_keys[@]}"; do
+    colors+="${found[$key]} "
+  done
 }
 
 while IFS= read -r name; do
@@ -29,17 +53,20 @@ while IFS= read -r name; do
   background="$(first_file "$SKEIN_USER_BACKGROUNDS_DIR/$name")"
   [[ -n $background ]] || background="$(first_file "$dir/backgrounds")"
 
-  preview="$(first_file "$dir" 'preview.png')"
-  [[ -n $preview ]] || preview="$background"
+  colors_file="$SKEIN_USER_THEMES_DIR/$name/colors.toml"
+  [[ -f $colors_file ]] || colors_file="$SKEIN_THEMES_DIR/$name/colors.toml"
+  read_colors "$colors_file"
 
-  printf '%s\t%s\t%s\n' "$name" "$preview" "$background"
+  printf '%s\t%s\t%s\n' "$name" "$background" "$colors"
 done < <(theme_list_all) |
   jq -Rsc --arg current "$current" '
     split("\n") | map(select(. != "") | split("\t")) | map({
       key: .[0],
       name: .[0],
       label: (.[0] | split("-") | map((.[0:1] | ascii_upcase) + .[1:]) | join(" ")),
-      preview: .[1],
-      background: .[2],
+      background: .[1],
       current: (.[0] == $current)
-    })'
+    } + ((.[2] // "" | split(" ") | map(select(. != ""))) as $c |
+      if ($c | length) == 6
+      then {colors: {background: $c[0], foreground: $c[1], accent: $c[2], red: $c[3], yellow: $c[4], green: $c[5]}}
+      else {} end))'

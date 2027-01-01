@@ -34,6 +34,38 @@ echo '# mine' | cat "$package/themes/nord/colors.toml" - >"$HOME/.config/skein/t
 "$skein/libexec/skein-theme-set" nord || fail "a theme with changes of your own does not apply"
 grep -q '^# mine' "$HOME/.config/skein/current/theme/colors.toml" || fail "your own colors are ignored"
 
+# Files only: a new copy without a session, the same name and wallpaper, and no hook
+current="$HOME/.config/skein/current"
+mkdir -p "$HOME/.config/skein/hooks"
+# Marks only for this switch: the one before may still be running its hooks
+# shellcheck disable=SC2016
+echo '[ -z "$SKEIN_THEME_FILES_ONLY" ] || touch "$HOME/hook-ran"' >"$HOME/.config/skein/hooks/theme-set"
+touch "$HOME/my-wallpaper"
+ln -sfn "$HOME/my-wallpaper" "$current/background"
+echo old >"$current/theme/colors.toml"
+# cat waits for anything the switch leaves running
+env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS -u WAYLAND_DISPLAY SKEIN_THEME_FILES_ONLY=1 \
+  "$skein/libexec/skein-theme-set" nord | cat || fail "files only needs a session"
+cmp "$HOME/.config/skein/themes/nord/colors.toml" "$current/theme/colors.toml" || fail "files only leaves the old files"
+[[ $(<"$current/theme.name") == nord ]] || fail "files only changes the theme's name"
+[[ $(readlink "$current/background") == "$HOME/my-wallpaper" ]] || fail "files only changes the wallpaper"
+[[ ! -e $HOME/hook-ran ]] || fail "files only runs hooks"
+# A wallpaper the new copy no longer has gives way to the theme's first
+ln -sfn "$current/theme/backgrounds/gone" "$current/background"
+SKEIN_THEME_FILES_ONLY=1 "$skein/libexec/skein-theme-set" nord || fail "files only fails on a lost wallpaper"
+first="$(find "$current/theme/backgrounds" -maxdepth 1 -type f | sort | head -n 1)"
+[[ -n $first && $(readlink "$current/background") == "$first" ]] || fail "files only leaves a lost wallpaper"
+rm "$HOME/.config/skein/hooks/theme-set" "$current/background" "$HOME/my-wallpaper"
+
+# The switcher gets a theme's colours only when all six are usable
+mkdir "$HOME/.config/skein/themes/broken"
+sed 's/^red *=.*/red = "crimson"/' "$package/themes/nord/colors.toml" >"$HOME/.config/skein/themes/broken/colors.toml"
+"$skein/libexec/skein-themes-data" | jq -e '
+  (map({key: .name, value: .}) | from_entries) as $themes |
+  ($themes.nord.colors | length == 6 and all(.[]; test("^#[0-9A-Fa-f]{6}$"))) and
+  ($themes.broken | . != null and (has("colors") | not))' >/dev/null || fail "the switcher gets the wrong colours"
+rm -r "$HOME/.config/skein/themes/broken"
+
 # A default can be edited, and put back, also when the file was gone
 rm "$HOME/.config/hypr/looknfeel.lua"
 "$skein/libexec/skein-refresh-config" hypr/looknfeel.lua

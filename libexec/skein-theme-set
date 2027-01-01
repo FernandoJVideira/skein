@@ -170,6 +170,27 @@ mv "$SKEIN_NEXT_THEME_DIR" "$SKEIN_CURRENT_THEME_DIR"
 # Store theme name for reference.
 printf '%s\n' "$theme_name" >"$SKEIN_THEME_NAME_FILE"
 
+# For an update without a running session: the copy is new, nothing on screen is touched.
+if [[ ${SKEIN_THEME_FILES_ONLY:-} == 1 ]]; then
+  # The new copy may lack the wallpaper in use, which would leave no wallpaper at all.
+  if [[ -L $SKEIN_CURRENT_BACKGROUND_LINK && ! -e $SKEIN_CURRENT_BACKGROUND_LINK ]]; then
+    # The list and order of skein-theme-bg-next, so that it carries on from here.
+    mapfile -d '' -t backgrounds < <(
+      find -L \
+        "${SKEIN_USER_BACKGROUNDS_DIR}/${theme_name}/" \
+        "${SKEIN_CURRENT_THEME_DIR}/backgrounds" \
+        -maxdepth 1 \
+        -type f \
+        -print0 2>/dev/null |
+        sort -z
+    )
+    if ((${#backgrounds[@]} > 0)); then
+      ln -nsf "${backgrounds[0]}" "$SKEIN_CURRENT_BACKGROUND_LINK"
+    fi
+  fi
+  exit 0
+fi
+
 # Select and apply the new background while the theme state remains locked.
 if [[ "${SKEIN_THEME_SKIP_BACKGROUND:-}" != "1" ]]; then
   "$SKEIN_LIBEXEC_DIR/skein-theme-bg-next" ||

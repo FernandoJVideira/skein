@@ -22,7 +22,7 @@ developing Skein itself.
 | Commands | `libexec/skein-*`, run with `skein-exec <command>`, or driven by `skeinctl <group> <command>` (`skeinctl` lists them) |
 | Hyprland config | `~/.config/hypr/*.lua` (user) over `default/hypr/*.lua` (Skein's defaults) |
 | Shell (bar, panels, notifications, OSD, lock, launcher, switchers) | `config/quickshell/skein/*.qml`, deployed to `~/.config/quickshell/skein/`, run as `skein-bar.service` |
-| Themes | `themes/<name>/colors.toml` + `backgrounds/` + `preview.png`; user themes in `~/.config/skein/themes/` |
+| Themes | `themes/<name>/colors.toml` + `backgrounds/`; user themes in `~/.config/skein/themes/` |
 | Theme templates | `default/themed/*.tpl`, rendered into `~/.config/skein/current/theme/` |
 | Toggles | flag files in `~/.local/state/skein/toggles/` (`skeinctl toggle ...`) |
 | Hooks | `~/.config/skein/hooks/<name>` (theme-set, post-boot, ...) |

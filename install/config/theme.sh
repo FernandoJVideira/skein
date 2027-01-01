@@ -13,7 +13,7 @@ gsettings set org.gnome.desktop.interface monospace-font-name "JetBrains Mono 10
 mkdir -p ~/.config/skein/themes
 
 # Set initial theme
-skein-exec skein-theme-set "Rose Pine Darker" 2>/dev/null
+skein-exec skein-theme-set "Monochrome Dark" 2>/dev/null
 
 # Set specific app links for current theme
 ln -snf ~/.config/skein/current/theme/neovim.lua ~/.config/nvim/lua/plugins/skein-theme.lua

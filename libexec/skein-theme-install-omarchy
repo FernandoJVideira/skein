@@ -149,6 +149,6 @@ if [[ $current_theme == omarchy-* ]]; then
   if [[ -d $dest/$current_theme ]]; then
     "$SKEIN_LIBEXEC_DIR/skein-theme-set" "$current_theme"
   else
-    "$SKEIN_LIBEXEC_DIR/skein-theme-set" "Rose Pine Darker"
+    "$SKEIN_LIBEXEC_DIR/skein-theme-set" "Monochrome Dark"
   fi
 fi
