@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 
 // Settings window in the Skein Search style: a pill search field, your account and the pages in
-// named groups (text only, the selected one filled with the accent), and the page on the right.
+// named groups (the selected one filled), and the page on the right.
 // A transparent full-screen layer catches clicks outside the window, and Escape closes it.
 //   qs -c skein ipc call settings toggle|open|close|page <name>
 Scope {
@@ -22,7 +22,6 @@ Scope {
       label: "Network",
       group: "Connections",
       glyph: Skein.glyph(0xf1eb),
-      tint: "#2f8cf5",
       keywords: "wifi internet ethernet"
     },
     {
@@ -30,7 +29,6 @@ Scope {
       label: "Bluetooth",
       group: "Connections",
       glyph: Skein.glyph(0xf00af),
-      tint: "#3478f6",
       keywords: "devices pair headphones"
     },
     {
@@ -38,15 +36,13 @@ Scope {
       label: "Appearance",
       group: "Desktop",
       glyph: Skein.glyph(0xf1fc),
-      tint: "#5e8bff",
-      keywords: "theme wallpaper background text size font colors"
+      keywords: "theme wallpaper background text size font colors reduce motion animation"
     },
     {
       key: "wallpaper",
       label: "Wallpaper",
       group: "Desktop",
       glyph: Skein.glyph(0xf03e),
-      tint: "#2dd4bf",
       keywords: "background picture image folder fill fit"
     },
     {
@@ -54,7 +50,6 @@ Scope {
       label: "Menu Bar",
       group: "Desktop",
       glyph: Skein.glyph(0xf035c),
-      tint: "#5e5ce6",
       keywords: "top bar control center notification center clock tray cpu battery indicators weather"
     },
     {
@@ -62,7 +57,6 @@ Scope {
       label: "Dock",
       group: "Desktop",
       glyph: Skein.glyph(0xf0e4),
-      tint: "#30b0c7",
       keywords: "apps launcher pinned magnification auto hide taskbar running"
     },
     {
@@ -70,7 +64,6 @@ Scope {
       label: "Windows",
       group: "Desktop",
       glyph: Skein.glyph(0xf2d0),
-      tint: "#ff9f0a",
       keywords: "tiling layout gaps bar notifications"
     },
     {
@@ -78,7 +71,6 @@ Scope {
       label: "Display",
       group: "Devices",
       glyph: Skein.glyph(0xf0379),
-      tint: "#32a5f0",
       keywords: "brightness scale resolution monitor nightlight"
     },
     {
@@ -86,7 +78,6 @@ Scope {
       label: "Audio",
       group: "Devices",
       glyph: Skein.glyph(0xf028),
-      tint: "#f0524f",
       keywords: "sound volume output input microphone speaker mute"
     },
     {
@@ -94,7 +85,6 @@ Scope {
       label: "Input",
       group: "Devices",
       glyph: Skein.glyph(0xf11c),
-      tint: "#8e8e93",
       keywords: "keyboard layout touchpad mouse"
     },
     {
@@ -102,7 +92,6 @@ Scope {
       label: "Power & Idle",
       group: "Devices",
       glyph: Skein.glyph(0xf0e7),
-      tint: "#34c759",
       keywords: "battery profile lock screensaver sleep idle"
     },
     {
@@ -110,7 +99,6 @@ Scope {
       label: "Defaults",
       group: "Apps",
       glyph: Skein.glyph(0xf02e),
-      tint: "#bf5af2",
       keywords: "browser terminal editor agent default apps"
     },
     {
@@ -118,7 +106,6 @@ Scope {
       label: "Agents",
       group: "Apps",
       glyph: Skein.glyph(0xf06a9),
-      tint: "#ff7a59",
       keywords: "claude codex opencode ai limits usage tokens default agent"
     },
     {
@@ -126,7 +113,6 @@ Scope {
       label: "System",
       group: "System",
       glyph: Skein.glyph(0xf013),
-      tint: "#8e8e93",
       keywords: "updates weather crash logout reboot shutdown"
     },
     {
@@ -134,7 +120,6 @@ Scope {
       label: "Users",
       group: "System",
       glyph: Skein.glyph(0xf0c0),
-      tint: "#5ac8fa",
       keywords: "accounts avatar password administrator"
     },
     {
@@ -142,7 +127,6 @@ Scope {
       label: "About",
       group: "System",
       glyph: Skein.glyph(0xf05a),
-      tint: "#64748b",
       keywords: "computer os version hardware logo"
     }
   ]
@@ -337,7 +321,7 @@ Scope {
       width: Math.min(Math.round(900 * Skein.textScale), parent.width - 40)
       height: Math.min(Math.round(780 * Skein.textScale), parent.height - 40)
       radius: Skein.radius
-      color: Qt.alpha(Skein.background, Skein.glass ? 0.74 : 0.98)
+      color: Skein.glass ? Qt.alpha(Skein.background, 0.74) : Skein.background
       focus: true
 
 
@@ -363,8 +347,8 @@ Scope {
           property: "opacity"
           from: 0
           to: 1
-          duration: 150
-          easing.type: Easing.OutCubic
+          duration: Skein.normal
+          easing.type: Skein.easing
         }
 
         NumberAnimation {
@@ -372,8 +356,8 @@ Scope {
           properties: "xScale,yScale"
           from: 0.97
           to: 1
-          duration: 180
-          easing.type: Easing.OutCubic
+          duration: Skein.normal
+          easing.type: Skein.easing
         }
       }
 
@@ -391,7 +375,7 @@ Scope {
       Rectangle {
         id: sidebar
 
-        readonly property color fill: Qt.tint(Skein.background, Qt.alpha(Skein.foreground, 0.05))
+        readonly property color fill: Skein.mix(Skein.foreground, Skein.background, Skein.card.a)
 
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -412,43 +396,43 @@ Scope {
           id: search
 
           anchors.top: parent.top
-          anchors.topMargin: 18
+          anchors.topMargin: Skein.spaceL
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
+          anchors.leftMargin: Skein.spaceM
+          anchors.rightMargin: Skein.spaceM
           height: Math.round(36 * Skein.textScale)
           radius: Skein.radiusInner
-          color: Qt.alpha(Skein.foreground, 0.06)
+          color: Skein.card
           border.width: 1
-          border.color: searchInput.activeFocus ? Qt.alpha(Skein.foreground, 0.32) : Qt.alpha(Skein.foreground, 0.16)
+          border.color: searchInput.activeFocus ? Skein.accent : Skein.lineStrong
 
           Text {
             id: lens
 
             anchors.left: parent.left
-            anchors.leftMargin: 16
+            anchors.leftMargin: Skein.spaceL
             anchors.verticalCenter: parent.verticalCenter
             text: "\uf002"
-            color: Qt.alpha(Skein.foreground, 0.5)
+            color: Skein.muted
             font.family: "JetBrainsMono Nerd Font"
-            font.pointSize: Skein.fontSize
+            font.pointSize: Skein.textBody
           }
 
           TextInput {
             id: searchInput
 
             anchors.left: lens.right
-            anchors.leftMargin: 8
+            anchors.leftMargin: Skein.spaceS
             anchors.right: parent.right
-            anchors.rightMargin: 14
+            anchors.rightMargin: Skein.spaceM
             anchors.verticalCenter: parent.verticalCenter
             clip: true
             color: Skein.foreground
             selectionColor: Skein.accent
-            selectedTextColor: Skein.background
+            selectedTextColor: Skein.accentText
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize
+            font.pointSize: Skein.textBody
             text: root.query
             onTextChanged: root.query = text
             onAccepted: if (root.visiblePages.length > 0) {
@@ -466,7 +450,7 @@ Scope {
               visible: searchInput.text === ""
               anchors.verticalCenter: parent.verticalCenter
               text: "Search settings"
-              color: Qt.alpha(Skein.foreground, 0.45)
+              color: Skein.muted
               font: searchInput.font
             }
           }
@@ -478,20 +462,20 @@ Scope {
 
           visible: root.query === ""
           anchors.top: search.bottom
-          anchors.topMargin: 10
+          anchors.topMargin: Skein.spaceS
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.leftMargin: 12
-          anchors.rightMargin: 12
+          anchors.leftMargin: Skein.spaceM
+          anchors.rightMargin: Skein.spaceM
           height: visible ? Math.round(56 * Skein.textScale) : 0
           radius: Skein.radiusInner
-          color: root.page === "users" ? Qt.alpha(Skein.accent, 0.9) : (accountMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.07) : "transparent")
+          color: root.page === "users" ? Skein.selected : (accountMouse.containsMouse ? Skein.hover : "transparent")
 
           Avatar {
             id: accountAvatar
 
             anchors.left: parent.left
-            anchors.leftMargin: 8
+            anchors.leftMargin: Skein.spaceS
             anchors.verticalCenter: parent.verticalCenter
             width: Math.round(40 * Skein.textScale)
             height: width
@@ -502,9 +486,9 @@ Scope {
 
           Column {
             anchors.left: accountAvatar.right
-            anchors.leftMargin: 10
+            anchors.leftMargin: Skein.spaceS
             anchors.right: parent.right
-            anchors.rightMargin: 8
+            anchors.rightMargin: Skein.spaceS
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
 
@@ -512,19 +496,19 @@ Scope {
               width: parent.width
               elide: Text.ElideRight
               text: root.me.fullName || root.me.name
-              color: root.page === "users" ? Skein.background : Skein.foreground
+              color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
-              font.weight: Font.DemiBold
+              font.pointSize: Skein.textBody
+              font.weight: Font.Medium
             }
 
             Text {
               width: parent.width
               elide: Text.ElideRight
               text: root.me.admin ? "Administrator" : "Standard"
-              color: root.page === "users" ? Qt.alpha(Skein.background, 0.7) : Qt.alpha(Skein.foreground, 0.6)
+              color: Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 2
+              font.pointSize: Skein.textSmall
             }
           }
 
@@ -538,22 +522,49 @@ Scope {
         }
 
         Flickable {
+          id: pageScroll
+
           anchors.top: account.visible ? account.bottom : search.bottom
-          anchors.topMargin: 6
+          anchors.topMargin: Skein.spaceS
           anchors.bottom: parent.bottom
           anchors.left: parent.left
           anchors.right: parent.right
-          contentHeight: pageList.implicitHeight + 12
+          contentHeight: pageList.implicitHeight + Skein.spaceM
           clip: true
           boundsBehavior: Flickable.StopAtBounds
+
+          function reveal(): void {
+            const row = pageRepeater.itemAt(root.visiblePages.findIndex(p => p.key === root.page));
+            if (row && height > 0) {
+              contentY = Math.max(0, Math.min(row.y, Math.max(contentY, row.y + row.height - height)));
+            }
+          }
+
+          // Later, so that the rows are laid out first
+          onHeightChanged: Qt.callLater(reveal)
+
+          Connections {
+            target: root
+
+            function onPageChanged(): void {
+              Qt.callLater(pageScroll.reveal);
+            }
+
+            function onActiveChanged(): void {
+              Qt.callLater(pageScroll.reveal);
+            }
+          }
 
           Column {
             id: pageList
 
-            x: 12
-            width: parent.width - 24
+            x: Skein.spaceM
+            width: parent.width - 2 * Skein.spaceM
+            onImplicitHeightChanged: Qt.callLater(pageScroll.reveal)
 
             Repeater {
+              id: pageRepeater
+
               model: root.visiblePages
 
               Column {
@@ -575,41 +586,42 @@ Scope {
                   leftPadding: 14
                   bottomPadding: 3
                   text: entry.modelData.group
-                  color: Qt.alpha(Skein.foreground, 0.5)
+                  color: Skein.muted
                   font.family: Skein.fontFamily
-                  font.pointSize: Skein.fontSize - 2
+                  font.pointSize: Skein.textSmall
                 }
 
                 Rectangle {
                   width: parent.width
                   height: Math.round(32 * Skein.textScale)
                   radius: Skein.radiusInner
-                  color: root.page === entry.modelData.key ? Qt.alpha(Skein.accent, 0.9) : (rowMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.07) : "transparent")
+                  color: root.page === entry.modelData.key ? Skein.selected : (rowMouse.containsMouse ? Skein.hover : "transparent")
 
                   // Plain glyph in the same Nerd Font the launcher categories use, no badge behind it
                   Text {
                     anchors.left: parent.left
                     anchors.leftMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 24
+                    width: Skein.px(24)
                     horizontalAlignment: Text.AlignHCenter
                     text: entry.modelData.glyph
-                    color: root.page === entry.modelData.key ? Skein.background : Qt.alpha(Skein.foreground, 0.8)
+                    color: Skein.foreground
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pointSize: Skein.fontSize + 1
+                    font.pointSize: Skein.textTitle
                   }
 
                   Text {
                     anchors.left: parent.left
-                    anchors.leftMargin: 48
+                    anchors.leftMargin: 14 + Skein.px(34)
                     anchors.right: parent.right
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: Skein.spaceM
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: entry.modelData.label
-                    color: root.page === entry.modelData.key ? Skein.background : Skein.foreground
+                    color: Skein.foreground
                     font.family: Skein.fontFamily
-                    font.pointSize: Skein.fontSize
+                    font.pointSize: Skein.textBody
+                    font.weight: root.page === entry.modelData.key ? Font.Medium : Font.Normal
                   }
 
                   MouseArea {
@@ -625,12 +637,12 @@ Scope {
 
             Text {
               visible: root.visiblePages.length === 0
-              topPadding: 8
-              leftPadding: 8
+              topPadding: Skein.spaceS
+              leftPadding: Skein.spaceS
               text: "No results"
-              color: Qt.alpha(Skein.foreground, 0.5)
+              color: Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
           }
         }
@@ -641,7 +653,7 @@ Scope {
         anchors.bottom: parent.bottom
         anchors.left: sidebar.right
         width: 1
-        color: Qt.alpha(Skein.foreground, 0.1)
+        color: Skein.line
       }
 
       // Page title, then the page
@@ -651,12 +663,12 @@ Scope {
         anchors.top: parent.top
         anchors.topMargin: 28
         anchors.left: sidebar.right
-        anchors.leftMargin: 24
+        anchors.leftMargin: Skein.spaceXl
         text: root.pageTitle
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 6
-        font.weight: Font.DemiBold
+        font.pointSize: Skein.textLarge
+        font.weight: Font.Medium
       }
 
       // Dropdown list, drawn above the whole window so no card can clip or cover it
@@ -688,7 +700,7 @@ Scope {
             if (dropdown.owner && dropdown.owner !== owner) {
               dropdown.owner.open = false;
             }
-            const point = anchor.mapToItem(dropdown, 0, anchor.height + 4);
+            const point = anchor.mapToItem(dropdown, 0, anchor.height + Skein.spaceXs);
             dropdown.anchorX = point.x;
             dropdown.anchorY = point.y;
             dropdown.anchorWidth = anchor.width;
@@ -719,21 +731,21 @@ Scope {
 
         Rectangle {
           width: Math.max(dropdown.anchorWidth, Math.round(170 * Skein.textScale))
-          height: choices.implicitHeight + 10
+          height: choices.implicitHeight + 2 * Skein.spaceXs
           x: Math.min(dropdown.anchorX + dropdown.anchorWidth - width, dropdown.width - width - 10)
           y: Math.min(dropdown.anchorY, dropdown.height - height - 10)
           radius: Skein.radius
-          color: Qt.alpha(Skein.background, Skein.glass ? 0.7 : 0.98)
+          color: Skein.glass ? Qt.alpha(Skein.background, 0.7) : Skein.background
           border.width: 1
-          border.color: Qt.alpha(Skein.foreground, 0.16)
+          border.color: Skein.line
 
 
           Column {
             id: choices
 
-            x: 5
-            y: 5
-            width: parent.width - 10
+            x: Skein.spaceXs
+            y: Skein.spaceXs
+            width: parent.width - 2 * Skein.spaceXs
 
             Repeater {
               model: dropdown.options
@@ -746,26 +758,26 @@ Scope {
                 width: choices.width
                 height: Math.round(34 * Skein.textScale)
                 radius: Skein.radiusInner
-                color: choiceMouse.containsMouse ? Qt.alpha(Skein.accent, 0.9) : "transparent"
+                color: choiceMouse.containsMouse ? Skein.hover : "transparent"
 
                 Text {
                   anchors.left: parent.left
-                  anchors.leftMargin: 10
+                  anchors.leftMargin: Skein.spaceS
                   anchors.verticalCenter: parent.verticalCenter
                   text: choice.modelData.label
-                  color: choiceMouse.containsMouse ? Skein.background : (choice.modelData.value === dropdown.current ? Skein.accent : Skein.foreground)
+                  color: choice.modelData.value === dropdown.current ? Skein.accent : Skein.foreground
                   font.family: Skein.fontFamily
-                  font.pointSize: Skein.fontSize
+                  font.pointSize: Skein.textBody
                 }
 
                 Text {
                   visible: choice.modelData.value === dropdown.current
                   anchors.right: parent.right
-                  anchors.rightMargin: 10
+                  anchors.rightMargin: Skein.spaceS
                   anchors.verticalCenter: parent.verticalCenter
                   text: "✓"
-                  color: choiceMouse.containsMouse ? Skein.background : Skein.accent
-                  font.pointSize: Skein.fontSize - 1
+                  color: Skein.accent
+                  font.pointSize: Skein.textSmall
                 }
 
                 MouseArea {
@@ -791,7 +803,7 @@ Scope {
         radius: window.radius
         color: "transparent"
         border.width: 1
-        border.color: Qt.alpha(Skein.foreground, 0.16)
+        border.color: Skein.line
         z: 10
       }
 
@@ -803,9 +815,9 @@ Scope {
         anchors.bottom: parent.bottom
         anchors.left: sidebar.right
         anchors.right: parent.right
-        anchors.leftMargin: 24
-        anchors.rightMargin: 12
-        anchors.bottomMargin: 16
+        anchors.leftMargin: Skein.spaceXl
+        anchors.rightMargin: Skein.spaceM
+        anchors.bottomMargin: Skein.spaceL
         active: root.active
         source: root.pages.some(p => p.key === root.page) ? `${root.page.charAt(0).toUpperCase()}${root.page.slice(1)}Page.qml` : ""
         onLoaded: {
@@ -821,8 +833,8 @@ Scope {
           property: "opacity"
           from: 0
           to: 1
-          duration: 140
-          easing.type: Easing.OutCubic
+          duration: Skein.normal
+          easing.type: Skein.easing
         }
       }
     }

@@ -10,6 +10,47 @@ import Quickshell.Services.Greetd
 ShellRoot {
   id: root
 
+  // These follow Skein.qml, which this program cannot load
+  readonly property real textTitle: 12
+  readonly property real textLarge: 17
+  readonly property int radiusInner: 4
+  readonly property string fontFamily: [geistRegular, geistMedium].every(font => font.status === FontLoader.Ready) ? "Geist" : "Adwaita Sans"
+  readonly property string monoFamily: "JetBrainsMono Nerd Font"
+  readonly property color muted: Qt.alpha(theme.foreground, mutedStrength)
+  readonly property color lineStrong: Qt.alpha(theme.foreground, 0.28)
+  readonly property color accentText: contrast(theme.background, theme.accent) >= contrast(theme.foreground, theme.accent) ? theme.background : theme.foreground
+  readonly property color alert: luminance(theme.background) < 0.18 ? "#ff8f8f" : "#a8202a"
+  readonly property real mutedStrength: {
+    var a = 0.66
+    while (a < 1 && contrast(mix(theme.foreground, theme.background, a), theme.background) < 4.5) a += 0.02
+    return Math.min(1, a)
+  }
+
+  function luminance(c: color): real {
+    const linear = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+  }
+
+  function contrast(first: color, second: color): real {
+    const a = luminance(first)
+    const b = luminance(second)
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  }
+
+  function mix(over: color, under: color, a: real): color {
+    return Qt.rgba(over.r * a + under.r * (1 - a), over.g * a + under.g * (1 - a), over.b * a + under.b * (1 - a), 1)
+  }
+
+  FontLoader {
+    id: geistRegular
+    source: Qt.resolvedUrl("fonts/Geist-Regular.ttf")
+  }
+
+  FontLoader {
+    id: geistMedium
+    source: Qt.resolvedUrl("fonts/Geist-Medium.ttf")
+  }
+
   // the Skein session, same command as in default/bash/fns/skein
   readonly property var sessionCommand: ["uwsm", "start", "-e", "-D", "Hyprland", "-N", "Hyprland", "--", "start-hyprland"]
 
@@ -156,18 +197,16 @@ ShellRoot {
         Rectangle {
           anchors.fill: parent
           radius: width / 2
-          color: Qt.alpha(theme.accent, 0.8)
-          border.width: 2
-          border.color: theme.accent
+          color: theme.accent
           visible: !photo.visible
 
           Text {
             anchors.centerIn: parent
             text: avatar.user ? avatar.user.name.charAt(0).toUpperCase() : ""
-            color: theme.background
-            font.family: "JetBrainsMono Nerd Font"
+            color: root.accentText
+            font.family: root.fontFamily
             font.pixelSize: avatar.size * 0.4
-            font.bold: true
+            font.weight: Font.Medium
           }
         }
 
@@ -195,7 +234,7 @@ ShellRoot {
           anchors.horizontalCenter: parent.horizontalCenter
           text: theme.logo
           color: theme.accent
-          font.family: "JetBrainsMono Nerd Font"
+          font.family: root.monoFamily
           font.pixelSize: 14
           horizontalAlignment: Text.AlignHCenter
         }
@@ -215,9 +254,9 @@ ShellRoot {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.selectedUser.fullName !== "" ? root.selectedUser.fullName : root.selectedUser.name
             color: theme.foreground
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 22
-            font.bold: true
+            font.family: root.fontFamily
+            font.pointSize: root.textLarge
+            font.weight: Font.Medium
           }
         }
 
@@ -254,8 +293,9 @@ ShellRoot {
                   anchors.horizontalCenter: parent.horizontalCenter
                   text: tileItem.modelData.fullName !== "" ? tileItem.modelData.fullName : tileItem.modelData.name
                   color: tileItem.modelData.name === root.selected ? theme.accent : theme.foreground
-                  font.family: "JetBrainsMono Nerd Font"
-                  font.pixelSize: 16
+                  font.family: root.fontFamily
+                  font.pointSize: root.textTitle
+                  font.weight: tileItem.modelData.name === root.selected ? Font.Medium : Font.Normal
                 }
               }
 
@@ -278,17 +318,18 @@ ShellRoot {
           Text {
             anchors.verticalCenter: parent.verticalCenter
             text: ""
-            color: root.failed ? theme.red : theme.foreground
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 40
+            color: root.failed ? root.alert : theme.foreground
+            font.family: root.monoFamily
+            font.pointSize: root.textLarge
           }
 
           Rectangle {
             width: 360
             height: 56
-            color: "transparent"
-            border.width: 2
-            border.color: root.failed ? theme.red : theme.foreground
+            radius: root.radiusInner
+            color: theme.background
+            border.width: 1
+            border.color: root.failed ? root.alert : (root.busy || entry.activeFocus ? theme.accent : root.lineStrong)
 
             Row {
               anchors.left: parent.left
@@ -302,8 +343,8 @@ ShellRoot {
                 Rectangle {
                   width: 9
                   height: 9
-                  radius: 4.5
-                  color: root.failed ? theme.red : theme.foreground
+                  radius: width / 2
+                  color: root.failed ? root.alert : theme.foreground
                 }
               }
             }
@@ -330,8 +371,9 @@ ShellRoot {
         Text {
           anchors.horizontalCenter: parent.horizontalCenter
           text: root.notice
-          color: root.failed ? theme.red : theme.foreground
-          font.pixelSize: 15
+          color: root.failed ? root.alert : theme.foreground
+          font.family: root.fontFamily
+          font.pointSize: root.textTitle
           visible: root.notice !== "" && !root.picking
         }
 
@@ -340,9 +382,9 @@ ShellRoot {
           visible: root.users.length > 1 || root.picking
           anchors.horizontalCenter: parent.horizontalCenter
           text: root.picking ? "Back" : "Switch user"
-          color: switchMouse.containsMouse ? theme.accent : Qt.alpha(theme.foreground, 0.7)
-          font.family: "JetBrainsMono Nerd Font"
-          font.pixelSize: 15
+          color: switchMouse.containsMouse ? theme.accent : root.muted
+          font.family: root.fontFamily
+          font.pointSize: root.textTitle
           font.underline: switchMouse.containsMouse
 
           MouseArea {

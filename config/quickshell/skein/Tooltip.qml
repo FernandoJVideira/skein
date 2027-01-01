@@ -13,11 +13,11 @@ PopupWindow {
   anchor.item: target
   anchor.edges: Edges.Bottom
   anchor.gravity: Edges.Bottom
-  anchor.margins.top: 4
+  anchor.margins.top: Skein.spaceXs
 
   visible: shown && text !== ""
-  implicitWidth: body.implicitWidth + 20
-  implicitHeight: body.implicitHeight + 12
+  implicitWidth: body.implicitWidth + 2 * Skein.spaceM
+  implicitHeight: body.implicitHeight + 2 * Skein.spaceS
   color: "transparent"
 
   Rectangle {
@@ -25,7 +25,7 @@ PopupWindow {
     color: Skein.background
     radius: Skein.radius
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.16)
+    border.color: Skein.line
 
     Text {
       id: body
@@ -35,7 +35,7 @@ PopupWindow {
       textFormat: Text.RichText
       color: Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
+      font.pointSize: Skein.textBody
     }
   }
 }

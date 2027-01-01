@@ -8,16 +8,16 @@ Column {
   default property alias rows: list.data
 
   width: parent ? parent.width : 0
-  spacing: 8
+  spacing: Skein.spaceS
 
   Text {
     visible: root.title !== ""
-    leftPadding: 4
-    topPadding: 8
+    leftPadding: Skein.spaceXs
+    topPadding: Skein.spaceS
     text: root.title
-    color: Qt.alpha(Skein.foreground, 0.55)
+    color: Skein.muted
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 0.5
+    font.pointSize: Skein.textBody
     font.weight: Font.Medium
   }
 
@@ -26,7 +26,7 @@ Column {
     // One pixel short and clipped: hides the last row's divider, which would sit on the card's edge
     height: list.implicitHeight - 1
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.05)
+    color: Skein.card
     clip: true
 
     Column {
@@ -40,7 +40,7 @@ Column {
       radius: parent.radius
       color: "transparent"
       border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.12)
+      border.color: Skein.line
     }
   }
 }

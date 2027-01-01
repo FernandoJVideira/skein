@@ -185,34 +185,34 @@ SettingsPage {
         readonly property bool active: root.presetActive(modelData)
 
         width: parent.width
-        height: presetText.implicitHeight + preview.height + 34
+        height: presetText.implicitHeight + preview.height + 2 * Skein.spaceM + Skein.spaceS
 
         Column {
           id: presetText
 
           anchors.left: parent.left
-          anchors.leftMargin: 14
+          anchors.leftMargin: Skein.spaceM
           anchors.right: applyButton.left
-          anchors.rightMargin: 12
+          anchors.rightMargin: Skein.spaceM
           anchors.top: parent.top
-          anchors.topMargin: 12
-          spacing: 2
+          anchors.topMargin: Skein.spaceM
+          spacing: Skein.spaceXs
 
           Text {
             width: parent.width
             text: presetRow.modelData.name
             color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize
+            font.pointSize: Skein.textBody
           }
 
           Text {
             width: parent.width
             wrapMode: Text.WordWrap
             text: presetRow.modelData.description
-            color: Qt.alpha(Skein.foreground, 0.6)
+            color: Skein.muted
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 1.5
+            font.pointSize: Skein.textSmall
           }
         }
 
@@ -220,9 +220,9 @@ SettingsPage {
           id: applyButton
 
           anchors.right: parent.right
-          anchors.rightMargin: 14
+          anchors.rightMargin: Skein.spaceM
           anchors.top: parent.top
-          anchors.topMargin: 12
+          anchors.topMargin: Skein.spaceM
           text: presetRow.active ? "In use" : "Use"
           highlighted: presetRow.active
           enabled: !presetRow.active
@@ -233,20 +233,20 @@ SettingsPage {
           id: preview
 
           anchors.left: parent.left
-          anchors.leftMargin: 14
+          anchors.leftMargin: Skein.spaceM
           anchors.top: presetText.bottom
-          anchors.topMargin: 10
-          width: parent.width - 28
+          anchors.topMargin: Skein.spaceS
+          width: parent.width - 2 * Skein.spaceM
           settings: presetRow.modelData.settings
         }
 
         Rectangle {
           anchors.left: parent.left
-          anchors.leftMargin: 14
+          anchors.leftMargin: Skein.spaceM
           anchors.right: parent.right
           anchors.bottom: parent.bottom
           height: 1
-          color: Qt.alpha(Skein.foreground, 0.08)
+          color: Skein.line
         }
       }
     }

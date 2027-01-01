@@ -73,14 +73,14 @@ PanelWindow {
     anchors.top: parent.top
     anchors.right: root.centered ? undefined : parent.right
     anchors.horizontalCenter: root.centered ? parent.horizontalCenter : undefined
-    anchors.topMargin: Skein.barHeight + Skein.barInset + 4
-    anchors.rightMargin: 8
+    anchors.topMargin: Skein.barHeight + Skein.barInset + Skein.spaceXs
+    anchors.rightMargin: Skein.spaceS
     width: root.panelWidth
-    height: body.implicitHeight + 24
-    color: Qt.alpha(Skein.background, Skein.glass ? 0.3 : 0.97)
+    height: body.implicitHeight + 2 * Skein.spaceM
+    color: Qt.alpha(Skein.background, Skein.glass ? 0.3 : 1)
     radius: Skein.radius
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.12)
+    border.color: Skein.line
     focus: true
 
     // A shortcut, so Escape closes the panel whatever has the focus
@@ -103,17 +103,17 @@ PanelWindow {
         property: "opacity"
         from: 0
         to: 1
-        duration: 150
-        easing.type: Easing.OutCubic
+        duration: Skein.normal
+        easing.type: Skein.easing
       }
 
       NumberAnimation {
         target: slide
         property: "y"
-        from: -10
+        from: -8
         to: 0
-        duration: 180
-        easing.type: Easing.OutCubic
+        duration: Skein.normal
+        easing.type: Skein.easing
       }
     }
 
@@ -145,10 +145,10 @@ PanelWindow {
     Column {
       id: body
 
-      x: 12
-      y: 12
-      width: parent.width - 24
-      spacing: 10
+      x: Skein.spaceM
+      y: Skein.spaceM
+      width: parent.width - 2 * Skein.spaceM
+      spacing: Skein.spaceS
     }
   }
 }

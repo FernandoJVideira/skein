@@ -36,6 +36,11 @@ for font in "${fonts[@]}"; do
   rm -rf "$tmpdir"
 done
 
+# Geist ships with Skein, so there is nothing to download
+if ! install -Dm644 -t "$fonts_dir/Geist" "$SKEIN_PATH"/default/fonts/{*.ttf,OFL.txt}; then
+  echo "Warning: failed to install the Geist font; continuing."
+fi
+
 if ! fc-cache -f; then
   echo "Warning: failed to refresh font cache; continuing."
 fi

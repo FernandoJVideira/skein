@@ -13,30 +13,30 @@ SettingsRow {
     width: Math.round(240 * Skein.textScale)
     height: Math.round(26 * Skein.textScale)
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.06)
+    color: Skein.card
     border.width: 1
-    border.color: field.activeFocus ? Skein.accent : Qt.alpha(Skein.foreground, 0.25)
+    border.color: field.activeFocus ? Skein.accent : Skein.lineStrong
 
     TextInput {
       id: field
 
       anchors.fill: parent
-      anchors.leftMargin: 8
-      anchors.rightMargin: 8
+      anchors.leftMargin: Skein.spaceS
+      anchors.rightMargin: Skein.spaceS
       verticalAlignment: TextInput.AlignVCenter
       clip: true
       color: Skein.foreground
       selectionColor: Skein.accent
-      selectedTextColor: Skein.background
+      selectedTextColor: Skein.accentText
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
+      font.pointSize: Skein.textBody
       onAccepted: root.accepted(text)
 
       Text {
         visible: field.text === "" && !field.activeFocus
         anchors.verticalCenter: parent.verticalCenter
         text: root.placeholder
-        color: Qt.alpha(Skein.foreground, 0.4)
+        color: Skein.muted
         font: field.font
       }
     }

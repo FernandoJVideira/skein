@@ -20,7 +20,11 @@ Scope {
   property var extraItems: [] // only shown while searching
   property string query: ""
 
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
+
+  // Grows with large text only
+  readonly property int rowHeight: Skein.px(40)
+  readonly property int iconSize: Skein.px(30)
 
   // Every picker shares one Spotlight-style look. The app launcher (drun) adds the
   // Applications / Files / Actions / Clipboard search; menus (dmenu) just list their choices.
@@ -541,11 +545,16 @@ Scope {
     Item {
       id: spotRoot
 
-      width: root.apps ? 560 : Math.max(root.panelWidth, 360)
+      // The height of the launcher with its four categories
+      readonly property int startHeight: bar.height + 10 + 4 * root.rowHeight + 16
+      // The most the result list can take without leaving the screen
+      readonly property int listRoom: window.screen.height - (root.apps ? Math.round((window.screen.height - startHeight) / 2) : Skein.spaceXl) - bar.height - 10 - 16 - Skein.spaceXl
+
+      width: Math.min(Skein.px(root.apps ? 560 : Math.max(root.panelWidth, 360)), window.screen.width - 2 * Skein.spaceXl)
       x: Math.round((parent.width - width) / 2)
       // The launcher is centred as it opens (the bar and its four categories), so the bar stays put as
       // results appear below it; menus are centred on their own height
-      y: root.apps ? Math.round((parent.height - (bar.height + 10 + 4 * 40 + 16)) / 2) : Math.round((parent.height - height) / 2)
+      y: root.apps ? Math.round((parent.height - startHeight) / 2) : Math.round((parent.height - height) / 2)
       height: bar.height + 10 + card.height
 
       NumberAnimation on opacity {
@@ -554,8 +563,8 @@ Scope {
         running: false
         from: 0
         to: 1
-        duration: 130
-        easing.type: Easing.OutCubic
+        duration: Skein.normal
+        easing.type: Skein.easing
       }
 
       // Search field
@@ -563,12 +572,12 @@ Scope {
         id: bar
 
         width: parent.width
-        height: 50
-        radius: height / 2
-        // Frosted glass: a veil over the blurred screen (see the blur rule in default/hypr/apps/picker.lua)
-        color: Qt.alpha(Skein.background, 0.55)
+        height: Skein.px(50)
+        radius: Skein.radius
+        // Frosted glass with Liquid Glass: a veil over the blurred screen (see default/hypr/apps/picker.lua)
+        color: Qt.alpha(Skein.background, Skein.glass ? 0.55 : 1)
         border.width: 1
-        border.color: Qt.alpha(Skein.foreground, 0.22)
+        border.color: Skein.lineStrong
 
         MouseArea {
           anchors.fill: parent
@@ -580,9 +589,9 @@ Scope {
           anchors.verticalCenter: parent.verticalCenter
           x: 22
           text: ""
-          color: Qt.alpha(Skein.foreground, 0.55)
+          color: Skein.muted
           font.family: root.mono
-          font.pointSize: Skein.pt(12)
+          font.pointSize: Skein.textTitle
         }
 
         // The chosen category, shown in front of the text like Spotlight's token
@@ -595,18 +604,18 @@ Scope {
           anchors.verticalCenter: parent.verticalCenter
           x: magnifier.x + magnifier.width + 14
           width: chipText.implicitWidth + 24
-          height: 30
-          radius: 15
-          color: Qt.alpha(Skein.accent, 0.9)
+          height: Math.max(30, chipText.implicitHeight)
+          radius: Skein.radiusInner
+          color: Skein.accent
 
           Text {
             id: chipText
 
             anchors.centerIn: parent
             text: scopeChip.info ? scopeChip.info.label : ""
-            color: Skein.background
+            color: Skein.accentText
             font.family: Skein.fontFamily
-            font.pointSize: Skein.pt(11)
+            font.pointSize: Skein.textTitle
             font.weight: Font.Medium
           }
         }
@@ -616,9 +625,9 @@ Scope {
           x: spotInput.x
           visible: spotInput.text === ""
           text: root.apps ? "Skein Search" : root.prompt
-          color: Qt.alpha(Skein.foreground, 0.5)
+          color: Skein.muted
           font.family: Skein.fontFamily
-          font.pointSize: Skein.pt(13)
+          font.pointSize: Skein.textTitle
         }
 
         TextInput {
@@ -630,8 +639,9 @@ Scope {
           verticalAlignment: TextInput.AlignVCenter
           color: Skein.foreground
           selectionColor: Skein.accent
+          selectedTextColor: Skein.accentText
           font.family: Skein.fontFamily
-          font.pointSize: Skein.pt(13)
+          font.pointSize: Skein.textTitle
           clip: true
           onTextChanged: {
             root.query = text;
@@ -679,17 +689,17 @@ Scope {
 
         y: bar.height + 10
         width: parent.width
-        height: Math.min(spotList.contentHeight, root.apps ? 8 * 40 : Math.max(root.panelHeight - 80, 8 * 40)) + 16
+        height: Math.min(spotList.contentHeight, spotRoot.listRoom, root.apps ? 8 * root.rowHeight : Math.max(Skein.px(root.panelHeight - 80), 8 * root.rowHeight)) + 16
         radius: Skein.radius
-        color: Qt.alpha(Skein.background, 0.55)
+        color: Qt.alpha(Skein.background, Skein.glass ? 0.55 : 1)
         border.width: 1
-        border.color: Qt.alpha(Skein.foreground, 0.22)
+        border.color: Skein.line
         clip: true
 
         Behavior on height {
           NumberAnimation {
-            duration: 130
-            easing.type: Easing.OutCubic
+            duration: Skein.normal
+            easing.type: Skein.easing
           }
         }
 
@@ -723,7 +733,7 @@ Scope {
             readonly property bool plain: srow.modelData.type === "header" || srow.modelData.type === "empty"
 
             width: spotList.width
-            height: srow.modelData.type === "header" ? 28 : 40
+            height: srow.modelData.type === "header" ? Skein.px(28) : root.rowHeight
 
             Text {
               visible: srow.modelData.type === "header"
@@ -731,9 +741,9 @@ Scope {
               anchors.verticalCenterOffset: 4
               x: 14
               text: srow.modelData.label
-              color: Qt.alpha(Skein.foreground, 0.5)
+              color: Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.pt(10)
+              font.pointSize: Skein.textBody
               font.weight: Font.Medium
             }
 
@@ -741,37 +751,37 @@ Scope {
               visible: srow.modelData.type === "empty"
               anchors.centerIn: parent
               text: srow.modelData.label
-              color: Qt.alpha(Skein.foreground, 0.5)
+              color: Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.pt(12)
+              font.pointSize: Skein.textTitle
             }
 
             Rectangle {
               visible: !srow.plain
               anchors.fill: parent
               radius: Skein.radiusInner
-              color: srow.current ? Qt.alpha(Skein.accent, 0.38) : "transparent"
+              color: srow.current ? Skein.selected : "transparent"
 
               Text {
                 visible: (srow.modelData.icon ?? "") === "" && (srow.modelData.glyph ?? "") !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 x: 12
-                width: 30
+                width: root.iconSize
                 horizontalAlignment: Text.AlignHCenter
                 text: srow.modelData.glyph ?? ""
-                color: srow.current ? Skein.foreground : Qt.alpha(Skein.foreground, 0.75)
+                color: srow.current ? Skein.foreground : Skein.muted
                 font.family: root.mono
-                font.pointSize: Skein.pt(12)
+                font.pointSize: Skein.textTitle
               }
 
               Image {
                 visible: (srow.modelData.icon ?? "") !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 x: 12
-                width: 30
-                height: 30
+                width: root.iconSize
+                height: root.iconSize
                 source: srow.modelData.icon ?? ""
-                sourceSize: Qt.size(60, 60)
+                sourceSize: Qt.size(2 * root.iconSize, 2 * root.iconSize)
                 asynchronous: true
               }
 
@@ -779,14 +789,15 @@ Scope {
                 id: rowLabel
 
                 anchors.verticalCenter: parent.verticalCenter
-                x: 54
+                x: 24 + root.iconSize
                 width: parent.width - x - (rowSub.visible ? Math.min(rowSub.implicitWidth, parent.width * 0.4) + 30 : 14)
                 elide: Text.ElideRight
                 textFormat: (srow.modelData.rich ?? "") !== "" ? Text.RichText : Text.PlainText
                 text: (srow.modelData.rich ?? "") !== "" ? srow.modelData.rich : (srow.modelData.label ?? "")
                 color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.pt(12)
+                font.pointSize: Skein.textTitle
+                font.weight: srow.current ? Font.Medium : Font.Normal
               }
 
               Text {
@@ -800,9 +811,9 @@ Scope {
                 elide: Text.ElideLeft
                 horizontalAlignment: Text.AlignRight
                 text: srow.modelData.sub ?? ""
-                color: Qt.alpha(Skein.foreground, srow.current ? 0.7 : 0.45)
+                color: Skein.muted
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.pt(11)
+                font.pointSize: Skein.textTitle
               }
             }
 

@@ -22,3 +22,7 @@ The themes added from Omarchy (everything in this directory except rose-pine-dar
     LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
     OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
     WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Third-party fonts
+
+The Geist fonts in default/fonts/ come from https://github.com/vercel/geist-font (release v1.10.0), copyright The Geist Project Authors, under the SIL Open Font License 1.1: see default/fonts/OFL.txt.

@@ -15,12 +15,12 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     width: parent.width
     height: 4
-    radius: 2
-    color: Qt.alpha(Skein.foreground, 0.2)
+    radius: height / 2
+    color: Skein.track
 
     Rectangle {
       width: parent.width * Math.min(root.value, root.maximum) / root.maximum
-      radius: 2
+      radius: height / 2
       height: parent.height
       color: Skein.accent
     }
@@ -29,7 +29,7 @@ Item {
   Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     x: (root.width - width) * Math.min(root.value, root.maximum) / root.maximum
-    radius: 6
+    radius: width / 2
     width: 12
     height: 12
     color: Skein.foreground

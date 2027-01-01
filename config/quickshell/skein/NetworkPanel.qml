@@ -19,7 +19,7 @@ Panel {
   property var pending: null // secured network waiting for a password
   property string failure: ""
 
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
   readonly property bool isWifi: info.type === "wifi"
   readonly property var net: module.net
   readonly property var wifiDevice: Networking.devices.values.find(device => device.type === DeviceType.Wifi) ?? null
@@ -30,6 +30,8 @@ Panel {
   readonly property var knownNetworks: networks.filter(n => n.known || n.connected)
   readonly property var otherNetworks: networks.filter(n => !n.known && !n.connected)
   readonly property string title: net.type === "wifi" ? (net.essid || info.connection || "Wi-Fi") : (info.connection || (net.type === "ethernet" ? "Ethernet" : "Disconnected"))
+
+  panelWidth: Math.min(Skein.px(380), screen.width - 2 * Skein.spaceS)
 
   function secured(network: var): bool {
     return network.security !== WifiSecurityType.Open && network.security !== WifiSecurityType.Owe;
@@ -163,29 +165,24 @@ Panel {
   component Divider: Rectangle {
     width: parent.width
     height: 1
-    color: Qt.alpha(Skein.foreground, 0.1)
+    color: Skein.line
   }
 
-  component Caption: Text {
-    color: Qt.alpha(Skein.foreground, 0.55)
-    font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1
-    font.weight: Font.Medium
-  }
+  component Caption: PanelHeading {}
 
   component Stat: Item {
     property string label
     property string value
 
     width: (parent.width - parent.columnSpacing) / 2
-    height: 20
+    height: Skein.px(20)
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
       text: parent.label
-      color: Qt.alpha(Skein.foreground, 0.6)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
+      font.pointSize: Skein.textSmall
     }
 
     Text {
@@ -194,7 +191,7 @@ Panel {
       text: parent.value
       color: Skein.foreground
       font.family: root.mono
-      font.pointSize: Skein.fontSize - 1
+      font.pointSize: Skein.textSmall
     }
   }
 
@@ -207,18 +204,30 @@ Panel {
 
     width: 44
     height: 22
-    color: on ? Qt.alpha(Skein.accent, 0.35) : Qt.alpha(Skein.foreground, 0.12)
-    radius: Skein.radiusInner
-    border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.25)
+    radius: height / 2
+    color: on ? Skein.accent : Skein.track
+
+    Behavior on color {
+      ColorAnimation {
+        duration: Skein.fast
+        easing.type: Skein.easing
+      }
+    }
 
     Rectangle {
       x: sw.on ? parent.width - width - 3 : 3
-      radius: Skein.radiusInner
+      radius: width / 2
       anchors.verticalCenter: parent.verticalCenter
-      width: 14
-      height: 14
-      color: Skein.foreground
+      width: parent.height - 6
+      height: width
+      color: sw.on ? Skein.accentText : Skein.foreground
+
+      Behavior on x {
+        NumberAnimation {
+          duration: Skein.normal
+          easing.type: Skein.easing
+        }
+      }
     }
 
     MouseArea {
@@ -233,7 +242,7 @@ Panel {
     color: Skein.foreground
     opacity: mouse.containsMouse ? 1 : 0.7
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize + 3
+    font.pointSize: Skein.textTitle
 
     MouseArea {
       id: mouse
@@ -245,36 +254,12 @@ Panel {
     }
   }
 
-  component ProviderButton: Rectangle {
-    id: button
-
-    property string text
+  component ProviderButton: SmallButton {
     property bool active: false
 
-    signal clicked
-
     width: (parent.width - 3 * parent.spacing) / 4
-    height: 32
-    color: active ? Qt.alpha(Skein.foreground, 0.14) : (mouse.containsMouse ? Qt.alpha(Skein.foreground, 0.06) : "transparent")
-    radius: Skein.radiusInner
-    border.width: 1
-    border.color: Qt.alpha(Skein.foreground, active ? 0.5 : 0.25)
-
-    Text {
-      anchors.centerIn: parent
-      text: button.text
-      color: Skein.foreground
-      font.family: root.mono
-      font.pointSize: Skein.fontSize - 1.5
-    }
-
-    MouseArea {
-      id: mouse
-
-      anchors.fill: parent
-      hoverEnabled: true
-      onClicked: button.clicked()
-    }
+    height: Skein.px(32)
+    highlighted: active
   }
 
   component NetworkRow: Column {
@@ -287,8 +272,15 @@ Panel {
 
     Rectangle {
       width: parent.width
-      height: 38
-      color: entry.network.connected ? Qt.alpha(Skein.foreground, 0.12) : (mouse.containsMouse ? Qt.alpha(Skein.foreground, 0.06) : "transparent")
+      height: Skein.px(38)
+      color: entry.network.connected ? Skein.selected : (mouse.containsMouse ? Skein.hover : "transparent")
+
+      Behavior on color {
+        ColorAnimation {
+          duration: Skein.fast
+          easing.type: Skein.easing
+        }
+      }
       radius: Skein.radiusInner
 
       Text {
@@ -299,13 +291,13 @@ Panel {
         text: root.signalGlyph(entry.network.signalStrength)
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 1
+        font.pointSize: Skein.textTitle
       }
 
       Column {
         anchors.verticalCenter: parent.verticalCenter
-        x: icon.x + 32
-        width: parent.width - x - 60
+        x: icon.x + Skein.px(32)
+        width: parent.width - x - Skein.px(60)
 
         Text {
           width: parent.width
@@ -314,15 +306,15 @@ Panel {
           textFormat: Text.PlainText
           color: Skein.foreground
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize
+          font.pointSize: Skein.textBody
         }
 
         Text {
           visible: text !== ""
           text: entry.network.connected ? "Connected" : (entry.network.state === ConnectionState.Connecting ? "Connecting…" : "")
-          color: Qt.alpha(Skein.foreground, 0.6)
+          color: Skein.muted
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize - 2
+          font.pointSize: Skein.textSmall
         }
       }
 
@@ -335,9 +327,9 @@ Panel {
         Text {
           visible: entry.known && !entry.network.connected
           text: Skein.glyph(0xf1f8)
-          color: Qt.alpha(Skein.foreground, 0.6)
+          color: Skein.muted
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize - 1
+          font.pointSize: Skein.textSmall
 
           MouseArea {
             anchors.fill: parent
@@ -349,9 +341,9 @@ Panel {
         Text {
           visible: root.secured(entry.network)
           text: Skein.glyph(0xf023)
-          color: Qt.alpha(Skein.foreground, 0.6)
+          color: Skein.muted
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize - 1
+          font.pointSize: Skein.textSmall
         }
       }
 
@@ -368,10 +360,10 @@ Panel {
     Rectangle {
       visible: root.pending === entry.network
       width: parent.width
-      height: visible ? 32 : 0
+      height: visible ? Skein.px(32) : 0
       color: "transparent"
       border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.16)
+      border.color: Skein.lineStrong
       radius: Skein.radiusInner
 
       Text {
@@ -379,9 +371,9 @@ Panel {
         x: 8
         visible: password.text === ""
         text: "Password"
-        color: Qt.alpha(Skein.foreground, 0.5)
+        color: Skein.muted
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
+        font.pointSize: Skein.textBody
       }
 
       TextInput {
@@ -394,7 +386,7 @@ Panel {
         echoMode: TextInput.Password
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
+        font.pointSize: Skein.textBody
         onVisibleChanged: if (visible) {
           text = "";
           forceActiveFocus();
@@ -420,19 +412,21 @@ Panel {
   // Header
   Item {
     width: parent.width
-    height: 40
+    height: Math.max(40, headText.implicitHeight)
 
     Text {
       id: headIcon
 
       anchors.verticalCenter: parent.verticalCenter
       text: root.net.type === "wifi" ? root.signalGlyph((root.net.signal ?? 0) / 100) : (root.net.type === "ethernet" ? Skein.glyph(0xf0002) : Skein.glyph(0xf092e))
-      color: Qt.alpha(Skein.foreground, 0.7)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize + 6
+      font.pointSize: Skein.textLarge
     }
 
     Column {
+      id: headText
+
       anchors.verticalCenter: parent.verticalCenter
       x: headIcon.width + 14
       width: parent.width - x - actions.width - 8
@@ -445,8 +439,8 @@ Panel {
         textFormat: Text.PlainText
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 1.5
-        font.bold: true
+        font.pointSize: Skein.textTitle
+        font.weight: Font.Medium
       }
 
       Caption {
@@ -562,7 +556,7 @@ Panel {
   Item {
     visible: root.isWifi && root.info.band !== ""
     width: parent.width
-    height: visible ? 22 : 0
+    height: visible ? Skein.px(22) : 0
 
     Caption {
       anchors.verticalCenter: parent.verticalCenter
@@ -640,10 +634,10 @@ Panel {
   Rectangle {
     visible: root.customDns
     width: parent.width
-    height: visible ? 32 : 0
+    height: visible ? Skein.px(32) : 0
     color: "transparent"
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.16)
+    border.color: Skein.lineStrong
     radius: Skein.radiusInner
 
     Text {
@@ -651,9 +645,9 @@ Panel {
       x: 8
       visible: customInput.text === ""
       text: "DNS servers, e.g. 9.9.9.9, 149.112.112.112"
-      color: Qt.alpha(Skein.foreground, 0.5)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
+      font.pointSize: Skein.textSmall
     }
 
     TextInput {
@@ -665,7 +659,7 @@ Panel {
       verticalAlignment: TextInput.AlignVCenter
       color: Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
+      font.pointSize: Skein.textBody
       onVisibleChanged: if (visible) {
         text = root.info.dnsMode === "custom" ? (root.info.dns ?? []).join(", ") : "";
         forceActiveFocus();
@@ -691,7 +685,7 @@ Panel {
     wrapMode: Text.Wrap
     color: Skein.alert
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize
+    font.pointSize: Skein.textBody
   }
 
   Caption {
@@ -723,7 +717,7 @@ Panel {
   Flickable {
     visible: root.wifiDevice !== null && Networking.wifiEnabled && root.otherNetworks.length > 0
     width: parent.width
-    height: Math.min(others.implicitHeight, 190)
+    height: Math.min(others.implicitHeight, Skein.px(190))
     contentHeight: others.implicitHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds

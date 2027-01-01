@@ -18,7 +18,8 @@
 
 .window {
   background: alpha(@background, 0.95);
-  border: solid 2px @accent;
+  border: solid 1px @accent;
+  border-radius: 6px;
   margin: 4px;
   padding: 18px;
 }
@@ -56,24 +57,24 @@ tabs > tab:focus > .tab-label {
 
 flowboxchild > .card, button > .card {
     transition: all 0.2s ease;
-    border: solid 2px transparent;
+    border: solid 1px transparent;
     border-color: @background;
-    border-radius: 6px;
+    border-radius: 4px;
     background-color: @card_bg;
     padding: 5px;
 }
 
 flowboxchild:hover > .card, button:hover > .card, flowboxchild:active > .card, flowboxchild:selected > .card, button:active > .card, button:selected > .card, button:focus > .card {
-    border: solid 2px @accent;
+    border: solid 1px @accent;
 }
 
 .image {
-    border-radius: 6px;
+    border-radius: 4px;
 }
 
 .region-button {
     padding: 0.5rem 1rem;
-    border-radius: 6px;
+    border-radius: 4px;
     background-color: @accent;
     color: @text_dark;
     transition: all 0.2s ease;

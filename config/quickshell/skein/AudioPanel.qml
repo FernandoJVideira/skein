@@ -10,7 +10,9 @@ Panel {
   readonly property var sources: nodes.filter(n => !n.isStream && (n.type & PwNodeType.AudioSource) === PwNodeType.AudioSource)
   readonly property var sink: Pipewire.defaultAudioSink
   readonly property var source: Pipewire.defaultAudioSource
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
+
+  panelWidth: Math.min(Skein.px(340), screen.width - 2 * Skein.spaceS)
 
   function label(node: var): string {
     return node.description || node.nickname || node.name;
@@ -29,15 +31,10 @@ Panel {
   component Divider: Rectangle {
     width: parent.width
     height: 1
-    color: Qt.alpha(Skein.foreground, 0.1)
+    color: Skein.line
   }
 
-  component Caption: Text {
-    color: Qt.alpha(Skein.foreground, 0.55)
-    font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1
-    font.weight: Font.Medium
-  }
+  component Caption: PanelHeading {}
 
   component DeviceRow: Rectangle {
     id: row
@@ -51,8 +48,15 @@ Panel {
     readonly property bool selected: node === current
 
     width: parent.width
-    height: 30
-    color: selected ? Qt.alpha(Skein.foreground, 0.12) : (mouse.containsMouse ? Qt.alpha(Skein.foreground, 0.06) : "transparent")
+    height: Skein.px(30)
+    color: selected ? Skein.selected : (mouse.containsMouse ? Skein.hover : "transparent")
+
+    Behavior on color {
+      ColorAnimation {
+        duration: Skein.fast
+        easing.type: Skein.easing
+      }
+    }
     radius: Skein.radiusInner
 
     Row {
@@ -67,19 +71,19 @@ Panel {
         color: Skein.foreground
         opacity: row.selected ? 1 : 0.8
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
+        font.pointSize: Skein.textBody
       }
 
       Text {
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - 28 - 12
+        width: parent.width - Skein.px(28) - 12
         elide: Text.ElideRight
         text: root.label(row.node)
         textFormat: Text.PlainText
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
-        font.bold: row.selected
+        font.pointSize: Skein.textBody
+        font.weight: row.selected ? Font.Medium : Font.Normal
       }
     }
 
@@ -137,20 +141,20 @@ Panel {
       visible: section.meter
       width: parent.width
       height: 4
-      radius: 2
-      color: Qt.alpha(Skein.foreground, 0.15)
+      radius: height / 2
+      color: Skein.track
 
       Rectangle {
         width: parent.width * Math.min(1, Math.sqrt(section.level))
-        radius: 2
+        radius: height / 2
         height: parent.height
-        color: Qt.alpha(Skein.foreground, 0.8)
+        color: Skein.muted
       }
     }
 
     Flickable {
       width: parent.width
-      height: Math.min(list.implicitHeight, 150)
+      height: Math.min(list.implicitHeight, Skein.px(150))
       contentHeight: list.implicitHeight
       clip: true
       boundsBehavior: Flickable.StopAtBounds
@@ -178,19 +182,21 @@ Panel {
 
   Item {
     width: parent.width
-    height: 40
+    height: Math.max(40, headText.implicitHeight)
 
     Text {
       id: headIcon
 
       anchors.verticalCenter: parent.verticalCenter
       text: root.sink?.audio?.muted ? Skein.glyph(0xeee8) : Skein.glyph(0xf028)
-      color: Qt.alpha(Skein.foreground, 0.7)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize + 6
+      font.pointSize: Skein.textLarge
     }
 
     Column {
+      id: headText
+
       anchors.verticalCenter: parent.verticalCenter
       x: headIcon.width + 14
       width: parent.width - x - 60
@@ -200,8 +206,8 @@ Panel {
         text: "Audio"
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 1.5
-        font.bold: true
+        font.pointSize: Skein.textTitle
+        font.weight: Font.Medium
       }
 
       Caption {
@@ -221,18 +227,30 @@ Panel {
       anchors.verticalCenter: parent.verticalCenter
       width: 44
       height: 22
-      color: on ? Qt.alpha(Skein.accent, 0.35) : Qt.alpha(Skein.foreground, 0.12)
-      radius: Skein.radiusInner
-      border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.25)
+      radius: height / 2
+      color: on ? Skein.accent : Skein.track
+
+      Behavior on color {
+        ColorAnimation {
+          duration: Skein.fast
+          easing.type: Skein.easing
+        }
+      }
 
       Rectangle {
         x: toggle.on ? parent.width - width - 3 : 3
-        radius: Skein.radiusInner
+        radius: width / 2
         anchors.verticalCenter: parent.verticalCenter
-        width: 14
-        height: 14
-        color: Skein.foreground
+        width: parent.height - 6
+        height: width
+        color: toggle.on ? Skein.accentText : Skein.foreground
+
+        Behavior on x {
+          NumberAnimation {
+            duration: Skein.normal
+            easing.type: Skein.easing
+          }
+        }
       }
 
       MouseArea {
@@ -249,7 +267,7 @@ Panel {
   Divider {}
 
   Section {
-    title: "OUTPUT"
+    title: "Output"
     devices: root.sinks
     current: root.sink
     glyph: Skein.glyph(0xf04c3)
@@ -259,7 +277,7 @@ Panel {
   Divider {}
 
   Section {
-    title: "INPUT"
+    title: "Input"
     devices: root.sources
     current: root.source
     glyph: Skein.glyph(0xf036c)

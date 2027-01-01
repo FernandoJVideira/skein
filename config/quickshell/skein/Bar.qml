@@ -71,7 +71,7 @@ PanelWindow {
     radius: Skein.barFloating ? Skein.radius : 0
     color: Qt.alpha(Skein.background, Skein.glass ? Math.min(Skein.barOpacity, 0.5) : Skein.barOpacity)
     border.width: Skein.barBorder ? 1 : 0
-    border.color: Qt.alpha(Skein.accent, 0.5)
+    border.color: Skein.line
 
   }
 
@@ -104,16 +104,16 @@ PanelWindow {
     height: parent ? parent.height : Skein.barHeight
     width: row.width + (bar.pills ? 2 * Skein.sectionPadding : 0)
 
-    // Pills: a rounded, translucent group behind the items of this side
+    // Pills: a rounded group behind the items of this side
     Rectangle {
       visible: bar.pills && section.occupied
       anchors.fill: parent
       anchors.topMargin: bar.pillInset
       anchors.bottomMargin: bar.pillInset
-      radius: height / 2
+      radius: Skein.radius
       color: Qt.alpha(Skein.background, Skein.glass ? Math.min(Skein.barOpacity, 0.5) : Skein.barOpacity)
       border.width: Skein.barBorder ? 1 : 0
-      border.color: Qt.alpha(Skein.accent, 0.5)
+      border.color: Skein.line
 
     }
 
@@ -221,18 +221,18 @@ PanelWindow {
     y: bar.pillInset
     width: dragLabel.implicitWidth + 20
     height: bar.height - 2 * bar.pillInset
-    radius: height / 2
-    color: Qt.alpha(Skein.accent, 0.9)
+    radius: Skein.radiusInner
+    color: Skein.accent
 
     Text {
       id: dragLabel
 
       anchors.centerIn: parent
       text: Skein.barItems.find(i => i.id === bar.dragId)?.label ?? ""
-      color: Skein.background
+      color: Skein.accentText
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
-      font.bold: true
+      font.pointSize: Skein.textSmall
+      font.weight: Font.Medium
     }
   }
 
@@ -250,7 +250,7 @@ PanelWindow {
       height: bar.height - 2 * bar.pillInset
       width: bar.width / 3 - 8
       x: (modelData === "left" ? 0 : (modelData === "center" ? 1 : 2)) * bar.width / 3 + 4
-      radius: height / 2
+      radius: Skein.radiusInner
       color: "transparent"
       border.width: target ? 2 : 1
       border.color: Qt.alpha(Skein.accent, target ? 0.9 : 0.3)
@@ -266,7 +266,7 @@ PanelWindow {
     anchors.verticalCenter: parent.verticalCenter
     width: doneText.implicitWidth + 28
     height: bar.height - 2 * bar.pillInset - 2
-    radius: height / 2
+    radius: Skein.radiusInner
     color: Qt.alpha(Skein.accent, doneMouse.containsMouse ? 1 : 0.85)
 
     Text {
@@ -274,10 +274,10 @@ PanelWindow {
 
       anchors.centerIn: parent
       text: "Done rearranging"
-      color: Skein.background
+      color: Skein.accentText
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 0.5
-      font.bold: true
+      font.pointSize: Skein.textBody
+      font.weight: Font.Medium
     }
 
     MouseArea {

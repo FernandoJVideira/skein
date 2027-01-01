@@ -1,8 +1,8 @@
 import QtQuick
 
 Text {
-  color: Qt.alpha(Skein.foreground, 0.55)
+  color: Skein.muted
   font.family: Skein.fontFamily
-  font.pointSize: Skein.fontSize - 1
+  font.pointSize: Skein.textSmall
   font.weight: Font.Medium
 }

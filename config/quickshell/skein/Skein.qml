@@ -16,19 +16,69 @@ Singleton {
   property color foreground: "#e0def4"
   property color background: "#191724"
   property color accent: "#c4a7e7"
-  readonly property color alert: "#a55555"
 
-  readonly property string fontFamily: "Adwaita Sans"
+  // Colour roles; the shades are the theme's text colour at a strength
+  readonly property color muted: Qt.alpha(foreground, mutedStrength)
+  readonly property color line: Qt.alpha(foreground, 0.14)
+  readonly property color lineStrong: Qt.alpha(foreground, 0.28)
+  readonly property color card: Qt.alpha(foreground, 0.04)
+  readonly property color hover: Qt.alpha(foreground, 0.08)
+  readonly property color selected: Qt.alpha(foreground, 0.14)
+  readonly property color track: Qt.alpha(foreground, 0.2)
+  // Text on accent; QML reads a name like onAccent as a signal handler
+  readonly property color accentText: contrast(background, accent) >= contrast(foreground, accent) ? background : foreground
+  readonly property bool darkTheme: luminance(background) < darkBelow
+  readonly property color alert: darkTheme ? "#ff8f8f" : "#a8202a"
+  readonly property color warning: darkTheme ? "#e8b866" : "#845000"
+
+  // tests/check.sh reads these four
+  readonly property real darkBelow: 0.18
+  readonly property real textContrast: 4.5
+  readonly property real mutedBase: 0.66
+  readonly property real mutedStep: 0.02
+  // Stronger than mutedBase in themes where that is too faint to read
+  readonly property real mutedStrength: {
+    let a = mutedBase;
+    while (a < 1 && contrast(mix(foreground, background, a), background) < textContrast) {
+      a += mutedStep;
+    }
+    return Math.min(1, a);
+  }
+
+  function luminance(c: color): real {
+    const linear = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
+  }
+
+  function contrast(first: color, second: color): real {
+    const a = luminance(first);
+    const b = luminance(second);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  function mix(over: color, under: color, a: real): color {
+    return Qt.rgba(over.r * a + under.r * (1 - a), over.g * a + under.g * (1 - a), over.b * a + under.b * (1 - a), 1);
+  }
+
+  // For sizes that hold text: grows with large text, never shrinks below the default
+  function px(value: real): int {
+    return Math.round(value * Math.max(1, root.textScale));
+  }
+
+  // Fonts
+  readonly property string fontFamily: [geistRegular, geistMedium, geistSemiBold].every(font => font.status === FontLoader.Ready) ? "Geist" : "Adwaita Sans"
+  readonly property string monoFamily: "JetBrainsMono Nerd Font"
+
   // Text size in px (12 is the default); set with skein-display-text-size or from the display panel
   property int textSize: 12
   readonly property real textScale: textSize / 12
 
-  // Scale a point size with the text size
-  function pt(size: real): real {
-    return size * textScale;
-  }
-
-  readonly property real fontSize: 10.5 * textScale
+  // Text sizes in pt
+  readonly property real textSmall: 9 * textScale
+  readonly property real textBody: 10.5 * textScale
+  readonly property real textTitle: 12 * textScale
+  readonly property real textLarge: 17 * textScale
+  readonly property real textDisplay: 40 * textScale
   readonly property int barHeight: Math.round(barSize * textScale)
   // Gap around a floating bar
   readonly property int barInset: barFloating ? Math.round(6 * textScale) : 0
@@ -39,10 +89,22 @@ Singleton {
   // Do not disturb: only notify-send gets through (see Notifications.qml)
   property bool silenced: false
 
-  // Corner radii, one scale for the whole shell: Radius matches the windows (Hyprland rounding), RadiusInner is
-  // for what sits inside a surface (cards, tiles, rows, fields). Switches, sliders and buttons stay capsules.
-  readonly property int radius: 9
-  readonly property int radiusInner: 6
+  // Corners: radius for surfaces (matches the windows), radiusInner for everything inside them
+  readonly property int radius: 6
+  readonly property int radiusInner: 4
+
+  // Space
+  readonly property int spaceXs: 4
+  readonly property int spaceS: 8
+  readonly property int spaceM: 12
+  readonly property int spaceL: 16
+  readonly property int spaceXl: 24
+
+  // Speed
+  property bool reduceMotion: false
+  readonly property int fast: reduceMotion ? 0 : 120
+  readonly property int normal: reduceMotion ? 0 : 200
+  readonly property int easing: Easing.OutCubic
 
   // Skein's AI integration (Settings > Agents): on when the file skein-ai makes exists
   property bool ai: false
@@ -286,6 +348,21 @@ Singleton {
     }
   }
 
+  FontLoader {
+    id: geistRegular
+    source: `file://${root.skeinPath}/default/fonts/Geist-Regular.ttf`
+  }
+
+  FontLoader {
+    id: geistMedium
+    source: `file://${root.skeinPath}/default/fonts/Geist-Medium.ttf`
+  }
+
+  FontLoader {
+    id: geistSemiBold
+    source: `file://${root.skeinPath}/default/fonts/Geist-SemiBold.ttf`
+  }
+
   // Shell settings: {"textSize": 12}
   FileView {
     path: `${root.home}/.config/skein/shell.json`
@@ -310,11 +387,16 @@ Singleton {
         root.clockStyle = ["day", "date", "time"].includes(config.clockStyle) ? config.clockStyle : "day";
         root.clock24h = config.clock24h !== false;
         root.clockSeconds = config.clockSeconds === true;
+        root.reduceMotion = config.reduceMotion === true;
       } catch (e) {
         root.textSize = 12;
+        root.reduceMotion = false;
       }
     }
-    onLoadFailed: root.textSize = 12
+    onLoadFailed: {
+      root.textSize = 12;
+      root.reduceMotion = false;
+    }
   }
 
   // Custom bar items: [{"id": "vpn", "label": "VPN", "icon": "󰖂", "script": "~/bin/vpn-status", "interval": 10, "onClick": "...", "onRightClick": "..."}]

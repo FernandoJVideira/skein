@@ -34,12 +34,14 @@ Scope {
   }
 
   PanelWindow {
+    id: window
+
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
     visible: root.shown
     anchors.bottom: true
     margins.bottom: 80
-    implicitWidth: 300
-    implicitHeight: 56
+    implicitWidth: Math.min(Skein.px(300), window.screen.width - 2 * Skein.spaceXl)
+    implicitHeight: Skein.px(56)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
@@ -48,30 +50,29 @@ Scope {
 
     Rectangle {
       anchors.fill: parent
-      color: Qt.alpha(Skein.background, Skein.glass ? 0.4 : 0.95)
+      color: Qt.alpha(Skein.background, Skein.glass ? 0.4 : 1)
       radius: Skein.radius
       border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.12)
-
+      border.color: Skein.line
 
       Row {
         anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        spacing: 12
+        anchors.leftMargin: Skein.spaceL
+        anchors.rightMargin: Skein.spaceL
+        spacing: Skein.spaceM
 
         Text {
           anchors.verticalCenter: parent.verticalCenter
           text: root.glyph
           color: Skein.accent
           font.family: Skein.fontFamily
-          font.pointSize: Skein.pt(18)
+          font.pointSize: Skein.textLarge
         }
 
         Item {
           anchors.verticalCenter: parent.verticalCenter
-          width: parent.width - 30 - 12
-          height: 28
+          width: parent.width - Skein.px(30) - Skein.spaceM
+          height: Skein.px(28)
 
           Text {
             visible: root.value < 0
@@ -79,31 +80,31 @@ Scope {
             text: root.label
             color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.pt(11)
+            font.pointSize: Skein.textTitle
           }
 
           Column {
             visible: root.value >= 0
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
+            spacing: Skein.spaceXs
 
             Text {
               text: `${root.label}  ${Math.round(root.value)}%`
               color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.pt(10)
+              font.pointSize: Skein.textBody
             }
 
             Rectangle {
               width: parent.width
               height: 4
-              radius: 2
-              color: Qt.alpha(Skein.foreground, 0.2)
+              radius: height / 2
+              color: Skein.track
 
               Rectangle {
                 width: parent.width * Math.min(root.value, 100) / 100
-                radius: 2
+                radius: height / 2
                 height: parent.height
                 color: Skein.accent
               }

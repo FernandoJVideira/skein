@@ -28,69 +28,42 @@ Panel {
     return notification.appIcon !== "" ? Quickshell.iconPath(notification.appIcon, true) ?? "" : "";
   }
 
-  panelWidth: 400
+  // Wider only when large text would make the title and the buttons overlap
+  panelWidth: Math.min(Math.max(Skein.px(400), title.implicitWidth + buttons.implicitWidth + 3 * Skein.spaceM), screen.width - 2 * Skein.spaceS)
 
   Item {
     width: parent.width
-    height: 30
+    height: Math.max(30, buttons.implicitHeight)
 
     Text {
+      id: title
+
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
       text: "Notifications"
       color: Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize + 2
-      font.bold: true
+      font.pointSize: Skein.textTitle
+      font.weight: Font.Medium
     }
 
     Row {
+      id: buttons
+
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 8
+      spacing: Skein.spaceS
 
-      Repeater {
-        model: [
-          {
-            kind: "dnd"
-          },
-          {
-            kind: "clear"
-          }
-        ]
+      SmallButton {
+        text: `${Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a)}  Do Not Disturb`
+        highlighted: Skein.silenced
+        onClicked: Skein.silenced = !Skein.silenced
+      }
 
-        Rectangle {
-          required property var modelData
-
-          readonly property bool isDnd: modelData.kind === "dnd"
-
-          visible: isDnd || root.notifications.length > 0
-          width: label.implicitWidth + 22
-          height: 26
-          radius: height / 2
-          color: isDnd && Skein.silenced ? Qt.alpha(Skein.accent, 0.9) : (mouse.containsMouse ? Qt.alpha(Skein.foreground, 0.14) : Qt.alpha(Skein.foreground, 0.07))
-          border.width: 1
-          border.color: isDnd && Skein.silenced ? Qt.alpha(Skein.accent, 0.9) : Qt.alpha(Skein.foreground, 0.16)
-
-          Text {
-            id: label
-
-            anchors.centerIn: parent
-            text: parent.isDnd ? `${Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a)}  Do Not Disturb` : "Clear all"
-            color: Skein.foreground
-            font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 1
-          }
-
-          MouseArea {
-            id: mouse
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: parent.isDnd ? Skein.silenced = !Skein.silenced : root.clearAll()
-          }
-        }
+      SmallButton {
+        visible: root.notifications.length > 0
+        text: "Clear all"
+        onClicked: root.clearAll()
       }
     }
   }
@@ -99,12 +72,12 @@ Panel {
     visible: root.notifications.length === 0
     width: parent.width
     topPadding: 20
-    bottomPadding: 24
+    bottomPadding: Skein.spaceXl
     horizontalAlignment: Text.AlignHCenter
     text: "No new notifications"
-    color: Qt.alpha(Skein.foreground, 0.5)
+    color: Skein.muted
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize
+    font.pointSize: Skein.textBody
   }
 
   Flickable {
@@ -119,7 +92,7 @@ Panel {
       id: list
 
       width: parent.width
-      spacing: 8
+      spacing: Skein.spaceS
 
       Repeater {
         model: root.notifications
@@ -130,11 +103,18 @@ Panel {
           required property var modelData
 
           width: list.width
-          height: cardBody.implicitHeight + 22
+          height: cardBody.implicitHeight + 2 * Skein.spaceM
           radius: Skein.radiusInner
-          color: cardMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.1) : Qt.alpha(Skein.foreground, 0.06)
+          color: cardMouse.containsMouse ? Skein.hover : Skein.card
           border.width: 1
-          border.color: modelData.urgency === 2 ? Qt.alpha(Skein.accent, 0.8) : Qt.alpha(Skein.foreground, 0.12)
+          border.color: modelData.urgency === 2 ? Skein.alert : Skein.line
+
+          Behavior on color {
+            ColorAnimation {
+              duration: Skein.fast
+              easing.type: Skein.easing
+            }
+          }
 
           MouseArea {
             id: cardMouse
@@ -147,10 +127,10 @@ Panel {
           Row {
             id: cardBody
 
-            x: 12
-            y: 11
-            width: parent.width - 24
-            spacing: 10
+            x: Skein.spaceM
+            y: Skein.spaceM
+            width: parent.width - 2 * Skein.spaceM
+            spacing: Skein.spaceS
 
             Image {
               visible: root.iconOf(card.modelData) !== ""
@@ -163,7 +143,7 @@ Panel {
             }
 
             Column {
-              width: parent.width - (root.iconOf(card.modelData) !== "" ? 44 : 0) - 26
+              width: parent.width - (root.iconOf(card.modelData) !== "" ? 34 + Skein.spaceS : 0) - 16 - Skein.spaceS
               spacing: 2
 
               Text {
@@ -172,9 +152,9 @@ Panel {
                 visible: text !== ""
                 text: card.modelData.appName
                 textFormat: Text.PlainText
-                color: Qt.alpha(Skein.foreground, 0.55)
+                color: Skein.muted
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize - 2
+                font.pointSize: Skein.textSmall
                 font.letterSpacing: 0.5
               }
 
@@ -187,8 +167,8 @@ Panel {
                 elide: Text.ElideRight
                 color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize
-                font.bold: true
+                font.pointSize: Skein.textBody
+                font.weight: Font.Medium
               }
 
               Text {
@@ -199,9 +179,9 @@ Panel {
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
-                color: Qt.alpha(Skein.foreground, 0.85)
+                color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize - 0.5
+                font.pointSize: Skein.textBody
               }
             }
 
@@ -209,8 +189,8 @@ Panel {
               width: 16
               text: "✕"
               horizontalAlignment: Text.AlignHCenter
-              color: Qt.alpha(Skein.foreground, 0.5)
-              font.pointSize: Skein.fontSize - 1
+              color: Skein.muted
+              font.pointSize: Skein.textSmall
 
               MouseArea {
                 anchors.fill: parent

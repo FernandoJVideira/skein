@@ -8,14 +8,14 @@ Flickable {
   default property alias content: body.data
 
   contentWidth: width
-  contentHeight: body.implicitHeight + 12
+  contentHeight: body.implicitHeight + Skein.spaceM
   clip: true
   boundsBehavior: Flickable.StopAtBounds
 
   Column {
     id: body
 
-    width: root.width - 12
-    spacing: 18
+    width: root.width - Skein.spaceM
+    spacing: Skein.spaceL
   }
 }

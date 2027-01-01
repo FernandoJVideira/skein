@@ -10,7 +10,6 @@ Scope {
   id: root
 
   readonly property int popupWidth: 420
-  readonly property int outerMargin: 20
   readonly property int defaultTimeout: 8000
 
   property int shownCount: 0
@@ -120,8 +119,8 @@ Scope {
       right: true
     }
     margins {
-      top: root.outerMargin
-      right: root.outerMargin
+      top: Skein.barHeight + Skein.barInset + Skein.spaceXs
+      right: Skein.spaceS
     }
     implicitWidth: root.popupWidth
     implicitHeight: Math.max(1, Math.min(stack.childrenRect.height, 500))
@@ -134,7 +133,7 @@ Scope {
       id: stack
 
       width: parent.width
-      spacing: 10
+      spacing: Skein.spaceS
 
       // Newest on top
       Repeater {
@@ -193,10 +192,10 @@ Scope {
 
             target: arrive
             property: "x"
-            from: 40
+            from: 8
             to: 0
-            duration: 200
-            easing.type: Easing.OutCubic
+            duration: Skein.normal
+            easing.type: Skein.easing
           }
 
           NumberAnimation on opacity {
@@ -205,18 +204,18 @@ Scope {
             running: false
             from: 0
             to: 1
-            duration: 160
+            duration: Skein.normal
+            easing.type: Skein.easing
           }
 
           visible: shown
           width: stack.width
-          height: shown ? body.implicitHeight + 25 : 0
+          height: shown ? body.implicitHeight + 2 * Skein.spaceM : 0
           z: -index
           color: Qt.alpha(Skein.background, Skein.glass ? 0.4 : 1)
           radius: Skein.radius
           border.width: 1
-          border.color: Qt.alpha(Skein.foreground, 0.16)
-
+          border.color: critical ? Skein.alert : Skein.line
 
           // Show again when a notification is replaced in place (e.g. volume steps)
           Connections {
@@ -246,10 +245,10 @@ Scope {
           Row {
             id: body
 
-            x: 15
-            y: 10
-            width: parent.width - 30
-            spacing: 10
+            x: Skein.spaceL
+            y: Skein.spaceM
+            width: parent.width - 2 * Skein.spaceL
+            spacing: Skein.spaceS
 
             Image {
               visible: popup.iconSource !== ""
@@ -262,8 +261,8 @@ Scope {
             }
 
             Column {
-              width: parent.width - (popup.iconSource !== "" ? 42 : 0)
-              spacing: 4
+              width: parent.width - (popup.iconSource !== "" ? 32 + Skein.spaceS : 0)
+              spacing: Skein.spaceXs
 
               Text {
                 width: parent.width
@@ -272,8 +271,8 @@ Scope {
                 wrapMode: Text.Wrap
                 color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.pt(10)
-                font.bold: true
+                font.pointSize: Skein.textBody
+                font.weight: Font.Medium
               }
 
               Text {
@@ -284,7 +283,7 @@ Scope {
                 wrapMode: Text.Wrap
                 color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.pt(10)
+                font.pointSize: Skein.textBody
               }
             }
           }

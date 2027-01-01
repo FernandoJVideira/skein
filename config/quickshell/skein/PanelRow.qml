@@ -10,44 +10,48 @@ Rectangle {
   property bool highlighted: false
   property bool dimmed: false
 
+  readonly property int glyphWidth: Skein.px(18)
+
   signal clicked
 
   width: parent ? parent.width : 0
-  height: 32
-  color: mouse.containsMouse ? Qt.alpha(Skein.foreground, 0.08) : "transparent"
+  height: Skein.px(32)
+  color: highlighted ? Skein.selected : (mouse.containsMouse ? Skein.hover : "transparent")
 
   Behavior on color {
     ColorAnimation {
-      duration: 100
+      duration: Skein.fast
+      easing.type: Skein.easing
     }
   }
   radius: Skein.radiusInner
 
   Row {
     anchors.fill: parent
-    anchors.leftMargin: 6
-    anchors.rightMargin: 6
-    spacing: 8
+    anchors.leftMargin: Skein.spaceS
+    anchors.rightMargin: Skein.spaceS
+    spacing: Skein.spaceS
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
-      width: 18
+      width: root.glyphWidth
       text: root.glyph
       color: root.highlighted ? Skein.accent : Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
+      font.pointSize: Skein.textBody
     }
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
-      width: parent.width - 18 - 8 - (trail.visible ? trail.implicitWidth + 8 : 0)
+      width: parent.width - root.glyphWidth - Skein.spaceS - (trail.visible ? trail.implicitWidth + Skein.spaceS : 0)
       elide: Text.ElideRight
       text: root.text
       textFormat: Text.PlainText
-      opacity: root.dimmed ? 0.5 : 1
+      opacity: root.dimmed ? 0.4 : 1
       color: root.highlighted ? Skein.accent : Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
+      font.pointSize: Skein.textBody
+      font.weight: root.highlighted ? Font.Medium : Font.Normal
     }
 
     Text {
@@ -56,9 +60,9 @@ Rectangle {
       visible: root.trailing !== ""
       anchors.verticalCenter: parent.verticalCenter
       text: root.trailing
-      color: Qt.alpha(Skein.foreground, 0.6)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
+      font.pointSize: Skein.textSmall
     }
   }
 

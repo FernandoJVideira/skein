@@ -126,6 +126,13 @@ SettingsPage {
       }
     }
 
+    SwitchRow {
+      label: "Reduce motion"
+      description: "Windows and panels appear without moving or fading."
+      checked: Skein.reduceMotion
+      onToggled: value => Quickshell.execDetached([`${root.scripts}/skein-reduce-motion`, value ? "on" : "off"])
+    }
+
     ComboRow {
       label: "Terminal font"
       options: root.fonts

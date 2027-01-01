@@ -88,6 +88,8 @@ Scope {
       }
 
       Item {
+        id: keys
+
         anchors.fill: parent
         focus: true
 
@@ -119,23 +121,24 @@ Scope {
 
         Column {
           anchors.centerIn: parent
-          spacing: 24
+          spacing: Skein.spaceXl
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(clock.date, "hh:mm")
             color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.pt(64)
+            font.pointSize: Skein.textDisplay
           }
 
           Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 300
             height: 50
-            color: Qt.alpha(Skein.background, 0.8)
-            border.width: 2
-            border.color: root.failed ? Skein.alert : (root.busy ? Skein.accent : Skein.foreground)
+            radius: Skein.radiusInner
+            color: Skein.background
+            border.width: 1
+            border.color: root.failed ? Skein.alert : (root.busy || keys.activeFocus ? Skein.accent : Skein.lineStrong)
 
             Text {
               anchors.centerIn: parent
@@ -143,9 +146,9 @@ Scope {
               elide: Text.ElideLeft
               width: parent.width - 20
               horizontalAlignment: Text.AlignHCenter
-              color: root.buffer === "" ? Qt.alpha(Skein.foreground, 0.5) : Skein.foreground
+              color: root.buffer === "" ? Skein.muted : Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.pt(12)
+              font.pointSize: Skein.textTitle
             }
           }
 
@@ -154,7 +157,7 @@ Scope {
             text: root.message
             color: Skein.alert
             font.family: Skein.fontFamily
-            font.pointSize: Skein.pt(11)
+            font.pointSize: Skein.textTitle
           }
         }
       }

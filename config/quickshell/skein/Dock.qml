@@ -258,13 +258,15 @@ Scope {
       Behavior on focus {
         enabled: win.strength > 0.01
         NumberAnimation {
-          duration: 70
+          duration: Skein.fast
+          easing.type: Skein.easing
         }
       }
 
       Behavior on strength {
         NumberAnimation {
-          duration: 130
+          duration: Skein.fast
+          easing.type: Skein.easing
         }
       }
 
@@ -409,8 +411,8 @@ Scope {
 
           Behavior on hidden {
             NumberAnimation {
-              duration: 200
-              easing.type: Easing.OutCubic
+              duration: Skein.normal
+              easing.type: Skein.easing
             }
           }
 
@@ -432,11 +434,10 @@ Scope {
             anchors.horizontalCenter: win.vertical ? undefined : parent.horizontalCenter
             anchors.verticalCenter: win.vertical ? parent.verticalCenter : undefined
             radius: Skein.radius
-            // Frosted glass: a light veil over the blurred screen behind, with a bright hairline on top
-            color: Qt.alpha(Skein.background, Skein.glass ? 0.26 : 0.42)
+            // Frosted glass with Liquid Glass: a light veil over the blurred screen behind
+            color: Qt.alpha(Skein.background, Skein.glass ? 0.26 : 1)
             border.width: 1
-            border.color: Qt.alpha(Skein.foreground, 0.22)
-
+            border.color: Skein.line
 
             // The icons sit on the screen-side edge and grow into the room above the frame
             Grid {
@@ -488,15 +489,15 @@ Scope {
 
                   Behavior on gapBefore {
                     NumberAnimation {
-                      duration: 140
-                      easing.type: Easing.OutCubic
+                      duration: Skein.normal
+                      easing.type: Skein.easing
                     }
                   }
 
                   Behavior on gapAfter {
                     NumberAnimation {
-                      duration: 140
-                      easing.type: Easing.OutCubic
+                      duration: Skein.normal
+                      easing.type: Skein.easing
                     }
                   }
 
@@ -573,16 +574,16 @@ Scope {
                     Rectangle {
                       anchors.fill: parent
                       visible: picture.status !== Image.Ready
-                      radius: width * 0.26
-                      color: Qt.alpha(Skein.accent, 0.85)
+                      radius: Skein.radiusInner
+                      color: Skein.accent
 
                       Text {
                         anchors.centerIn: parent
                         text: (cell.modelData.name ?? "?").charAt(0).toUpperCase()
-                        color: Skein.background
+                        color: Skein.accentText
                         font.family: Skein.fontFamily
                         font.pointSize: cell.size * 0.28
-                        font.bold: true
+                        font.weight: Font.Medium
                       }
                     }
                   }
@@ -592,7 +593,7 @@ Scope {
                     visible: cell.running && DockConfig.showIndicators
                     width: 5
                     height: 5
-                    radius: 2.5
+                    radius: width / 2
                     color: Skein.accent
                     x: win.edge === "left" ? 1 : (win.edge === "right" ? parent.width - 6 : (parent.width - 5) / 2)
                     y: win.edge === "bottom" ? parent.height - 6 : (parent.height - 5) / 2
@@ -605,9 +606,9 @@ Scope {
                     visible: !cell.isSeparator && win.hoverPos >= 0 && Math.abs(win.hoverPos - cell.index) < 0.5 && !win.menuOpen
                     z: 5
                     radius: Skein.radiusInner
-                    color: Qt.alpha(Skein.background, 0.95)
+                    color: Skein.background
                     border.width: 1
-                    border.color: Qt.alpha(Skein.foreground, 0.16)
+                    border.color: Skein.line
                     width: labelText.implicitWidth + 20
                     height: labelText.implicitHeight + 10
                     x: win.edge === "left" ? icon.x + icon.width + 12 : (win.edge === "right" ? icon.x - width - 12 : (parent.width - width) / 2)
@@ -620,7 +621,7 @@ Scope {
                       text: cell.modelData.name ?? ""
                       color: Skein.foreground
                       font.family: Skein.fontFamily
-                      font.pointSize: Skein.fontSize
+                      font.pointSize: Skein.textBody
                     }
                   }
 
@@ -631,28 +632,28 @@ Scope {
                       target: cell
                       property: "bounce"
                       to: 18
-                      duration: 160
+                      duration: Skein.fast
                       easing.type: Easing.OutQuad
                     }
                     NumberAnimation {
                       target: cell
                       property: "bounce"
                       to: 0
-                      duration: 200
+                      duration: Skein.normal
                       easing.type: Easing.InQuad
                     }
                     NumberAnimation {
                       target: cell
                       property: "bounce"
                       to: 12
-                      duration: 140
+                      duration: Skein.fast
                       easing.type: Easing.OutQuad
                     }
                     NumberAnimation {
                       target: cell
                       property: "bounce"
                       to: 0
-                      duration: 160
+                      duration: Skein.fast
                       easing.type: Easing.InQuad
                     }
                   }
@@ -762,12 +763,12 @@ Scope {
 
           opacity: win.menuOpen && win.menuItem !== null ? 1 : 0
           visible: opacity > 0.01
-          width: 210
+          width: Skein.px(210)
 
           Behavior on opacity {
             NumberAnimation {
-              duration: 130
-              easing.type: Easing.OutCubic
+              duration: Skein.normal
+              easing.type: Skein.easing
             }
           }
 
@@ -777,9 +778,9 @@ Scope {
           }
           height: menuColumn.implicitHeight + 12
           radius: Skein.radius
-          color: Qt.alpha(Skein.background, Skein.glass ? 0.62 : 0.97)
+          color: Qt.alpha(Skein.background, Skein.glass ? 0.62 : 1)
           border.width: 1
-          border.color: Qt.alpha(Skein.foreground, 0.16)
+          border.color: Skein.line
 
           x: win.edge === "left" ? win.areaThickness + 6 : (win.edge === "right" ? parent.width - win.areaThickness - width - 6 : Math.max(8, Math.min(parent.width - width - 8, win.menuAnchor - width / 2)))
           y: win.edge === "bottom" ? parent.height - win.areaThickness - height - 6 : Math.max(8, Math.min(parent.height - height - 8, win.menuAnchor - height / 2))
@@ -793,15 +794,15 @@ Scope {
 
             Text {
               width: parent.width
-              leftPadding: 8
-              topPadding: 4
+              leftPadding: Skein.spaceS
+              topPadding: Skein.spaceXs
               bottomPadding: 6
               elide: Text.ElideRight
               text: win.menuItem?.name ?? ""
-              color: Qt.alpha(Skein.foreground, 0.6)
+              color: Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 1
-              font.bold: true
+              font.pointSize: Skein.textSmall
+              font.weight: Font.Medium
             }
 
             Repeater {
@@ -864,17 +865,17 @@ Scope {
                 width: menuColumn.width
                 height: 30
                 radius: Skein.radiusInner
-                color: entryMouse.containsMouse && modelData.enabled ? Qt.alpha(Skein.foreground, 0.1) : "transparent"
+                color: entryMouse.containsMouse && modelData.enabled ? Skein.hover : "transparent"
                 opacity: modelData.enabled ? 1 : 0.4
 
                 Text {
                   anchors.left: parent.left
-                  anchors.leftMargin: 8
+                  anchors.leftMargin: Skein.spaceS
                   anchors.verticalCenter: parent.verticalCenter
                   text: entry.modelData.text
                   color: Skein.foreground
                   font.family: Skein.fontFamily
-                  font.pointSize: Skein.fontSize
+                  font.pointSize: Skein.textBody
                 }
 
                 MouseArea {

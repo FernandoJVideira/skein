@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Stop things moving: the shell (reduceMotion in ~/.config/skein/shell.json), Hyprland and GTK apps.
+#   skein-reduce-motion get       print on or off
+#   skein-reduce-motion on|off
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/skein/shell.json"
+
+set_to() { # on|off
+  local reduce=false animations=true data='{}'
+  [[ $1 == on ]] && reduce=true animations=false
+  mkdir -p "$(dirname "$config")"
+  # A file that cannot be read back holds settings: never replace it
+  if [[ -s $config ]] && ! data="$(jq -sec 'select(length == 1 and (.[0] | type) == "object") | .[0]' "$config" 2>/dev/null)"; then
+    echo "skein-reduce-motion: $config is not a JSON object, nothing changed" >&2
+    exit 1
+  fi
+  jq --argjson v "$reduce" '.reduceMotion = $v' <<<"$data" >"$config.tmp" && mv "$config.tmp" "$config"
+  gsettings set org.gnome.desktop.interface enable-animations "$animations" 2>/dev/null || true
+  "$(dirname "${BASH_SOURCE[0]}")/skein-hyprland-toggle" reduce-motion "$1"
+}
+
+case "${1:-}" in
+get) jq -e '.reduceMotion == true' "$config" >/dev/null 2>&1 && echo on || echo off ;;
+on | off) set_to "$1" ;;
+*)
+  echo "Usage: skein-reduce-motion on|off|get" >&2
+  exit 1
+  ;;
+esac

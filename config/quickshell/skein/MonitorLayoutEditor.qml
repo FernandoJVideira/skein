@@ -23,20 +23,20 @@ Item {
   readonly property real offsetY: (canvas.height - spanY * ratio) / 2
 
   width: parent ? parent.width : 0
-  implicitHeight: canvas.height + hint.implicitHeight + 28
+  implicitHeight: canvas.height + hint.implicitHeight + Skein.spaceM + 2 * Skein.spaceS
   height: implicitHeight
 
   Rectangle {
     id: canvas
 
-    x: 14
-    y: 14
-    width: parent.width - 28
+    x: Skein.spaceM
+    y: Skein.spaceM
+    width: parent.width - 2 * Skein.spaceM
     height: Math.round(180 * Skein.textScale)
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.04)
+    color: Skein.card
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.08)
+    border.color: Skein.line
     clip: true
 
     Repeater {
@@ -62,7 +62,7 @@ Item {
 
         Column {
           anchors.centerIn: parent
-          width: parent.width - 8
+          width: parent.width - Skein.spaceS
           spacing: 1
 
           Text {
@@ -73,8 +73,8 @@ Item {
             textFormat: Text.PlainText
             color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 0.5
-            font.bold: true
+            font.pointSize: Skein.textBody
+            font.weight: Font.Medium
           }
 
           Text {
@@ -82,9 +82,9 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: tile.display ? `${tile.display.width}×${tile.display.height}` : ""
-            color: Qt.alpha(Skein.foreground, 0.6)
+            color: Skein.muted
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 1.5
+            font.pointSize: Skein.textSmall
           }
         }
       }
@@ -154,12 +154,12 @@ Item {
 
     anchors.left: canvas.left
     anchors.top: canvas.bottom
-    anchors.topMargin: 8
+    anchors.topMargin: Skein.spaceS
     anchors.right: canvas.right
     wrapMode: Text.WordWrap
     text: "Drag a display next to another. It applies immediately."
-    color: Qt.alpha(Skein.foreground, 0.6)
+    color: Skein.muted
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1.5
+    font.pointSize: Skein.textSmall
   }
 }

@@ -163,9 +163,9 @@ Scope {
       width: Math.min(Math.round(940 * Skein.textScale), parent.width - 80)
       height: Math.min(Math.round(640 * Skein.textScale), parent.height - 80)
       radius: Skein.radius
-      color: Qt.alpha(Skein.background, Skein.glass ? 0.6 : 0.97)
+      color: Qt.alpha(Skein.background, Skein.glass ? 0.6 : 1)
       border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.12)
+      border.color: Skein.line
       focus: true
 
 
@@ -175,8 +175,8 @@ Scope {
         running: false
         from: 0
         to: 1
-        duration: 140
-        easing.type: Easing.OutCubic
+        duration: Skein.normal
+        easing.type: Skein.easing
       }
 
       Keys.onEscapePressed: root.close()
@@ -196,23 +196,23 @@ Scope {
         id: header
 
         x: 28
-        y: 24
+        y: Skein.spaceXl
         width: parent.width - 56
-        spacing: 6
+        spacing: Skein.spaceS
 
         Text {
           text: "Share your screen"
           color: Skein.foreground
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize + 5
-          font.weight: Font.DemiBold
+          font.pointSize: Skein.textLarge
+          font.weight: Font.Medium
         }
 
         Text {
           text: "Choose a monitor, a window or an area to share."
-          color: Qt.alpha(Skein.foreground, 0.55)
+          color: Skein.muted
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize
+          font.pointSize: Skein.textBody
         }
       }
 
@@ -226,9 +226,9 @@ Scope {
         width: tabRow.implicitWidth + 8
         height: 38
         radius: Skein.radiusInner
-        color: Qt.alpha(Skein.foreground, 0.06)
+        color: Skein.card
         border.width: 1
-        border.color: Qt.alpha(Skein.foreground, 0.12)
+        border.color: Skein.line
 
         Row {
           id: tabRow
@@ -249,17 +249,25 @@ Scope {
 
               width: tabLabel.implicitWidth + 36
               height: 30
-              radius: height / 2
-              color: current ? Qt.alpha(Skein.accent, 0.9) : (tabMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.08) : "transparent")
+              radius: Skein.radiusInner
+              color: current ? Skein.accent : (tabMouse.containsMouse ? Skein.hover : "transparent")
+
+              Behavior on color {
+                ColorAnimation {
+                  duration: Skein.fast
+                  easing.type: Skein.easing
+                }
+              }
 
               Text {
                 id: tabLabel
 
                 anchors.centerIn: parent
                 text: tabButton.modelData.label
-                color: tabButton.current ? Skein.background : Skein.foreground
+                color: tabButton.current ? Skein.accentText : Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize
+                font.pointSize: Skein.textBody
+                font.weight: tabButton.current ? Font.Medium : Font.Normal
               }
 
               MouseArea {
@@ -310,11 +318,18 @@ Scope {
               readonly property bool isMonitor: root.tab === "monitors"
 
               width: tiles.tileWidth
-              height: Math.round(tiles.tileWidth * 0.5625) + 52
+              height: Math.round(tiles.tileWidth * 0.5625) + Math.max(52, info.implicitHeight + Skein.spaceM)
               radius: Skein.radiusInner
-              color: current ? Qt.alpha(Skein.accent, 0.14) : (tileMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.07) : Qt.alpha(Skein.foreground, 0.04))
-              border.width: current ? 2 : 1
-              border.color: current ? Skein.accent : Qt.alpha(Skein.foreground, 0.12)
+              color: current ? Skein.selected : (tileMouse.containsMouse ? Skein.hover : Skein.card)
+              border.width: 1
+              border.color: current ? Skein.accent : Skein.line
+
+              Behavior on color {
+                ColorAnimation {
+                  duration: Skein.fast
+                  easing.type: Skein.easing
+                }
+              }
 
               Rectangle {
                 id: shot
@@ -324,7 +339,7 @@ Scope {
                 width: parent.width - 16
                 height: Math.round(tiles.tileWidth * 0.5625) - 8
                 radius: Skein.radiusInner
-                color: Qt.alpha(Skein.foreground, 0.06)
+                color: Skein.card
                 clip: true
 
                 Image {
@@ -351,17 +366,19 @@ Scope {
                   anchors.centerIn: parent
                   visible: !tile.isMonitor && (tile.modelData.preview ?? "") === "" && root.iconFor(tile.modelData.class ?? "") === ""
                   text: "On another workspace"
-                  color: Qt.alpha(Skein.foreground, 0.45)
+                  color: Skein.muted
                   font.family: Skein.fontFamily
-                  font.pointSize: Skein.fontSize - 1
+                  font.pointSize: Skein.textSmall
                 }
               }
 
               Column {
+                id: info
+
                 anchors.left: parent.left
-                anchors.leftMargin: 12
+                anchors.leftMargin: Skein.spaceM
                 anchors.right: parent.right
-                anchors.rightMargin: 12
+                anchors.rightMargin: Skein.spaceM
                 anchors.top: shot.bottom
                 anchors.topMargin: 6
                 spacing: 1
@@ -373,7 +390,7 @@ Scope {
                   textFormat: Text.PlainText
                   color: Skein.foreground
                   font.family: Skein.fontFamily
-                  font.pointSize: Skein.fontSize
+                  font.pointSize: Skein.textBody
                   font.weight: Font.Medium
                 }
 
@@ -382,9 +399,9 @@ Scope {
                   elide: Text.ElideRight
                   text: tile.isMonitor ? `${tile.modelData.main ? "Main · " : ""}${tile.modelData.w} × ${tile.modelData.h}` : (tile.modelData.class ?? "")
                   textFormat: Text.PlainText
-                  color: Qt.alpha(Skein.foreground, 0.55)
+                  color: Skein.muted
                   font.family: Skein.fontFamily
-                  font.pointSize: Skein.fontSize - 1.5
+                  font.pointSize: Skein.textSmall
                 }
               }
 
@@ -409,23 +426,23 @@ Scope {
           y: 90
           visible: root.tab !== "region" && root.items.length === 0
           text: root.tab === "windows" ? "No windows to share" : "No monitors found"
-          color: Qt.alpha(Skein.foreground, 0.5)
+          color: Skein.muted
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize + 1
+          font.pointSize: Skein.textTitle
         }
 
         Column {
           anchors.horizontalCenter: parent.horizontalCenter
           y: 60
           visible: root.tab === "region"
-          spacing: 8
+          spacing: Skein.spaceS
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "\uf065"
-            color: Qt.alpha(Skein.foreground, 0.7)
-            font.family: "JetBrainsMono Nerd Font"
-            font.pointSize: Skein.fontSize + 18
+            color: Skein.muted
+            font.family: Skein.monoFamily
+            font.pointSize: Skein.textDisplay
           }
 
           Text {
@@ -433,16 +450,16 @@ Scope {
             text: "Select an area of the screen"
             color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize + 2
+            font.pointSize: Skein.textTitle
             font.weight: Font.Medium
           }
 
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "This window hides while you draw it."
-            color: Qt.alpha(Skein.foreground, 0.55)
+            color: Skein.muted
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize
+            font.pointSize: Skein.textBody
           }
         }
       }
@@ -458,6 +475,8 @@ Scope {
 
         // Remember this choice
         Row {
+          id: rememberRow
+
           anchors.verticalCenter: parent.verticalCenter
           spacing: 10
 
@@ -466,34 +485,32 @@ Scope {
             height: 22
             radius: Skein.radiusInner
             anchors.verticalCenter: parent.verticalCenter
-            color: root.remember ? Qt.alpha(Skein.accent, 0.9) : Qt.alpha(Skein.foreground, 0.07)
+            color: root.remember ? Skein.accent : Skein.card
             border.width: 1
-            border.color: root.remember ? Qt.alpha(Skein.accent, 0.9) : Qt.alpha(Skein.foreground, 0.2)
+            border.color: root.remember ? Skein.accent : Skein.lineStrong
 
             Text {
               anchors.centerIn: parent
               visible: root.remember
               text: "✓"
-              color: Skein.background
-              font.pointSize: Skein.fontSize - 1
-              font.weight: Font.Bold
+              color: Skein.accentText
+              font.pointSize: Skein.textSmall
+              font.weight: Font.Medium
             }
           }
 
           Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "Remember this choice for future requests"
-            color: Qt.alpha(Skein.foreground, 0.8)
+            color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize
+            font.pointSize: Skein.textBody
           }
         }
 
         MouseArea {
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          width: 360
-          height: 30
+          anchors.fill: rememberRow
+          anchors.margins: -4
           cursorShape: Qt.PointingHandCursor
           onClicked: root.remember = !root.remember
         }
@@ -506,10 +523,17 @@ Scope {
           Rectangle {
             width: cancelLabel.implicitWidth + 40
             height: 38
-            radius: height / 2
-            color: cancelMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.14) : Qt.alpha(Skein.foreground, 0.07)
+            radius: Skein.radiusInner
+            color: cancelMouse.containsMouse ? Skein.hover : Skein.card
             border.width: 1
-            border.color: Qt.alpha(Skein.foreground, 0.16)
+            border.color: Skein.line
+
+            Behavior on color {
+              ColorAnimation {
+                duration: Skein.fast
+                easing.type: Skein.easing
+              }
+            }
 
             Text {
               id: cancelLabel
@@ -518,7 +542,7 @@ Scope {
               text: "Cancel"
               color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
 
             MouseArea {
@@ -534,19 +558,26 @@ Scope {
           Rectangle {
             width: shareLabel.implicitWidth + 44
             height: 38
-            radius: height / 2
+            radius: Skein.radiusInner
             opacity: root.tab === "region" || root.items.length > 0 ? 1 : 0.4
-            color: shareMouse.containsMouse ? Qt.lighter(Skein.accent, 1.1) : Qt.alpha(Skein.accent, 0.95)
+            color: shareMouse.containsMouse ? Qt.lighter(Skein.accent, 1.1) : Skein.accent
+
+            Behavior on color {
+              ColorAnimation {
+                duration: Skein.fast
+                easing.type: Skein.easing
+              }
+            }
 
             Text {
               id: shareLabel
 
               anchors.centerIn: parent
               text: root.tab === "region" ? "Select area…" : "Share"
-              color: Skein.background
+              color: Skein.accentText
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
-              font.weight: Font.DemiBold
+              font.pointSize: Skein.textBody
+              font.weight: Font.Medium
             }
 
             MouseArea {

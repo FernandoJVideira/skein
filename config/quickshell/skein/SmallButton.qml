@@ -10,29 +10,29 @@ Rectangle {
 
   signal clicked
 
-  width: Math.max(Math.round(30 * Skein.textScale), label.implicitWidth + 24)
+  width: Math.max(Math.round(30 * Skein.textScale), label.implicitWidth + 2 * Skein.spaceM)
   height: Math.round(26 * Skein.textScale)
-  radius: height / 2
-  opacity: enabled ? 1 : 0.35
-  color: highlighted ? Qt.alpha(Skein.accent, 0.9) : (area.containsMouse && enabled ? Qt.alpha(Skein.foreground, 0.14) : Qt.alpha(Skein.foreground, 0.07))
+  radius: Skein.radiusInner
+  opacity: enabled ? 1 : 0.4
+  color: highlighted ? Skein.accent : (area.containsMouse && enabled ? Skein.hover : Skein.card)
 
   Behavior on color {
     ColorAnimation {
-      duration: 100
+      duration: Skein.fast
+      easing.type: Skein.easing
     }
   }
   border.width: 1
-  border.color: highlighted ? Qt.alpha(Skein.accent, 0.9) : Qt.alpha(Skein.foreground, 0.16)
-
+  border.color: highlighted ? Skein.accent : Skein.line
 
   Text {
     id: label
 
     anchors.centerIn: parent
     text: button.text
-    color: button.highlighted ? Skein.background : Skein.foreground
+    color: button.highlighted ? Skein.accentText : Skein.foreground
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 0.5
+    font.pointSize: Skein.textBody
   }
 
   MouseArea {

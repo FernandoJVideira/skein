@@ -38,8 +38,8 @@ Item {
 
     Behavior on width {
       NumberAnimation {
-        duration: 300
-        easing.type: Easing.OutCubic
+        duration: Skein.normal
+        easing.type: Skein.easing
       }
     }
 
@@ -96,7 +96,7 @@ Item {
             text: trayItem.modelData.id.toLowerCase().includes("fcitx") ? Skein.glyph(0xf030c) : Skein.glyph(0xf08c6)
             color: Skein.foreground
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize + 1
+            font.pointSize: Skein.textTitle
           }
 
           Tooltip {

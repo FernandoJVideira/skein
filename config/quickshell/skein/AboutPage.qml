@@ -52,7 +52,7 @@ SettingsPage {
       id: logo
 
       anchors.left: parent.left
-      anchors.leftMargin: 8
+      anchors.leftMargin: Skein.spaceS
       anchors.verticalCenter: parent.verticalCenter
       width: Math.round(96 * Skein.textScale)
       height: width
@@ -65,30 +65,30 @@ SettingsPage {
 
     Column {
       anchors.left: logo.right
-      anchors.leftMargin: 18
+      anchors.leftMargin: Skein.spaceL
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 4
+      spacing: Skein.spaceXs
 
       Text {
         text: root.info.osName ?? ""
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 8
-        font.bold: true
+        font.pointSize: Skein.textLarge
+        font.weight: Font.Medium
       }
 
       Text {
         text: root.info.osVersion ?? ""
-        color: Qt.alpha(Skein.foreground, 0.7)
+        color: Skein.muted
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
+        font.pointSize: Skein.textBody
       }
 
       Text {
         text: `${root.info.user ?? ""}@${root.info.host ?? ""} · Skein ${root.info.skein ?? ""}`
         color: Skein.accent
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize - 0.5
+        font.pointSize: Skein.textBody
       }
     }
   }

@@ -5,8 +5,8 @@ sudo ln -snf /usr/share/icons/Adwaita/symbolic/actions/go-next-symbolic.svg /usr
 sudo gtk-update-icon-cache /usr/share/icons/Yaru
 
 # Set base system fonts
-gsettings set org.gnome.desktop.interface font-name "Adwaita Sans 11"
-gsettings set org.gnome.desktop.interface document-font-name "Adwaita Sans 12"
+gsettings set org.gnome.desktop.interface font-name "Geist 11"
+gsettings set org.gnome.desktop.interface document-font-name "Geist 12"
 gsettings set org.gnome.desktop.interface monospace-font-name "JetBrains Mono 10.5"
 
 # Setup user theme folder

@@ -10,7 +10,7 @@ hl.config({
   general = {
     gaps_in = 5,
     gaps_out = 10,
-    border_size = glass and 1 or 2,
+    border_size = 1,
 
     col = {
       active_border = active_border_color,
@@ -23,14 +23,14 @@ hl.config({
   },
 
   decoration = {
-    rounding = 9, -- one radius for windows and the shell (Skein.radius)
+    rounding = 6, -- one radius for windows and the shell (Skein.radius)
 
     -- Liquid Glass: deep, soft shadows and a heavy, saturated blur behind translucent surfaces
     shadow = {
-      enabled = true,
-      range = glass and 28 or 2,
+      enabled = glass,
+      range = 28,
       render_power = 3,
-      color = glass and "rgba(00000055)" or "rgba(1a1a1aee)",
+      color = "rgba(00000055)",
     },
 
     blur = glass and {
@@ -87,27 +87,29 @@ hl.config({
 })
 
 -- Default animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
-hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 }, { 0.32, 1 } } })
-hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
-hl.curve("linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
-hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1.0 } } })
-hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
+-- The two speeds of the shell, in tenths of a second, and its curve (Easing.OutCubic)
+local fast, normal = 1.2, 2
+hl.curve("easeOutCubic", { type = "bezier", points = { { 0.33, 1 }, { 0.68, 1 } } })
 
-hl.animation({ leaf = "global", enabled = true, speed = 10, bezier = "default" })
-hl.animation({ leaf = "border", enabled = true, speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows", enabled = true, speed = 3.79, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 1.49, bezier = "default", style = "popin 87%" })
-hl.animation({ leaf = "windowsOut", enabled = true, speed = 1, bezier = "linear", style = "popin 87%" })
-hl.animation({ leaf = "fadeIn", enabled = true, speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.46, bezier = "almostLinear" })
-hl.animation({ leaf = "fade", enabled = true, speed = 3.03, bezier = "quick" })
-hl.animation({ leaf = "layers", enabled = true, speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn", enabled = true, speed = 1.2, bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut", enabled = true, speed = 1.5, bezier = "linear", style = "fade" })
-hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces", enabled = false })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slidevert" })
+local function animation(leaf, speed, style)
+  hl.animation({ leaf = leaf, enabled = true, speed = speed, bezier = "easeOutCubic", style = style })
+end
+
+animation("global", normal)
+animation("border", fast)
+animation("windows", normal)
+animation("windowsIn", normal, "popin 96%")
+animation("windowsOut", fast, "popin 96%")
+animation("fadeIn", fast)
+animation("fadeOut", fast)
+animation("fade", fast)
+animation("layers", normal)
+animation("layersIn", normal, "fade")
+animation("layersOut", fast, "fade")
+animation("fadeLayersIn", fast)
+animation("fadeLayersOut", fast)
+animation("workspaces", normal, "slide")
+animation("specialWorkspace", normal, "slidevert")
 
 hl.config({
   dwindle = {
