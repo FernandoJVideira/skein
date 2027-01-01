@@ -600,7 +600,79 @@ in_empty_home() { # <script>
     bash "$root/tests/$1" "$copy" 2>&1)" || { echo "$output" | tail -n 30; bad=1; }
 }
 
-check_state() { in_empty_home state-session.sh; }
+# The migration that brings the cursor, with stand-ins: the login screen's step is only called
+cursor_migration() {
+  local dir="$work/cursor" stub home env_file gtk case
+  local fixture="$dir/skein"
+  mkdir -p "$dir/bin" "$fixture/libexec"
+  ln -s "$root/default" "$fixture/default"
+  printf '#!/bin/sh\n[ "$1" = get ] && cat "$HOME/gtk" || echo "\047$4\047" >"$HOME/gtk"\n' >"$dir/bin/gsettings"
+  for stub in sudo skein-state; do printf '#!/bin/sh\necho "$*" >>"$HOME/%s"\n' "$stub" >"$dir/bin/$stub"; done
+  printf '#!/bin/sh\necho "$*" >>"$HOME/greeter"\n' >"$fixture/libexec/skein-greeter"
+  chmod +x "$dir/bin"/* "$fixture/libexec/skein-greeter"
+
+  for case in normal own link picked; do
+    home="$dir/$case" env_file="$dir/$case/.config/uwsm/env"
+    mkdir -p "${env_file%/*}"
+    echo "'Adwaita'" >"$home/gtk"
+    [[ $case != picked ]] || echo "'Bibata'" >"$home/gtk"
+    printf '# XCURSOR_THEME\nexport XCURSOR_SIZE=24\nexport A=1\n' >"$env_file"
+    [[ $case != own ]] || echo 'export XCURSOR_THEME=mine' >>"$env_file"
+    [[ $case != link ]] || { mv "$env_file" "$home/managed" && ln -s "$home/managed" "$env_file"; }
+    cp "$env_file" "$home/before"
+    for _ in 1 2; do
+      env HOME="$home" PATH="$dir/bin:$PATH" SKEIN_PATH="$fixture" bash migrations/1799000000.sh >/dev/null ||
+        problem "the cursor migration fails ($case)"
+    done
+    [[ -L $home/.local/share/icons/capitaine-cursors/cursors/default || -f $home/.local/share/icons/capitaine-cursors/cursors/default ]] ||
+      problem "the cursor migration installs no theme ($case)"
+    [[ ! -e $home/.local/share/icons/capitaine-cursors/capitaine-cursors && $(<"$home/greeter") == $'upgrade\nupgrade' ]] ||
+      problem "the cursor migration, run twice ($case)"
+    gtk="'Adwaita'"
+    [[ $case != picked ]] || gtk="'Bibata'"
+    if [[ $case == normal ]]; then
+      gtk="'capitaine-cursors'"
+      [[ $(<"$env_file") == $'# XCURSOR_THEME\nexport XCURSOR_SIZE=24\nexport XCURSOR_THEME=capitaine-cursors\nexport A=1' &&
+        $(<"$home/skein-state") == "set relaunch-required" ]] || problem "the cursor migration does not add the theme once"
+    else
+      [[ $case != link ]] || gtk="'capitaine-cursors'"
+      cmp -s "$env_file" "$home/before" && [[ ! -e $home/skein-state ]] ||
+        problem "the cursor migration changes an env file that is not its to change ($case)"
+    fi
+    [[ $case != link || -L $env_file ]] || problem "the cursor migration replaces a link"
+    [[ $(<"$home/gtk") == "$gtk" ]] || problem "the cursor migration leaves GTK at $(<"$home/gtk") ($case)"
+  done
+}
+
+# skein-greeter upgrade, on a copy that names a made-up greetd config and login screen
+greeter_upgrade() {
+  local dir="$work/greeter" config command
+  config="$dir/config.toml"
+  mkdir -p "$dir/bin"
+  sed "s|^dir=.*|dir=$dir/screen|; s|/etc/greetd/config.toml|$config|" libexec/skein-greeter >"$dir/skein-greeter"
+  # "sudo sed -i <script> <file>", without -i, which differs on a Mac
+  printf '#!/bin/sh\nsed "$3" "$4" >"$4.new" && mv "$4.new" "$4"\n' >"$dir/bin/sudo"
+  chmod +x "$dir/bin/sudo" "$dir/skein-greeter"
+  echo 'ID=fedora' >"$dir/os-release"
+  upgrade() {
+    printf 'vt = 1\ncommand = "%s"\n' "$1" >"$config"
+    env HOME="$dir" PATH="$dir/bin:$PATH" SKEIN_PATH="$root" SKEIN_OS_RELEASE="$dir/os-release" \
+      "$dir/skein-greeter" upgrade || problem "skein-greeter upgrade fails"
+  }
+  command="cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 quickshell -p $dir/screen"
+  upgrade "$command"
+  [[ $(<"$config") == $'vt = 1\ncommand = "env XCURSOR_THEME=capitaine-cursors '*" $command\"" ]] ||
+    problem "skein-greeter upgrade keeps the old command: $(<"$config")"
+  upgrade "$command --mine"
+  [[ $(<"$config") == $'vt = 1\ncommand = "'"$command --mine\"" ]] ||
+    problem "skein-greeter upgrade changes a command that is yours: $(<"$config")"
+}
+
+check_state() {
+  in_empty_home state-session.sh
+  cursor_migration
+  greeter_upgrade
+}
 
 check_desktop() {
   need jq || return

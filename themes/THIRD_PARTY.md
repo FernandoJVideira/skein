@@ -28,3 +28,7 @@ The themes added from Omarchy (everything in this directory except rose-pine-dar
 # Third-party fonts
 
 The Geist fonts in default/fonts/ come from https://github.com/vercel/geist-font (release v1.10.0), copyright The Geist Project Authors, under the SIL Open Font License 1.1: see default/fonts/OFL.txt.
+
+# Third-party cursors
+
+The Capitaine cursors in default/cursors/capitaine-cursors/ come from https://github.com/keeferrourke/capitaine-cursors (which holds the SVG sources), copyright Keefer Rourke and others, based on KDE Breeze, under the GNU LGPL 3 or later: see default/cursors/capitaine-cursors/COPYING. The files are those of the Arch package capitaine-cursors 4-3, changed only by removing the images of sizes above 72.

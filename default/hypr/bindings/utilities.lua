@@ -31,8 +31,11 @@ o.bind(
   o.libexec("skein-hyprland-window-single-square-aspect-toggle")
 )
 
+-- Settings.
+o.bind("SUPER + COMMA", "Settings", "qs -c skein ipc call settings open")
+
 -- Notifications.
-o.bind("SUPER + COMMA", "Dismiss last notification", "qs -c skein ipc call notifications dismiss")
+o.bind("SUPER + SHIFT + CTRL + COMMA", "Dismiss last notification", "qs -c skein ipc call notifications dismiss")
 o.bind("SUPER + SHIFT + COMMA", "Dismiss all notifications", "qs -c skein ipc call notifications dismissAll")
 o.bind(
   "SUPER + CTRL + COMMA",
