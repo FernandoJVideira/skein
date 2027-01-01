@@ -280,10 +280,6 @@ Panel {
               onTextChanged: debounce.restart()
               onAccepted: root.choose(root.selected)
 
-              Keys.onEscapePressed: event => {
-                root.stopEditing();
-                event.accepted = true;
-              }
               Keys.onDownPressed: root.selected = Math.min(root.selected + 1, root.results.length - 1)
               Keys.onUpPressed: root.selected = Math.max(root.selected - 1, 0)
             }

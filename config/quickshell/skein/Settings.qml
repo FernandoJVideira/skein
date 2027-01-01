@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 
 // Settings window in the Skein Search style: a pill search field, your account and the pages in
-// groups (text only, the selected one filled with the accent), and the page on the right.
+// named groups (text only, the selected one filled with the accent), and the page on the right.
 // A transparent full-screen layer catches clicks outside the window, and Escape closes it.
 //   qs -c skein ipc call settings toggle|open|close|page <name>
 Scope {
@@ -18,57 +18,9 @@ Scope {
 
   readonly property var pages: [
     {
-      key: "appearance",
-      label: "Appearance",
-      group: "Personalization",
-      glyph: Skein.glyph(0xf1fc),
-      tint: "#5e8bff",
-      keywords: "theme wallpaper background text size font colors"
-    },
-    {
-      key: "wallpaper",
-      label: "Wallpaper",
-      group: "Personalization",
-      glyph: Skein.glyph(0xf03e),
-      tint: "#2dd4bf",
-      keywords: "background picture image folder fill fit"
-    },
-    {
-      key: "display",
-      label: "Display",
-      group: "Hardware",
-      glyph: Skein.glyph(0xf0379),
-      tint: "#32a5f0",
-      keywords: "brightness scale resolution monitor nightlight"
-    },
-    {
-      key: "audio",
-      label: "Audio",
-      group: "Hardware",
-      glyph: Skein.glyph(0xf028),
-      tint: "#f0524f",
-      keywords: "sound volume output input microphone speaker mute"
-    },
-    {
-      key: "input",
-      label: "Input",
-      group: "Hardware",
-      glyph: Skein.glyph(0xf11c),
-      tint: "#8e8e93",
-      keywords: "keyboard layout touchpad mouse"
-    },
-    {
-      key: "power",
-      label: "Power & Idle",
-      group: "Hardware",
-      glyph: Skein.glyph(0xf0e7),
-      tint: "#34c759",
-      keywords: "battery profile lock screensaver sleep idle"
-    },
-    {
       key: "network",
       label: "Network",
-      group: "Connectivity",
+      group: "Connections",
       glyph: Skein.glyph(0xf1eb),
       tint: "#2f8cf5",
       keywords: "wifi internet ethernet"
@@ -76,10 +28,26 @@ Scope {
     {
       key: "bluetooth",
       label: "Bluetooth",
-      group: "Connectivity",
+      group: "Connections",
       glyph: Skein.glyph(0xf00af),
       tint: "#3478f6",
       keywords: "devices pair headphones"
+    },
+    {
+      key: "appearance",
+      label: "Appearance",
+      group: "Desktop",
+      glyph: Skein.glyph(0xf1fc),
+      tint: "#5e8bff",
+      keywords: "theme wallpaper background text size font colors"
+    },
+    {
+      key: "wallpaper",
+      label: "Wallpaper",
+      group: "Desktop",
+      glyph: Skein.glyph(0xf03e),
+      tint: "#2dd4bf",
+      keywords: "background picture image folder fill fit"
     },
     {
       key: "menubar",
@@ -90,14 +58,6 @@ Scope {
       keywords: "top bar control center notification center clock tray cpu battery indicators weather"
     },
     {
-      key: "windows",
-      label: "Windows",
-      group: "Desktop",
-      glyph: Skein.glyph(0xf2d0),
-      tint: "#ff9f0a",
-      keywords: "tiling layout gaps bar notifications"
-    },
-    {
       key: "dock",
       label: "Dock",
       group: "Desktop",
@@ -106,20 +66,60 @@ Scope {
       keywords: "apps launcher pinned magnification auto hide taskbar running"
     },
     {
-      key: "agents",
-      label: "Agents",
+      key: "windows",
+      label: "Windows",
       group: "Desktop",
-      glyph: Skein.glyph(0xf06a9),
-      tint: "#ff7a59",
-      keywords: "claude codex opencode ai limits usage tokens default agent"
+      glyph: Skein.glyph(0xf2d0),
+      tint: "#ff9f0a",
+      keywords: "tiling layout gaps bar notifications"
+    },
+    {
+      key: "display",
+      label: "Display",
+      group: "Devices",
+      glyph: Skein.glyph(0xf0379),
+      tint: "#32a5f0",
+      keywords: "brightness scale resolution monitor nightlight"
+    },
+    {
+      key: "audio",
+      label: "Audio",
+      group: "Devices",
+      glyph: Skein.glyph(0xf028),
+      tint: "#f0524f",
+      keywords: "sound volume output input microphone speaker mute"
+    },
+    {
+      key: "input",
+      label: "Input",
+      group: "Devices",
+      glyph: Skein.glyph(0xf11c),
+      tint: "#8e8e93",
+      keywords: "keyboard layout touchpad mouse"
+    },
+    {
+      key: "power",
+      label: "Power & Idle",
+      group: "Devices",
+      glyph: Skein.glyph(0xf0e7),
+      tint: "#34c759",
+      keywords: "battery profile lock screensaver sleep idle"
     },
     {
       key: "defaults",
       label: "Defaults",
-      group: "Desktop",
+      group: "Apps",
       glyph: Skein.glyph(0xf02e),
       tint: "#bf5af2",
       keywords: "browser terminal editor agent default apps"
+    },
+    {
+      key: "agents",
+      label: "Agents",
+      group: "Apps",
+      glyph: Skein.glyph(0xf06a9),
+      tint: "#ff7a59",
+      keywords: "claude codex opencode ai limits usage tokens default agent"
     },
     {
       key: "system",
@@ -565,18 +565,24 @@ Scope {
                 readonly property bool newGroup: root.query === "" && (index === 0 || root.visiblePages[index - 1].group !== modelData.group)
 
                 width: pageList.width
-                spacing: 5
 
-                // Space between groups
-                Item {
-                  visible: entry.newGroup && entry.index !== 0
+                // Group heading; the ones after the first have more room above
+                Text {
+                  visible: entry.newGroup
                   width: parent.width
-                  height: visible ? 10 : 0
+                  height: Math.round((entry.index === 0 ? 20 : 26) * Skein.textScale)
+                  verticalAlignment: Text.AlignBottom
+                  leftPadding: 14
+                  bottomPadding: 3
+                  text: entry.modelData.group
+                  color: Qt.alpha(Skein.foreground, 0.5)
+                  font.family: Skein.fontFamily
+                  font.pointSize: Skein.fontSize - 2
                 }
 
                 Rectangle {
                   width: parent.width
-                  height: Math.round(34 * Skein.textScale)
+                  height: Math.round(32 * Skein.textScale)
                   radius: Skein.radiusInner
                   color: root.page === entry.modelData.key ? Qt.alpha(Skein.accent, 0.9) : (rowMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.07) : "transparent")
 

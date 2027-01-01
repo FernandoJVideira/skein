@@ -44,10 +44,10 @@ def parse_menu(name):
     if not call:
         return None
     raw = call.group(1)
-    if raw.startswith("$") and raw != "$options":
+    if raw.startswith("$") and raw not in ("$options", "$items"):
         return None  # generated at run time
-    if raw == "$options":
-        base = re.search(r'local options=' + STRING, body)
+    if raw in ("$options", "$items"):
+        base = re.search(r'^ *(?:local )?' + raw[1:] + '=' + STRING, body, re.M)
         if not base:
             return None
         raw = base.group(1)

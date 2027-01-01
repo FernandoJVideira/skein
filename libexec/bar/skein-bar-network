@@ -36,7 +36,11 @@ if command -v iw >/dev/null 2>&1; then
   frequency="$(sed -n 's/^[[:space:]]*freq: \([0-9]*\).*/\1/p' <<<"$link")"
 fi
 if [[ -z $essid ]] && command -v nmcli >/dev/null 2>&1; then
-  essid="$(nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1 == "yes" { print $2; exit }')"
+  link="$(nmcli -t -f active,freq,ssid dev wifi list --rescan no 2>/dev/null | grep -m1 '^yes:' || true)"
+  # shellcheck disable=SC2162 # without -r, read undoes nmcli's \: and \\
+  IFS=: read _ freq essid <<<"$link"
+  freq="${freq%% *}"
+  frequency="${freq:-$frequency}"
 fi
 
 jq -nc --arg iface "$iface" --argjson rx "$rx" --argjson tx "$tx" \
