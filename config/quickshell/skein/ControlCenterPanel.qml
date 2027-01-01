@@ -749,39 +749,11 @@ Panel {
     }
   }
 
-  Row {
+  SmallButton {
     width: parent.width
-    spacing: 8
-
-    Repeater {
-      model: [
-        {
-          text: "Settings…",
-          action: "settings"
-        },
-        {
-          text: "Classic bar",
-          action: "classic"
-        }
-      ]
-
-      SmallButton {
-        required property var modelData
-
-        width: (parent.width - parent.spacing) / 2
-        height: Skein.px(32)
-        text: modelData.text
-        onClicked: {
-          if (modelData.action === "settings") {
-            root.openSettings("menubar");
-          } else {
-            // Back to the row of indicators
-            root.open = false;
-            Skein.setBar("controlCenter", false);
-          }
-        }
-      }
-    }
+    height: Skein.px(32)
+    text: "Settings…"
+    onClicked: root.openSettings("menubar")
   }
 
   PwObjectTracker {

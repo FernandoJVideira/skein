@@ -1,6 +1,6 @@
 import QtQuick
 
-// Settings > Menu Bar: Control Center, what the bar shows and where, and how it looks.
+// Settings > Menu Bar: what the bar shows and where, and how it looks.
 SettingsPage {
   id: root
 
@@ -22,196 +22,6 @@ SettingsPage {
       label: "Right"
     }
   ]
-
-  // Ready-made menu bars: a whole look and arrangement in one click
-  readonly property var presets: [
-    {
-      name: "Classic",
-      description: "The original Skein bar: a row of icons on the right, a clock in the middle",
-      settings: {
-        controlCenter: false,
-        notificationCenter: true,
-        showModes: true,
-        barSize: 26,
-        barOpacity: 1,
-        barFloating: false,
-        barBorder: false,
-        barStyle: "classic",
-        barDensity: "default",
-        clockStyle: "day",
-        clock24h: true,
-        clockSeconds: false,
-        barLayout: Skein.defaultBarLayout
-      }
-    },
-    {
-      name: "Mac",
-      description: "Menu on the left, Control Center, bell and a dated clock on the right, like macOS",
-      settings: {
-        controlCenter: true,
-        notificationCenter: true,
-        showModes: true,
-        barSize: 24,
-        barOpacity: 0.85,
-        barFloating: false,
-        barBorder: false,
-        barStyle: "classic",
-        barDensity: "default",
-        clockStyle: "date",
-        clock24h: false,
-        clockSeconds: false,
-        barLayout: {
-          left: ["menu", "workspaces"],
-          center: [],
-          right: ["tray", "agents", "bluetooth", "network", "audio", "display", "cpu", "battery", "update", "controlcenter", "notifications", "clock"]
-        }
-      }
-    },
-    {
-      name: "GNOME",
-      description: "Workspaces on the left, the clock in the middle, one quick-settings button on the right",
-      settings: {
-        controlCenter: true,
-        notificationCenter: false,
-        showModes: true,
-        barSize: 28,
-        barOpacity: 1,
-        barFloating: false,
-        barBorder: false,
-        barStyle: "classic",
-        barDensity: "default",
-        clockStyle: "date",
-        clock24h: true,
-        clockSeconds: false,
-        barLayout: {
-          left: ["workspaces"],
-          center: ["clock"],
-          right: ["tray", "agents", "bluetooth", "network", "audio", "display", "battery", "update", "controlcenter"]
-        }
-      }
-    },
-    {
-      name: "Floating islands",
-      description: "A gap around the bar and a separate rounded capsule for each side, as in popular Waybar setups",
-      settings: {
-        controlCenter: true,
-        notificationCenter: true,
-        showModes: true,
-        barSize: 32,
-        barOpacity: 0.9,
-        barFloating: true,
-        barBorder: false,
-        barStyle: "pills",
-        barDensity: "comfortable",
-        clockStyle: "day",
-        clock24h: true,
-        clockSeconds: false,
-        barLayout: {
-          left: ["menu", "workspaces"],
-          center: ["clock"],
-          right: ["tray", "agents", "bluetooth", "network", "audio", "display", "battery", "update", "controlcenter", "notifications"]
-        }
-      }
-    },
-    {
-      name: "Centered workspaces",
-      description: "Workspaces in the middle of the bar, the clock and status on the right, like Polybar and i3bar setups",
-      settings: {
-        controlCenter: true,
-        notificationCenter: true,
-        showModes: true,
-        barSize: 26,
-        barOpacity: 1,
-        barFloating: false,
-        barBorder: true,
-        barStyle: "classic",
-        barDensity: "default",
-        clockStyle: "time",
-        clock24h: true,
-        clockSeconds: false,
-        barLayout: {
-          left: ["menu", "weather"],
-          center: ["workspaces"],
-          right: ["tray", "agents", "bluetooth", "network", "audio", "display", "cpu", "battery", "update", "controlcenter", "notifications", "clock"]
-        }
-      }
-    },
-    {
-      name: "Dashboard",
-      description: "Everything at a glance: separate icons, processor, battery, weather and updates, kept tight",
-      settings: {
-        controlCenter: false,
-        notificationCenter: true,
-        showModes: true,
-        barSize: 24,
-        barOpacity: 1,
-        barFloating: false,
-        barBorder: false,
-        barStyle: "classic",
-        barDensity: "compact",
-        clockStyle: "date",
-        clock24h: true,
-        clockSeconds: true,
-        barLayout: {
-          left: ["menu", "workspaces", "cpu"],
-          center: ["clock", "weather"],
-          right: ["tray", "agents", "bluetooth", "network", "audio", "display", "battery", "update"]
-        }
-      }
-    },
-    {
-      name: "Minimal",
-      description: "Only workspaces and the time, see-through and out of the way",
-      settings: {
-        controlCenter: true,
-        notificationCenter: false,
-        showModes: false,
-        barSize: 22,
-        barOpacity: 0.5,
-        barFloating: false,
-        barBorder: false,
-        barStyle: "classic",
-        barDensity: "compact",
-        clockStyle: "time",
-        clock24h: true,
-        clockSeconds: false,
-        barLayout: {
-          left: ["workspaces"],
-          center: [],
-          right: ["clock"]
-        }
-      }
-    }
-  ]
-
-  // What the bar has now, read by name so the bindings that call presetActive() see every change
-  readonly property var currentBar: ({
-      controlCenter: Skein.controlCenter,
-      notificationCenter: Skein.notificationCenter,
-      showModes: Skein.showModes,
-      barSize: Skein.barSize,
-      barOpacity: Skein.barOpacity,
-      barFloating: Skein.barFloating,
-      barBorder: Skein.barBorder,
-      barStyle: Skein.barStyle,
-      barDensity: Skein.barDensity,
-      clockStyle: Skein.clockStyle,
-      clock24h: Skein.clock24h,
-      clockSeconds: Skein.clockSeconds,
-      barLayout: Skein.normalizeLayout(Skein.barLayout)
-    })
-
-  // A preset is in use when every setting it holds is what the bar has now
-  function presetActive(preset: var): bool {
-    const now = currentBar;
-    for (const key of Object.keys(preset.settings)) {
-      const want = key === "barLayout" ? Skein.normalizeLayout(preset.settings[key]) : preset.settings[key];
-      if (JSON.stringify(now[key]) !== JSON.stringify(want)) {
-        return false;
-      }
-    }
-    return true;
-  }
 
   // Items in no section: hidden from the bar
   readonly property var hidden: Skein.barItems.filter(item => Skein.sectionOf(item.id) === "" && (item.id !== "agents" || Skein.ai))
@@ -346,119 +156,6 @@ SettingsPage {
     return Skein.barItems.find(i => i.id === id);
   }
 
-  // Items that only exist in one of the two layouts are dimmed in the other
-  function applies(item: var): bool {
-    return item.only === "" || (item.only === "controlcenter") === Skein.controlCenter;
-  }
-
-  function note(item: var): string {
-    if (applies(item)) {
-      return "";
-    }
-    return item.only === "controlcenter" ? "Only with the Control Center" : "Only in the classic layout";
-  }
-
-  SettingsSection {
-    title: "Presets"
-
-    Repeater {
-      model: root.presets
-
-      Item {
-        id: presetRow
-
-        required property var modelData
-        readonly property bool active: root.presetActive(modelData)
-
-        width: parent.width
-        height: presetText.implicitHeight + preview.height + 2 * Skein.spaceM + Skein.spaceS
-
-        Column {
-          id: presetText
-
-          anchors.left: parent.left
-          anchors.leftMargin: Skein.spaceM
-          anchors.right: applyButton.left
-          anchors.rightMargin: Skein.spaceM
-          anchors.top: parent.top
-          anchors.topMargin: Skein.spaceM
-          spacing: Skein.spaceXs
-
-          Text {
-            width: parent.width
-            text: presetRow.modelData.name
-            color: Skein.foreground
-            font.family: Skein.fontFamily
-            font.pointSize: Skein.textBody
-          }
-
-          Text {
-            width: parent.width
-            wrapMode: Text.WordWrap
-            text: presetRow.modelData.description
-            color: Skein.muted
-            font.family: Skein.fontFamily
-            font.pointSize: Skein.textSmall
-          }
-        }
-
-        SmallButton {
-          id: applyButton
-
-          anchors.right: parent.right
-          anchors.rightMargin: Skein.spaceM
-          anchors.top: parent.top
-          anchors.topMargin: Skein.spaceM
-          text: presetRow.active ? "In use" : "Use"
-          highlighted: presetRow.active
-          enabled: !presetRow.active
-          onClicked: Skein.applyBar(presetRow.modelData.settings)
-        }
-
-        BarPreview {
-          id: preview
-
-          anchors.left: parent.left
-          anchors.leftMargin: Skein.spaceM
-          anchors.right: parent.right
-          anchors.rightMargin: Skein.spaceM
-          anchors.top: presetText.bottom
-          anchors.topMargin: Skein.spaceS
-          width: parent.width - 2 * Skein.spaceM
-          settings: presetRow.modelData.settings
-        }
-
-        Rectangle {
-          anchors.left: parent.left
-          anchors.leftMargin: Skein.spaceM
-          anchors.right: parent.right
-          anchors.bottom: parent.bottom
-          height: 1
-          color: Skein.line
-        }
-      }
-    }
-  }
-
-  SettingsSection {
-    title: "Control Center"
-
-    SwitchRow {
-      label: "Unified Control Center"
-      description: "One button for network, Bluetooth, sound, display and quick switches, like macOS. Turn it off to get the classic row of icons back, exactly as before."
-      checked: Skein.controlCenter
-      onToggled: value => Skein.setBar("controlCenter", value)
-    }
-
-    SwitchRow {
-      label: "Notification center"
-      description: "A bell next to the Control Center with every open notification, do not disturb and clear all"
-      checked: Skein.notificationCenter
-      enabled: Skein.controlCenter
-      onToggled: value => Skein.setBar("notificationCenter", value)
-    }
-  }
-
   SettingsSection {
     title: "Look"
 
@@ -529,7 +226,7 @@ SettingsPage {
 
     SwitchRow {
       label: "Mode indicators"
-      description: "Recording, night light, reminders and do not disturb, left of the clock"
+      description: "Recording, night light, reminders and do not disturb, beside the tray arrow"
       checked: Skein.showModes
       onToggled: value => Skein.setBar("showModes", value)
     }
@@ -621,8 +318,6 @@ SettingsPage {
           // Keeps its place for when AI is turned on again
           visible: modelData !== "agents" || Skein.ai
           label: info?.label ?? modelData
-          description: info ? root.note(info) : ""
-          dimmed: info ? !root.applies(info) : false
           opacity: root.dragId === modelData ? 0.35 : 1
 
           leading: Text {
@@ -699,8 +394,6 @@ SettingsPage {
         required property var modelData
 
         label: modelData.label
-        description: root.note(modelData)
-        dimmed: !root.applies(modelData)
 
         Row {
           spacing: 6
@@ -840,25 +533,10 @@ SettingsPage {
     title: "Reset"
 
     ButtonRow {
-      label: "Restore the classic menu bar"
-      description: "Control Center off, the original items and order, the original look"
+      label: "Reset the menu bar"
+      description: "The default items, order and look; custom items are kept but hidden"
       buttonText: "Reset"
-      onClicked: {
-        root.backend.run("skein-menubar", ["reset"]);
-        Skein.controlCenter = false;
-        Skein.notificationCenter = true;
-        Skein.showModes = true;
-        Skein.barSize = 26;
-        Skein.barOpacity = 1;
-        Skein.barFloating = false;
-        Skein.barBorder = false;
-        Skein.barDensity = "default";
-        Skein.barStyle = "classic";
-        Skein.barLayout = Skein.defaultBarLayout;
-        Skein.clockStyle = "day";
-        Skein.clock24h = true;
-        Skein.clockSeconds = false;
-      }
+      onClicked: root.backend.run("skein-menubar", ["reset"])
     }
   }
 }

@@ -86,6 +86,7 @@ BarItem {
 
     barWindow: root.barWindow
     module: root
+    side: Skein.sectionOf("network")
   }
 
   Process {

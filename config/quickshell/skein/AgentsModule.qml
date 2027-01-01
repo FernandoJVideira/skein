@@ -26,5 +26,6 @@ BarItem {
     id: panel
 
     barWindow: root.barWindow
+    side: Skein.sectionOf("agents")
   }
 }

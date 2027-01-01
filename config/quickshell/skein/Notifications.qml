@@ -36,6 +36,9 @@ Scope {
 
     function onValuesChanged(): void {
       Skein.notifications = [...server.trackedNotifications.values];
+      if (!Skein.notifications.some(n => n.appName !== "Spotify")) {
+        Skein.unread = false;
+      }
     }
   }
 
@@ -51,6 +54,9 @@ Scope {
 
     onNotification: notification => {
       notification.tracked = true;
+      if (notification.appName !== "Spotify" && Skein.openList === null) {
+        Skein.unread = true;
+      }
       // Same rule as the popups: nothing for Spotify, and nothing while notifications are silenced
       const quiet = notification.appName === "Spotify" || (Skein.silenced && notification.appName !== "notify-send");
       if (!quiet) {
@@ -91,6 +97,9 @@ Scope {
 
     // Bring back the newest popup that timed out
     function restoreLast(): void {
+      if (Skein.openList !== null) {
+        return;
+      }
       for (let i = popups.count - 1; i >= 0; i--) {
         const item = popups.itemAt(i);
         if (item && !item.shown && !item.suppressed) {
@@ -177,7 +186,10 @@ Scope {
               arriveFade.restart();
             }
           }
-          Component.onCompleted: root.recount()
+          Component.onCompleted: {
+            expired = Skein.openList !== null;
+            root.recount();
+          }
           Component.onDestruction: Qt.callLater(root.recount)
 
           // Slides in from the right when a notification arrives
@@ -217,17 +229,28 @@ Scope {
           border.width: 1
           border.color: critical ? Skein.alert : Skein.line
 
+          // An opening list takes over for good: the popup does not come back when it closes
+          Connections {
+            target: Skein
+
+            function onOpenListChanged() {
+              if (Skein.openList !== null) {
+                popup.expired = true;
+              }
+            }
+          }
+
           // Show again when a notification is replaced in place (e.g. volume steps)
           Connections {
             target: popup.notification
 
             function onSummaryChanged() {
-              popup.expired = false;
+              popup.expired = Skein.openList !== null;
               expiry.restart();
             }
 
             function onBodyChanged() {
-              popup.expired = false;
+              popup.expired = Skein.openList !== null;
               expiry.restart();
             }
           }

@@ -23,6 +23,9 @@ wait_for 20 bash -c 'compgen -G "$XDG_RUNTIME_DIR/wayland-?"' || { cat "$work/sw
 WAYLAND_DISPLAY="$(basename "$(compgen -G "$XDG_RUNTIME_DIR/wayland-?" | head -n 1)")"
 export WAYLAND_DISPLAY
 
+# The default bar has no agents item, and the AI test below needs one
+"$HOME/.local/share/skein/libexec/skein-menubar" set barLayout '{"right": ["agents"]}' || fail "the bar cannot be set"
+
 qs -c skein -n >"$work/qs.log" 2>&1 &
 shell=$!
 
@@ -32,6 +35,11 @@ for page in config/quickshell/skein/*Page.qml; do
   page="$(basename "$page" Page.qml)"
   [[ $page == Settings ]] && continue # what the pages are made of
   timeout 60 qs -c skein ipc call settings page "${page,}" || fail "the Settings page $page does not open"
+  sleep 1
+done
+# Panels of items on the bar and off it; check.sh looks for errors in the shell's log
+for panel in menu calendar audio bluetooth; do
+  timeout 60 qs -c skein ipc call bar panel "$panel" || fail "the panel $panel cannot be asked for"
   sleep 1
 done
 

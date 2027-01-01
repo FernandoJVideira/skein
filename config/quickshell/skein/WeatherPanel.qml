@@ -11,6 +11,7 @@ Panel {
   property var results: []
   property int selected: 0
   property string pendingPlace: "" // shown until the weather for a newly chosen city arrives
+  property bool weatherOn: true // false while the weather check is turned off
 
   readonly property string mono: Skein.monoFamily
   readonly property string stateFile: `${Skein.home}/.local/state/skein/weather/state.json`
@@ -88,13 +89,16 @@ Panel {
 
   // Ask the weather check for fresh data when what we have is old
   function refresh(): void {
-    if (!weather || staleMinutes > 20) {
+    toggleView.reload();
+    stateView.reload();
+    // Not staleMinutes, which is only worked out when new data arrives
+    if (weatherOn && (!weather || Date.now() / 1000 - weather.timestamp > 20 * 60)) {
       Quickshell.execDetached(["systemctl", "--user", "start", "--no-block", "skein-weather-check.service"]);
     }
   }
 
   panelWidth: Math.min(Math.max(Skein.px(520), conditions.implicitWidth + details.implicitWidth + Skein.spaceL + 2 * Skein.spaceM), screen.width - 2 * Skein.spaceS)
-  centered: true
+  side: Skein.sectionOf("weather")
   onOpenChanged: {
     if (open) {
       refresh();
@@ -133,6 +137,17 @@ Panel {
   }
 
   FileView {
+    id: toggleView
+
+    path: `${Skein.home}/.local/state/skein/toggles/weather-check-off`
+    printErrors: false
+    onLoaded: root.weatherOn = false
+    onLoadFailed: root.weatherOn = true
+  }
+
+  FileView {
+    id: stateView
+
     path: root.stateFile
     watchChanges: true
     printErrors: false

@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 
-// The bell of the unified menu bar, with the number of notifications waiting; hidden in the classic layout.
+// The bell, with the number of notifications waiting
 BarItem {
   id: root
 
@@ -9,7 +9,7 @@ BarItem {
 
   readonly property int count: Skein.notifications.filter(n => n.appName !== "Spotify").length
 
-  text: Skein.controlCenter && Skein.notificationCenter ? `${Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a)}${count > 0 ? ` ${count}` : ""}` : ""
+  text: `${Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a)}${count > 0 ? ` ${count}` : ""}`
   padded: count > 0
   alert: false
   tooltip: Skein.silenced ? "Do Not Disturb" : (count > 0 ? `${count} notification${count === 1 ? "" : "s"}` : "No notifications")
@@ -30,5 +30,6 @@ BarItem {
     id: panel
 
     barWindow: root.barWindow
+    side: Skein.sectionOf("notifications")
   }
 }

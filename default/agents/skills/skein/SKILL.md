@@ -35,7 +35,7 @@ The whole shell is one Quickshell config (`qs -c skein`). Talk to it over IPC:
 
 ```bash
 qs -c skein ipc show                          # every target and function
-qs -c skein ipc call bar panel audio          # open a bar panel: agents, audio, network, bluetooth, weather, calendar, display
+qs -c skein ipc call bar panel audio          # open a bar panel: menu, calendar, notifications, controlcenter, agents, audio, network, bluetooth, weather, display
 qs -c skein ipc call themes open              # theme carousel
 qs -c skein ipc call wallpapers open          # wallpaper carousel
 qs -c skein ipc call notifications dismissAll
