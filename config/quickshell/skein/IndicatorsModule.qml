@@ -30,7 +30,7 @@ Item {
     id: probe
 
     command: ["bash", "-c", `
-      pgrep -f '^gpu-screen-recorder' >/dev/null && echo rec=1 || echo rec=0
+      "${Skein.skeinPath}/libexec/skein-capture-screenrecording" --active && echo rec=1 || echo rec=0
       systemctl --user is-active --quiet hypridle.service && echo awake=0 || echo awake=1
       echo night=$(hyprctl hyprsunset temperature 2>/dev/null | grep -oE '[0-9]+' | head -1)
       echo reminders=$(systemctl --user list-timers --no-legend --no-pager 'skein-reminder-*.timer' 2>/dev/null | grep -c skein-reminder)

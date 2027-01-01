@@ -178,7 +178,7 @@ Panel {
   Process {
     id: recordingProc
 
-    command: ["pgrep", "-f", "^gpu-screen-recorder"]
+    command: [`${Skein.skeinPath}/libexec/skein-capture-screenrecording`, "--active"]
     onExited: exitCode => root.recording = exitCode === 0
   }
 

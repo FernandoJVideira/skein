@@ -407,9 +407,10 @@ Singleton {
 
     running: true
     command: ["bash", "-c", `
-      for tool in flatpak tesseract ffmpeg; do command -v $tool >/dev/null && echo $tool; done
+      for tool in flatpak tesseract; do command -v $tool >/dev/null && echo $tool; done
+      command -v ffmpeg >/dev/null && command -v magick >/dev/null && echo ffmpeg
       { command -v localsend || command -v localsend_app; } >/dev/null && echo localsend
-      flatpak info com.dec05eba.gpu_screen_recorder >/dev/null 2>&1 && echo recorder
+      { command -v gpu-screen-recorder || flatpak info com.dec05eba.gpu_screen_recorder; } >/dev/null 2>&1 && echo recorder
     `]
     stdout: StdioCollector {
       onStreamFinished: root.foundTools = text.split("\n").filter(line => line !== "")
