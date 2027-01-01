@@ -8,6 +8,7 @@ SettingsPage {
 
   SettingsSection {
     title: "Power"
+    visible: (root.sys.profiles ?? []).length > 0
 
     ComboRow {
       label: "Power profile"

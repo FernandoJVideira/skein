@@ -395,7 +395,6 @@ Panel {
         color: Skein.foreground
         font.family: Skein.fontFamily
         font.pointSize: Skein.fontSize
-        focus: visible
         onVisibleChanged: if (visible) {
           text = "";
           forceActiveFocus();
@@ -667,7 +666,6 @@ Panel {
       color: Skein.foreground
       font.family: Skein.fontFamily
       font.pointSize: Skein.fontSize
-      focus: visible
       onVisibleChanged: if (visible) {
         text = root.info.dnsMode === "custom" ? (root.info.dns ?? []).join(", ") : "";
         forceActiveFocus();

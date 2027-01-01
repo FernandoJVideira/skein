@@ -6,7 +6,7 @@ set -euo pipefail
 #    "dns":["1.1.1.1"],"dnsMode":"cloudflare","band":"6 GHz","bandMode":"auto","qr":true}
 # dnsMode is dhcp, cloudflare, google or custom; bandMode is auto, a (5/6 GHz) or bg (2.4 GHz).
 
-iface="$(ip -o route show default 2>/dev/null | awk '{ print $5; exit }')"
+iface="$(ip -o route show default 2>/dev/null | awk '{ print $5; exit }' || true)"
 
 if [[ -z $iface ]] || ! command -v nmcli >/dev/null 2>&1; then
   echo '{}'
@@ -16,15 +16,15 @@ fi
 type=ethernet
 [[ -d /sys/class/net/$iface/wireless ]] && type=wifi
 
-device() { nmcli -g "$1" device show "$iface" 2>/dev/null | head -n1; }
+device() { nmcli -g "$1" device show "$iface" 2>/dev/null | head -n1 || true; }
 
 connection="$(device GENERAL.CONNECTION)"
 ip="$(device IP4.ADDRESS | cut -d/ -f1)"
 gateway="$(device IP4.GATEWAY)"
-dns="$(nmcli -g IP4.DNS device show "$iface" 2>/dev/null | sed 's/ | /\n/g; /^$/d')"
+dns="$(nmcli -g IP4.DNS device show "$iface" 2>/dev/null | sed 's/ | /\n/g; /^$/d' || true)"
 
 # Servers set on the profile decide the provider; none means DHCP
-profile_dns="$(nmcli -g ipv4.dns connection show "$connection" 2>/dev/null | tr ',' '\n' | sed '/^$/d' | sort | paste -sd' ')"
+profile_dns="$(nmcli -g ipv4.dns connection show "$connection" 2>/dev/null | tr ',' '\n' | sed '/^$/d' | sort | paste -sd' ' || true)"
 case "$profile_dns" in
 "") dns_mode=dhcp ;;
 "1.0.0.1 1.1.1.1") dns_mode=cloudflare ;;
@@ -36,8 +36,8 @@ band=""
 band_mode=auto
 qr=false
 if [[ $type == wifi ]]; then
-  frequency="$(iw dev "$iface" link 2>/dev/null | sed -n 's/^[[:space:]]*freq: \([0-9]*\).*/\1/p')"
-  if [[ -n $frequency ]]; then
+  frequency="$(nmcli -t -f active,freq dev wifi list --rescan no 2>/dev/null | awk -F: '$1 == "yes" { print int($2); exit }' || true)"
+  if ((frequency > 0)); then
     if ((frequency >= 5955)); then
       band="6 GHz"
     elif ((frequency >= 4900)); then
@@ -46,9 +46,9 @@ if [[ $type == wifi ]]; then
       band="2.4 GHz"
     fi
   fi
-  band_mode="$(nmcli -g 802-11-wireless.band connection show "$connection" 2>/dev/null)"
+  band_mode="$(nmcli -g 802-11-wireless.band connection show "$connection" 2>/dev/null || true)"
   band_mode="${band_mode:-auto}"
-  key_mgmt="$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$connection" 2>/dev/null)"
+  key_mgmt="$(nmcli -g 802-11-wireless-security.key-mgmt connection show "$connection" 2>/dev/null || true)"
   [[ -n $key_mgmt && $key_mgmt != none ]] && command -v qrencode >/dev/null 2>&1 && qr=true
 fi
 

@@ -76,9 +76,12 @@ menu() {
     fi
   fi
 
+  # A question ends in its own mark
+  [[ $prompt == *\? ]] || prompt+="…"
+
   printf '%b\n' "$options" | {
     cd "$HOME" || exit 1
-    exec "$SKEIN_PATH/libexec/skein-launch-picker" --dmenu --width 320 -p "$prompt…" "${args[@]}"
+    exec "$SKEIN_PATH/libexec/skein-launch-picker" --dmenu --width 320 -p "$prompt" "${args[@]}"
   } 2>/dev/null
 }
 
@@ -302,7 +305,13 @@ show_setup_menu() {
 
 # Reached from the battery icon; the rest of power is in Settings > Power & Idle
 show_setup_power_menu() {
-  profile=$(menu "Power Profile" "$(skein_run skein-powerprofiles-list)" "" "$(powerprofilesctl get)")
+  local profiles profile
+  profiles="$(skein_run skein-powerprofiles-list)"
+  if [[ -z $profiles ]]; then
+    qs -c skein ipc call settings page power
+    return
+  fi
+  profile=$(menu "Power Profile" "$profiles" "" "$(powerprofilesctl get)")
 
   if [[ "$profile" == "CNCLD" || -z "$profile" ]]; then
     show_setup_menu
@@ -432,12 +441,19 @@ show_about() {
   skein_run skein-launch-about
 }
 
+# Cancel comes first, so it is the one selected; anything but the action does nothing
+confirm_session() {
+  local question="$1" option="$2" script="$3"
+  [[ $(menu "$question" "󰅖  Cancel\n$option") == "$option" ]] || return 0
+  skein_run "$script"
+}
+
 show_system_menu() {
   case $(menu "System" "  Lock\n󰍃  Logout\n󰜉  Reboot\n󰐥  Shutdown") in
   *Lock*) skein_run skein-system-lock ;;
-  *Logout*) skein_run skein-system-logout ;;
-  *Reboot*) skein_run skein-system-reboot ;;
-  *Shutdown*) skein_run skein-system-shutdown ;;
+  *Logout*) confirm_session "Log out now?" "󰍃  Log out" skein-system-logout ;;
+  *Reboot*) confirm_session "Restart now?" "󰜉  Restart" skein-system-reboot ;;
+  *Shutdown*) confirm_session "Shut down now?" "󰐥  Shut down" skein-system-shutdown ;;
   *) back_to show_main_menu ;;
   esac
 }

@@ -19,6 +19,7 @@
 #             made-up project in tests/usage, whose own checks fail before the work is done
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
+#   desktop   the network state is right without iw, and the menu asks before it ends the session
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
 #             logs no errors in its code. With AI off it never asks for agents or their usage. It runs from a copy
 #             of Skein that nothing may change
@@ -460,6 +461,11 @@ in_empty_home() { # <script>
 
 check_state() { in_empty_home state-session.sh; }
 
+check_desktop() {
+  need jq || return
+  bash tests/desktop.sh || bad=1
+}
+
 check_ai() {
   # A package of Skein brings its own skein-core, which is then found in PATH
   need go || return
@@ -586,7 +592,7 @@ STUB
 }
 
 checks=("$@")
-((${#checks[@]})) || checks=(scripts data qml distro paths package state ai core packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package state ai core desktop packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

@@ -83,8 +83,12 @@ PanelWindow {
     border.color: Qt.alpha(Skein.foreground, 0.12)
     focus: true
 
-
-    Keys.onEscapePressed: root.open = false
+    // A shortcut, so Escape closes the panel whatever has the focus
+    Shortcut {
+      sequence: "Escape"
+      enabled: root.open
+      onActivated: root.open = false
+    }
 
     // Fade and slide in when the panel opens
     transform: Translate {
