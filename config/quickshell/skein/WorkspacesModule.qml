@@ -43,9 +43,21 @@ Row {
       readonly property var workspace: Hyprland.workspaces.values.find(ws => ws.id === modelData) ?? null
       readonly property bool active: workspace !== null && root.monitor !== null && root.monitor.activeWorkspace === workspace
 
-      text: active ? Skein.glyph(0xf14fb) : root.label(modelData)
-      dimmed: workspace === null || workspace.toplevels.values.length === 0
+      // Selected: full strength and underlined. With windows: muted. Empty: fainter still.
+      text: root.label(modelData)
+      opacity: active ? 1 : Skein.mutedStrength
+      dimmed: !active && (workspace === null || workspace.toplevels.values.length === 0)
       onLeftClicked: Hyprland.dispatch(`workspace ${modelData}`)
+
+      Rectangle {
+        visible: parent.active
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.verticalCenter
+        anchors.topMargin: Skein.px(8)
+        width: Skein.px(8)
+        height: Skein.px(2)
+        color: Skein.foreground
+      }
     }
   }
 }

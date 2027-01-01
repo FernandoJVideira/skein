@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// Dropdown panel under the bar's right-hand modules. A transparent full-screen
+// Dropdown panel under the bar. A transparent full-screen
 // layer catches clicks outside the panel, and Escape closes it.
 PanelWindow {
   id: root
@@ -10,7 +10,7 @@ PanelWindow {
   required property var barWindow
   property bool open: false
   property int panelWidth: 340
-  property bool centered: false // under the middle of the bar instead of its right edge
+  property string side: "right" // left, center or right, as the item that opens it; "" means right
   default property alias content: body.data
 
   function toggle(): void {
@@ -71,10 +71,18 @@ PanelWindow {
     id: frame
 
     anchors.top: parent.top
-    anchors.right: root.centered ? undefined : parent.right
-    anchors.horizontalCenter: root.centered ? parent.horizontalCenter : undefined
+    // x and not anchors: a side that changes would leave the width stretched between two of them
+    x: {
+      switch (root.side) {
+      case "left":
+        return Skein.spaceS;
+      case "center":
+        return Math.round((parent.width - width) / 2);
+      default:
+        return parent.width - width - Skein.spaceS;
+      }
+    }
     anchors.topMargin: Skein.barHeight + Skein.barInset + Skein.spaceXs
-    anchors.rightMargin: Skein.spaceS
     width: root.panelWidth
     height: body.implicitHeight + 2 * Skein.spaceM
     color: Qt.alpha(Skein.background, Skein.glass ? 0.3 : 1)

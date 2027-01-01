@@ -109,10 +109,7 @@ Singleton {
   // Skein's AI integration (Settings > Agents): on when the file skein-ai makes exists
   property bool ai: false
 
-  // Menu bar settings (Settings > Menu Bar), read from shell.json. With controlCenter on, one Control
-  // Center button and a notification center replace the row of indicators; off is the classic bar.
-  property bool controlCenter: false
-  property bool notificationCenter: true
+  // Menu bar settings (Settings > Menu Bar), read from shell.json
   // Sound for a new notification: "default", "off", the name of a theme sound or the path of a file
   property string notificationSound: "default"
   property bool showModes: true // the mode indicators (recording, night light, ...) left of the clock
@@ -124,82 +121,67 @@ Singleton {
   property bool barEditing: false // drag items on the bar to rearrange them (not saved)
   property string barDensity: "default" // compact, default or comfortable
 
-  // Everything the bar can show. `only` limits an item to the classic bar or to the Control Center.
+  // Everything the bar can show
   readonly property var builtinBarItems: [
     {
       id: "menu",
-      label: "Skein menu",
-      only: ""
+      label: "Skein menu"
     },
     {
       id: "workspaces",
-      label: "Workspaces",
-      only: ""
+      label: "Workspaces"
     },
     {
       id: "clock",
-      label: "Clock",
-      only: ""
+      label: "Clock"
     },
     {
       id: "weather",
-      label: "Weather",
-      only: ""
+      label: "Weather"
     },
     {
       id: "tray",
-      label: "System tray",
-      only: ""
+      label: "System tray"
     },
     {
       id: "agents",
-      label: "Agents",
-      only: "classic"
+      label: "Agents"
     },
     {
       id: "notifications",
-      label: "Notification bell",
-      only: "controlcenter"
+      label: "Notification bell"
     },
     {
       id: "controlcenter",
-      label: "Control Center",
-      only: ""
+      label: "Control Center"
     },
     {
       id: "bluetooth",
-      label: "Bluetooth",
-      only: "classic"
+      label: "Bluetooth"
     },
     {
       id: "network",
-      label: "Network",
-      only: "classic"
+      label: "Network"
     },
     {
       id: "audio",
-      label: "Audio",
-      only: "classic"
+      label: "Audio"
     },
     {
       id: "display",
-      label: "Display",
-      only: "classic"
+      label: "Display"
     },
     {
       id: "cpu",
-      label: "Processor",
-      only: ""
+      label: "Processor"
     },
     {
       id: "battery",
-      label: "Battery",
-      only: ""
+      label: "Battery"
     },
     {
       id: "update",
-      label: "Updates",
-      only: ""
+      label: "Updates"
     }
   ]
   // Items the user added in ~/.config/skein/bar-items.json (Settings > Menu Bar > Custom items)
@@ -209,13 +191,12 @@ Singleton {
   property var customItems: []
   readonly property var barItems: builtinBarItems.concat(customItems.map(item => ({
         id: `custom-${item.id}`,
-        label: item.label || item.id,
-        only: ""
+        label: item.label || item.id
       })))
   readonly property var defaultBarLayout: ({
       left: ["menu", "workspaces"],
-      center: ["clock", "weather"],
-      right: ["tray", "agents", "notifications", "controlcenter", "bluetooth", "network", "audio", "display", "cpu", "battery", "update"]
+      center: [],
+      right: ["tray", "update", "battery", "network", "controlcenter", "clock"]
     })
   // Where each item sits: {left: [ids], center: [ids], right: [ids]}; ids left out are hidden
   property var barLayout: defaultBarLayout
@@ -273,12 +254,18 @@ Singleton {
     [list[i], list[j]] = [list[j], list[i]];
     saveLayout(next);
   }
-  property string clockStyle: "day" // day ("Tuesday 14:05"), date ("Tue 14 Oct 14:05") or time
+  property string clockStyle: "date" // day ("Tuesday 14:05"), date ("Tue 14 Oct 14:05") or time
   property bool clock24h: true
   property bool clockSeconds: false
 
   // The notifications still open, newest last, for the notification center (kept by Notifications.qml)
   property var notifications: []
+  // A notification arrived since the notifications were last looked at
+  property bool unread: false
+  // The notification list of the open panel, if any. No popups show meanwhile
+  property Item openList: null
+
+  readonly property string updateCommand: 'skein-exec skein-launch-floating-terminal-with-presentation "skeinctl update all"'
 
   // Change a menu bar setting now and save it
   function playNotificationSound(choice: string): void {
@@ -293,17 +280,27 @@ Singleton {
     Quickshell.execDetached([`${skeinPath}/libexec/skein-menubar`, "set", key, JSON.stringify(value)]);
   }
 
-  // Use a whole menu bar preset at once: {controlCenter, barLayout, barStyle, ...}
-  function applyBar(settings: var): void {
-    for (const key of Object.keys(settings)) {
-      root[key] = key === "barLayout" ? normalizeLayout(settings[key]) : settings[key];
-    }
-    Quickshell.execDetached([`${skeinPath}/libexec/skein-menubar`, "apply", JSON.stringify(settings)]);
-  }
-
   // Add or remove one of the user's own bar items (~/.config/skein/bar-items.json)
   function customItemCommand(args: var): void {
     Quickshell.execDetached([`${skeinPath}/libexec/skein-bar-item`].concat(args));
+  }
+
+  // What shell.json holds; every setting it does not hold is at its default
+  function applySettings(config: var): void {
+    root.textSize = config.textSize >= 9 && config.textSize <= 20 ? config.textSize : 12;
+    root.notificationSound = typeof config.notificationSound === "string" && config.notificationSound !== "" ? config.notificationSound : "default";
+    root.showModes = config.showModes !== false;
+    root.barSize = Math.max(20, Math.min(48, config.barSize ?? 26));
+    root.barOpacity = Math.max(0.3, Math.min(1, config.barOpacity ?? 1));
+    root.barFloating = config.barFloating === true;
+    root.barBorder = config.barBorder === true;
+    root.barStyle = config.barStyle === "pills" ? "pills" : "classic";
+    root.barDensity = ["compact", "default", "comfortable"].includes(config.barDensity) ? config.barDensity : "default";
+    root.barLayout = config.barLayout ? root.normalizeLayout(config.barLayout) : root.defaultBarLayout;
+    root.clockStyle = ["day", "date", "time"].includes(config.clockStyle) ? config.clockStyle : "date";
+    root.clock24h = config.clock24h !== false;
+    root.clockSeconds = config.clockSeconds === true;
+    root.reduceMotion = config.reduceMotion === true;
   }
 
   signal refreshRequested(string module)
@@ -371,32 +368,13 @@ Singleton {
     onFileChanged: reload()
     onLoaded: {
       try {
-        const config = JSON.parse(text());
-        root.textSize = config.textSize >= 9 && config.textSize <= 20 ? config.textSize : 12;
-        root.controlCenter = config.controlCenter === true;
-        root.notificationCenter = config.notificationCenter !== false;
-        root.notificationSound = typeof config.notificationSound === "string" && config.notificationSound !== "" ? config.notificationSound : "default";
-        root.showModes = config.showModes !== false;
-        root.barSize = Math.max(20, Math.min(48, config.barSize ?? 26));
-        root.barOpacity = Math.max(0.3, Math.min(1, config.barOpacity ?? 1));
-        root.barFloating = config.barFloating === true;
-        root.barBorder = config.barBorder === true;
-        root.barStyle = config.barStyle === "pills" ? "pills" : "classic";
-        root.barDensity = ["compact", "default", "comfortable"].includes(config.barDensity) ? config.barDensity : "default";
-        root.barLayout = config.barLayout ? root.normalizeLayout(config.barLayout) : root.defaultBarLayout;
-        root.clockStyle = ["day", "date", "time"].includes(config.clockStyle) ? config.clockStyle : "day";
-        root.clock24h = config.clock24h !== false;
-        root.clockSeconds = config.clockSeconds === true;
-        root.reduceMotion = config.reduceMotion === true;
+        root.applySettings(JSON.parse(text() || "{}"));
       } catch (e) {
         root.textSize = 12;
         root.reduceMotion = false;
       }
     }
-    onLoadFailed: {
-      root.textSize = 12;
-      root.reduceMotion = false;
-    }
+    onLoadFailed: root.applySettings({})
   }
 
   // Custom bar items: [{"id": "vpn", "label": "VPN", "icon": "󰖂", "script": "~/bin/vpn-status", "interval": 10, "onClick": "...", "onRightClick": "..."}]

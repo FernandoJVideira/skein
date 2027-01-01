@@ -1,6 +1,6 @@
 import QtQuick
 
-// Month calendar with ISO week numbers, today marked and the year's progress.
+// The clock panel: the date, a line of weather, the month and the notifications.
 Panel {
   id: root
 
@@ -8,194 +8,231 @@ Panel {
 
   property int monthOffset: 0 // months away from the current one
 
-  readonly property string mono: Skein.monoFamily
   readonly property var english: Qt.locale("en_US")
-  readonly property var weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+  readonly property var weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   readonly property date viewMonth: new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)
-  readonly property int yearPercent: {
-    const start = new Date(now.getFullYear(), 0, 1);
-    const end = new Date(now.getFullYear() + 1, 0, 1);
-    const day = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - start) / 86400000) + 1;
-    return Math.round(100 * day / Math.round((end - start) / 86400000));
-  }
 
-  // Six weeks starting on Sunday, with days of the neighbouring months filling the gaps
-  readonly property var weeks: {
-    const first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1 - viewMonth.getDay());
-    const rows = [];
-    for (let row = 0; row < 6; row++) {
-      const days = [];
-      for (let column = 0; column < 7; column++) {
-        const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + row * 7 + column);
-        days.push({
-          day: date.getDate(),
-          inMonth: date.getMonth() === viewMonth.getMonth(),
-          today: date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate(),
-          weekend: column === 0 || column === 6
-        });
-      }
-      const monday = new Date(first.getFullYear(), first.getMonth(), first.getDate() + row * 7 + 1);
-      rows.push({
-        week: isoWeek(monday),
-        days: days
+  // Six weeks starting on Monday, with days of the neighbouring months filling the gaps
+  readonly property var days: {
+    const lead = (viewMonth.getDay() + 6) % 7;
+    const result = [];
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1 - lead + i);
+      result.push({
+        day: date.getDate(),
+        inMonth: date.getMonth() === viewMonth.getMonth(),
+        today: date.toDateString() === now.toDateString()
       });
     }
-    return rows;
+    return result;
   }
 
-  function isoWeek(date: date): int {
-    const day = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-    day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
-    const yearStart = new Date(Date.UTC(day.getUTCFullYear(), 0, 1));
-    return Math.ceil(((day - yearStart) / 86400000 + 1) / 7);
-  }
+  // What the screen leaves for the notification cards, under everything else
+  readonly property real listRoom: screen.height - (Skein.barHeight + Skein.barInset + Skein.spaceXs) - Skein.spaceS - 2 * Skein.spaceM - above.height - list.headingHeight - 2 * Skein.spaceS
 
-  panelWidth: Math.min(Math.max(Skein.px(600), today.implicitWidth + 2 * Skein.spaceM), screen.width - 2 * Skein.spaceS)
-  centered: true
+  panelWidth: Math.min(Skein.px(320), screen.width - 2 * Skein.spaceS)
   onOpenChanged: if (open) {
-    monthOffset = 0
+    monthOffset = 0;
+    weatherPanel.refresh();
   }
 
-  component Caption: PanelHeading {}
-
-  // Scroll to change month
-  WheelHandler {
-    onWheel: event => root.monthOffset += event.angleDelta.y > 0 ? -1 : 1
-  }
-
-  Row {
-    id: today
-
-    anchors.horizontalCenter: parent.horizontalCenter
-    spacing: 18
-
-    Text {
-      anchors.verticalCenter: parent.verticalCenter
-      text: Skein.glyph(0xf00ed)
-      color: Skein.accent
-      font.family: root.mono
-      font.pointSize: Skein.textDisplay
-    }
-
-    Text {
-      anchors.verticalCenter: parent.verticalCenter
-      text: root.english.toString(root.now, "MMMM d")
-      color: Skein.foreground
-      font.family: Skein.fontFamily
-      font.pointSize: Skein.textDisplay
-      font.weight: Font.Medium
-    }
-  }
-
-  Item {
+  component Line: Rectangle {
     width: parent.width
-    height: Math.max(16, yearLabel.implicitHeight)
+    height: 1
+    color: Skein.line
+  }
 
-    Caption {
-      id: yearLabel
+  component Arrow: Text {
+    id: arrow
 
-      anchors.verticalCenter: parent.verticalCenter
-      text: `${root.now.getFullYear()}`
-    }
+    signal clicked
 
-    Rectangle {
-      anchors.verticalCenter: parent.verticalCenter
-      x: yearLabel.width + 16
-      width: parent.width - x - percent.width - 16
-      height: 6
-      radius: height / 2
-      color: Skein.track
+    width: Skein.px(28)
+    horizontalAlignment: Text.AlignHCenter
+    color: arrowMouse.containsMouse ? Skein.foreground : Skein.muted
+    font.family: Skein.fontFamily
+    font.pointSize: Skein.textLarge
 
-      Rectangle {
-        width: parent.width * root.yearPercent / 100
-        radius: height / 2
-        height: parent.height
-        color: Skein.accent
-      }
-    }
+    MouseArea {
+      id: arrowMouse
 
-    Caption {
-      id: percent
-
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      text: `${root.yearPercent}%`
+      anchors.fill: parent
+      hoverEnabled: true
+      onClicked: arrow.clicked()
     }
   }
 
-  // Weekday headers
-  Row {
-    width: parent.width
+  WeatherPanel {
+    id: weatherPanel
 
-    Caption {
-      width: Skein.px(40)
-      horizontalAlignment: Text.AlignHCenter
-      text: "W"
-      opacity: 0.6
-    }
-
-    Repeater {
-      model: root.weekdays
-
-      Caption {
-        required property string modelData
-
-        width: (parent.width - Skein.px(40)) / 7
-        horizontalAlignment: Text.AlignHCenter
-        text: modelData
-      }
-    }
+    barWindow: root.barWindow
+    side: root.side
   }
 
   Column {
-    width: parent.width
+    id: above
 
-    Repeater {
-      model: root.weeks
+    width: parent.width
+    spacing: Skein.spaceS
+
+    Text {
+      width: parent.width
+      text: root.english.toString(root.now, "dddd, d MMMM")
+      elide: Text.ElideRight
+      color: Skein.foreground
+      font.family: Skein.fontFamily
+      font.pointSize: Skein.textLarge
+      font.weight: Font.Medium
+    }
+
+    // Click for the weather panel, where the city is chosen
+    Rectangle {
+      visible: weatherPanel.weatherOn && weatherPanel.weather !== null
+      width: parent.width
+      height: Skein.px(28)
+      radius: Skein.radiusInner
+      color: weatherMouse.containsMouse ? Skein.hover : "transparent"
+
+      Behavior on color {
+        ColorAnimation {
+          duration: Skein.fast
+          easing.type: Skein.easing
+        }
+      }
 
       Row {
-        id: week
+        anchors.fill: parent
+        spacing: Skein.spaceS
 
-        required property var modelData
+        Text {
+          id: weatherIcon
 
-        width: parent.width
-        height: Skein.px(44)
+          anchors.verticalCenter: parent.verticalCenter
+          text: weatherPanel.weather?.icon ?? ""
+          color: Skein.foreground
+          font.family: Skein.monoFamily
+          font.pointSize: Skein.textBody
+        }
 
-        Item {
-          width: Skein.px(40)
-          height: parent.height
+        Text {
+          id: temperature
 
-          Text {
-            anchors.centerIn: parent
-            text: `${week.modelData.week}`
-            color: Skein.muted
-            font.family: root.mono
-            font.pointSize: Skein.textSmall
+          anchors.verticalCenter: parent.verticalCenter
+          text: `${weatherPanel.weather?.temperature ?? ""}${weatherPanel.weather?.unit ?? ""}`
+          color: Skein.foreground
+          font.family: Skein.fontFamily
+          font.pointSize: Skein.textBody
+          font.weight: Font.Medium
+        }
+
+        Text {
+          anchors.verticalCenter: parent.verticalCenter
+          width: parent.width - weatherIcon.width - temperature.width - 2 * parent.spacing
+          text: [weatherPanel.weather?.condition, weatherPanel.weather?.place].filter(part => part).join(" · ")
+          textFormat: Text.PlainText
+          elide: Text.ElideRight
+          color: Skein.muted
+          font.family: Skein.fontFamily
+          font.pointSize: Skein.textBody
+        }
+      }
+
+      MouseArea {
+        id: weatherMouse
+
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: weatherPanel.toggle()
+      }
+    }
+
+    Line {}
+
+    Column {
+      width: parent.width
+
+      // Scroll to change month
+      WheelHandler {
+        onWheel: event => {
+          if (event.angleDelta.y !== 0) {
+            root.monthOffset += event.angleDelta.y > 0 ? -1 : 1;
           }
+        }
+      }
 
-          Rectangle {
-            anchors.right: parent.right
-            height: parent.height
-            width: 1
-            color: Skein.line
+      Item {
+        width: parent.width
+        height: Skein.px(28)
+
+        Arrow {
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          text: "‹"
+          onClicked: root.monthOffset--
+        }
+
+        // Click the month to come back to today
+        Text {
+          anchors.centerIn: parent
+          text: root.english.toString(root.viewMonth, "MMMM yyyy")
+          color: Skein.foreground
+          font.family: Skein.fontFamily
+          font.pointSize: Skein.textBody
+          font.weight: Font.Medium
+
+          MouseArea {
+            anchors.fill: parent
+            anchors.margins: -Skein.spaceXs
+            onClicked: root.monthOffset = 0
           }
         }
 
+        Arrow {
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          text: "›"
+          onClicked: root.monthOffset++
+        }
+      }
+
+      Row {
+        width: parent.width
+
         Repeater {
-          model: week.modelData.days
+          model: root.weekdays
+
+          PanelHeading {
+            required property string modelData
+
+            width: parent.width / 7
+            horizontalAlignment: Text.AlignHCenter
+            text: modelData
+          }
+        }
+      }
+
+      Grid {
+        id: month
+
+        width: parent.width
+        columns: 7
+
+        Repeater {
+          model: root.days
 
           Item {
             id: cell
 
             required property var modelData
 
-            width: (week.width - Skein.px(40)) / 7
-            height: week.height
+            width: month.width / 7
+            height: Skein.px(28)
 
             Rectangle {
               anchors.centerIn: parent
-              width: Skein.px(42)
-              height: Skein.px(36)
+              width: Skein.px(32)
+              height: Skein.px(26)
               visible: cell.modelData.today
               color: Skein.selected
               border.width: 1
@@ -207,70 +244,24 @@ Panel {
               anchors.centerIn: parent
               text: `${cell.modelData.day}`
               color: Skein.foreground
-              opacity: !cell.modelData.inMonth ? 0.25 : (cell.modelData.today ? 1 : (cell.modelData.weekend ? 0.5 : 0.9))
+              opacity: cell.modelData.inMonth ? 1 : 0.25
               font.family: Skein.fontFamily
-              font.pointSize: Skein.textTitle
+              font.pointSize: Skein.textBody
               font.weight: cell.modelData.today ? Font.Medium : Font.Normal
             }
           }
         }
       }
     }
+
+    Line {}
   }
 
-  Item {
-    width: parent.width
-    height: Math.max(28, previous.implicitHeight)
+  NotificationList {
+    id: list
 
-    Text {
-      id: previous
-
-      anchors.verticalCenter: parent.verticalCenter
-      x: 10
-      text: "‹"
-      color: previousMouse.containsMouse ? Skein.foreground : Skein.muted
-      font.family: root.mono
-      font.pointSize: Skein.textLarge
-
-      MouseArea {
-        id: previousMouse
-
-        anchors.fill: parent
-        anchors.margins: -8
-        hoverEnabled: true
-        onClicked: root.monthOffset--
-      }
-    }
-
-    // Click the month to come back to today
-    Caption {
-      anchors.centerIn: parent
-      text: `${root.english.monthName(root.viewMonth.getMonth(), Locale.LongFormat)} ${root.viewMonth.getFullYear()}`
-
-      MouseArea {
-        anchors.fill: parent
-        anchors.margins: -6
-        onClicked: root.monthOffset = 0
-      }
-    }
-
-    Text {
-      anchors.right: parent.right
-      anchors.rightMargin: 10
-      anchors.verticalCenter: parent.verticalCenter
-      text: "›"
-      color: nextMouse.containsMouse ? Skein.foreground : Skein.muted
-      font.family: root.mono
-      font.pointSize: Skein.textLarge
-
-      MouseArea {
-        id: nextMouse
-
-        anchors.fill: parent
-        anchors.margins: -8
-        hoverEnabled: true
-        onClicked: root.monthOffset++
-      }
-    }
+    open: root.open
+    compact: true
+    listRoom: Math.min(460, root.listRoom)
   }
 }

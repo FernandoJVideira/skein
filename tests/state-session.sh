@@ -148,6 +148,33 @@ if motion off 2>/dev/null; then fail "reduce motion accepts a broken shell.json"
 [[ $(<"$shell_json") == '{"textSize": 14,' && -f $flag ]] || fail "a broken shell.json is replaced"
 rm "$shell_json"
 
+# The bar you see today is written down before the default changes
+bar_migration() { SKEIN_PATH="$skein" bash "$skein/migrations/1798800000.sh"; }
+bar_is() { jq -e "$1" "$shell_json" >/dev/null || fail "the migrated bar is $(jq -c . "$shell_json")"; }
+bar_migration
+bar_is '.clockStyle == "day" and .barLayout.center == ["clock", "weather"] and
+  .barLayout.right == ["tray", "agents", "controlcenter", "bluetooth", "network", "audio", "display", "cpu", "battery", "update"]'
+echo '{"controlCenter": true}' >"$shell_json"
+bar_migration
+bar_is '.barLayout.right == ["tray", "notifications", "controlcenter", "cpu", "battery", "update"] and (has("controlCenter") | not)'
+echo '{"controlCenter": true, "notificationCenter": false}' >"$shell_json"
+bar_migration
+bar_is '.barLayout.right == ["tray", "controlcenter", "cpu", "battery", "update"] and (has("notificationCenter") | not)'
+echo '{"textSize": 14, "clockStyle": "time", "barLayout": {"right": ["custom-vpn", "notifications", "audio"]}}' >"$shell_json"
+bar_migration
+bar_is '. == {"textSize": 14, "clockStyle": "time", "barLayout": {"left": [], "center": [], "right": ["custom-vpn", "audio"]}}'
+echo '{"textSize": 14,' >"$shell_json"
+bar_qml="$HOME/.config/quickshell/skein/Bar.qml"
+echo '// old' >"$bar_qml"
+bar_migration >/dev/null 2>&1 || fail "a broken shell.json stops the update"
+[[ $(<"$shell_json") == '{"textSize": 14,' ]] || fail "the migration replaces a broken shell.json"
+cmp "$package/config/quickshell/skein/Bar.qml" "$bar_qml" || fail "the migration leaves the old bar"
+rm "$bar_qml".bak.*
+echo '{"textSize": 14, "barLayout": {}, "clockStyle": "day", "controlCenter": true, "notificationCenter": true, "showCpu": true}' >"$shell_json"
+"$skein/libexec/skein-menubar" reset
+bar_is '. == {"textSize": 14}'
+rm "$shell_json"
+
 if grep -rIlF "$package" "$HOME"; then fail "these files name the package's own folder"; fi
 if find "$HOME" -type l -lname "$package*" ! -path "$skein" | grep .; then fail "these links go to the package's own folder"; fi
 if find "$HOME" ! -type l ! -perm -u+w | grep .; then fail "these copies are read-only"; fi

@@ -172,6 +172,43 @@ PanelWindow {
     }
   }
 
+  // Panels of items that are not on the bar (shortcuts still ask for them): the item is loaded here,
+  // hidden, the first time its panel is requested on the focused monitor
+  property var offBar: []
+
+  Connections {
+    target: Skein
+
+    function onPanelRequested(name) {
+      const id = name === "calendar" ? "clock" : name;
+      if (bar.screen.name !== Hyprland.focusedMonitor?.name || Skein.sectionOf(id) !== "" || bar.offBar.includes(id)) {
+        return;
+      }
+      // A module made during the signal may not get it, so ask again once it exists
+      Qt.callLater(() => {
+        if (!bar.offBar.includes(id)) {
+          bar.offBar = bar.offBar.concat(id);
+        }
+        Skein.panelRequested(name);
+      });
+    }
+  }
+
+  Item {
+    visible: false
+
+    Repeater {
+      model: Skein.builtinBarItems
+
+      Loader {
+        required property var modelData
+
+        active: bar.offBar.includes(modelData.id) && Skein.sectionOf(modelData.id) === ""
+        sourceComponent: bar.componentFor(modelData.id)
+      }
+    }
+  }
+
   // --- drag and drop of bar items while Skein.barEditing ---
   property string dragId: ""
   property real dragX: 0
@@ -316,12 +353,8 @@ PanelWindow {
   Component {
     id: cMenu
 
-    BarItem {
-      text: Skein.glyph(0xf1ce)
-      logo: `file://${Skein.skeinPath}/default/branding/skein-logo.png`
-      tooltip: "Skein Menu\n\nSuper + Shift + Space"
-      onLeftClicked: Skein.run("skein-exec skein-menu")
-      onRightClicked: Skein.run("xdg-terminal-exec")
+    MenuModule {
+      barWindow: bar
     }
   }
 
@@ -420,13 +453,11 @@ PanelWindow {
     }
   }
 
-  // Classic layout: one icon each. With the Control Center on, they live in its panel instead.
   Component {
     id: cAgents
 
     AgentsModule {
       barWindow: bar
-      visible: !Skein.controlCenter && text !== ""
     }
   }
 
@@ -451,7 +482,6 @@ PanelWindow {
 
     BluetoothModule {
       barWindow: bar
-      visible: !Skein.controlCenter && text !== ""
     }
   }
 
@@ -460,7 +490,6 @@ PanelWindow {
 
     NetworkModule {
       barWindow: bar
-      visible: !Skein.controlCenter && text !== ""
     }
   }
 
@@ -469,7 +498,6 @@ PanelWindow {
 
     AudioModule {
       barWindow: bar
-      visible: !Skein.controlCenter && text !== ""
     }
   }
 
@@ -478,7 +506,6 @@ PanelWindow {
 
     DisplayModule {
       barWindow: bar
-      visible: !Skein.controlCenter && text !== ""
     }
   }
 
@@ -501,7 +528,7 @@ PanelWindow {
       name: "update"
       script: "libexec/waybar/skein-waybar-update"
       interval: 60
-      command: 'skein-exec skein-launch-floating-terminal-with-presentation "skeinctl update all"'
+      command: Skein.updateCommand
       alertClasses: ["reboot-required", "relaunch-required", "security"]
       showText: true
       // No "updated" or "unchecked" glyph, so the button is hidden then

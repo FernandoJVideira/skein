@@ -2,22 +2,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// The Control Center button of the unified menu bar. In the classic layout it is the quick way in:
-// one click switches to the Control Center menu bar (the panel's "Classic bar" button switches back).
+// The Control Center button: network, Bluetooth, sound, display and quick switches in one panel
 BarItem {
   id: root
 
   required property var barWindow
 
   text: Skein.glyph(0xf0521)
-  tooltip: Skein.controlCenter ? "Control Center" : "Switch to the Control Center"
-  onLeftClicked: {
-    if (Skein.controlCenter) {
-      panel.toggle();
-    } else {
-      Skein.setBar("controlCenter", true);
-    }
-  }
+  tooltip: "Control Center"
+  onLeftClicked: panel.toggle()
   onRightClicked: Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings", "page", "menubar"])
 
   Connections {
@@ -34,5 +27,6 @@ BarItem {
     id: panel
 
     barWindow: root.barWindow
+    side: Skein.sectionOf("controlcenter")
   }
 }

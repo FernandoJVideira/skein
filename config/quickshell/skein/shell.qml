@@ -69,8 +69,8 @@ ShellRoot {
       Skein.refreshRequested(module);
     }
 
-    // Toggle a bar dropdown: agents, audio, network, bluetooth, weather, calendar, display,
-    // controlcenter or notifications (the last two need the Control Center on)
+    // Toggle a bar dropdown: menu, agents, audio, network, bluetooth, weather, calendar, display,
+    // controlcenter or notifications
     function panel(name: string): void {
       Skein.panelRequested(name);
     }

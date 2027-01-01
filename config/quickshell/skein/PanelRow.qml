@@ -9,14 +9,16 @@ Rectangle {
   property string trailing: ""
   property bool highlighted: false
   property bool dimmed: false
+  property bool menu: false // no glyph, and the pointer moves the highlight instead of painting its own
 
   readonly property int glyphWidth: Skein.px(18)
 
   signal clicked
+  signal pointed // the pointer moved over a menu row
 
   width: parent ? parent.width : 0
   height: Skein.px(32)
-  color: highlighted ? Skein.selected : (mouse.containsMouse ? Skein.hover : "transparent")
+  color: highlighted ? Skein.selected : (mouse.containsMouse && !menu ? Skein.hover : "transparent")
 
   Behavior on color {
     ColorAnimation {
@@ -33,6 +35,7 @@ Rectangle {
     spacing: Skein.spaceS
 
     Text {
+      visible: !root.menu
       anchors.verticalCenter: parent.verticalCenter
       width: root.glyphWidth
       text: root.glyph
@@ -43,7 +46,7 @@ Rectangle {
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
-      width: parent.width - root.glyphWidth - Skein.spaceS - (trail.visible ? trail.implicitWidth + Skein.spaceS : 0)
+      width: parent.width - (root.menu ? 0 : root.glyphWidth + Skein.spaceS) - (trail.visible ? trail.implicitWidth + Skein.spaceS : 0)
       elide: Text.ElideRight
       text: root.text
       textFormat: Text.PlainText
@@ -72,5 +75,8 @@ Rectangle {
     anchors.fill: parent
     hoverEnabled: true
     onClicked: root.clicked()
+    onPositionChanged: if (root.menu) {
+      root.pointed();
+    }
   }
 }
