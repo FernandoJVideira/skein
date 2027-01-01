@@ -84,7 +84,7 @@ STUB
 # Not every system has it
 printf '#!/bin/sh\nshift\nexec "$@"\n' >"$stubs/timeout"
 # Programs that skein-menu only looks for
-printf '#!/bin/sh\n' | tee "$stubs/localsend" >"$stubs/ffmpeg"
+printf '#!/bin/sh\n' | tee "$stubs/localsend" "$stubs/magick" >"$stubs/ffmpeg"
 chmod +x "$menu/libexec"/* "$stubs"/*
 
 # run <script> <argument>...
@@ -131,6 +131,7 @@ command() { [[ $1 != -v || " $MISSING " != *" $2 "* ]] && builtin command "$@"; 
 export -f command
 MISSING="localsend localsend_app" leads "skein-notification-send 󰀦 LocalSend is not installed" share
 MISSING=ffmpeg leads "skein-notification-send 󰀦 ffmpeg is not installed" transcode
+MISSING=magick leads "skein-notification-send 󰀦 magick is not installed" transcode
 unset -f command
 
 # A locked bar is never restarted
@@ -185,6 +186,47 @@ jq -e 'map(.name) == ["ana"] and .[0].admin' <<<"$users" >/dev/null || fail "ske
 cameras="$(PATH="$stubs:$PATH" bash "$root/libexec/skein-capture-screenrecording" --list-webcams)"
 [[ $cameras == $'/dev/video0\tFront Camera (usb-1)\n/dev/video2\tDesk Camera: 4K (usb-2)' ]] ||
   fail "skein-capture-screenrecording --list-webcams: $cameras"
+
+# Only stand-ins and these programs, so that nothing real is looked for, stopped or recorded
+rec="$work/rec"
+mkdir -p "$rec"
+for cmd in bash jq date mkdir sleep cat dirname; do ln -s "$(command -v "$cmd")" "$rec/$cmd"; done
+for cmd in pkill slurp hyprpicker notify-send; do printf '#!/bin/sh\n' >"$rec/$cmd"; done
+printf '#!/bin/sh\necho "$2" >"$HOME/pattern"\n[ -n "$RECORDING" ]\n' >"$rec/pgrep"
+printf '#!/bin/sh\necho "[]"\n' >"$rec/hyprctl"
+printf '#!/bin/sh\necho flatpak >>"$HOME/ran"\n' >"$rec/flatpak"
+printf '#!/bin/sh\necho native >>"$HOME/ran"\n' >"$rec/gpu-screen-recorder"
+chmod +x "$rec"/*
+
+# record <argument>...
+record() {
+  rm -f "$work/home/ran"
+  env -i HOME="$work/home" PATH="$rec" RECORDING="$RECORDING" SKEIN_SCREENRECORD_DIR="$work/videos" \
+    SKEIN_SCREENRECORD_USE_PORTAL=true bash "$root/libexec/skein-capture-screenrecording" "$@"
+}
+
+for argument in --active --list-webcams --stop-recording; do record "$argument" >/dev/null 2>&1; done
+[[ ! -d $work/videos ]] || fail "--active, --list-webcams or --stop-recording made the recordings folder"
+output="$(RECORDING=1 record --active 2>&1)" || fail "--active fails while recording"
+[[ -z $output ]] || fail "--active printed: $output"
+record --active && fail "--active succeeds without a recording"
+
+record >/dev/null 2>&1
+[[ -d $work/videos ]] || fail "the recordings folder was not created"
+[[ $(ran) == native ]] || fail "with gpu-screen-recorder installed, '$(ran)' recorded"
+rm "$rec/gpu-screen-recorder"
+record >/dev/null 2>&1
+[[ $(ran) == flatpak ]] || fail "without gpu-screen-recorder, '$(ran)' recorded"
+
+pattern="$(cat "$work/home/pattern")"
+for line in "gpu-screen-recorder -w eDP-1" "/run/current-system/sw/bin/gpu-screen-recorder -w eDP-1"; do
+  grep -qE -- "$pattern" <<<"$line" || fail "the recorder is not found as: $line"
+done
+for line in "bwrap --args 40 gpu-screen-recorder -w eDP-1" "/usr/bin/bwrap -- gpu-screen-recorder" \
+  "flatpak run --command=gpu-screen-recorder com.dec05eba.gpu_screen_recorder" \
+  "bash /x/skein-capture-screenrecording" "gsr-kms-server /tmp/socket"; do
+  ! grep -qE -- "$pattern" <<<"$line" || fail "taken for the recorder: $line"
+done
 
 # Settings offers to edit only what can be written. Root can write anything
 if ((EUID)); then

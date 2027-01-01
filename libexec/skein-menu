@@ -23,7 +23,10 @@ share() {
 }
 
 transcode() {
-  command -v ffmpeg >/dev/null || { missing ffmpeg; return; }
+  local tool
+  for tool in ffmpeg magick; do
+    command -v $tool >/dev/null || { missing $tool; return; }
+  done
   skein_run skein-launch-floating-terminal-with-presentation "$(skein_command skein-transcode)"
 }
 

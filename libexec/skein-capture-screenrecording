@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Start or stop screen recording
-# args=[--list-webcams] [--with-desktop-audio] [--with-microphone-audio] [--with-webcam] [--webcam-device=<device>] [--resolution=<size>] [--stop-recording]
+# args=[--list-webcams] [--active] [--with-desktop-audio] [--with-microphone-audio] [--with-webcam] [--webcam-device=<device>] [--resolution=<size>] [--stop-recording]
 
 # Env: SKEIN_SCREENRECORD_USE_PORTAL=true skips the built-in slurp picker and
 # uses gpu-screen-recorder's xdg-desktop-portal capture backend instead. The
@@ -15,6 +15,14 @@
 # the picker target it was launched with) to /tmp/skein-screenrecord.log so
 # users can attach a log when reporting capture failures.
 
+# The recorder, with or without a path before its name. Not the bwrap or flatpak that starts it
+RECORDER_PROCESS='^(/[^ ]*/)?gpu-screen-recorder( |$)'
+
+if [[ ${1:-} == --active ]]; then
+  pgrep -f "$RECORDER_PROCESS" >/dev/null && exit 0
+  exit 1
+fi
+
 if [[ ${1:-} == --list-webcams ]]; then
   command -v v4l2-ctl >/dev/null || exit 0
   # A camera is a name line followed by its indented device nodes; the first video node is the one to use
@@ -26,11 +34,6 @@ fi
 
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${SKEIN_SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-$HOME/Videos}}"
-
-if [[ ! -d $OUTPUT_DIR ]]; then
-  notify-send "Screen recording directory does not exist: $OUTPUT_DIR" -u critical -t 3000
-  exit 1
-fi
 
 DESKTOP_AUDIO="false"
 MICROPHONE_AUDIO="false"
@@ -169,6 +172,14 @@ start_screenrecording() {
   local capture_args=()
   local target
 
+  if [[ ! -d $OUTPUT_DIR ]]; then
+    if ! mkdir -p "$OUTPUT_DIR"; then
+      notify-send "Could not create screen recording directory: $OUTPUT_DIR" -u critical -t 3000
+      exit 1
+    fi
+    notify-send "Created screen recording directory: $OUTPUT_DIR" -u normal -t 2000
+  fi
+
   # Opt-in path for HDR, external-GPU monitors, and window capture (all things
   # the portal backend supports and the kms backend doesn't). Default flow uses
   # slurp + the kms backend, which avoids the EGL DMA-BUF modifier import
@@ -207,8 +218,9 @@ start_screenrecording() {
   [[ -n $audio_devices ]] && audio_args+=(-a "$audio_devices" -ac aac)
 
   echo "===== $(date '+%F %T') args: $* target: $target =====" >>"$LOG_FILE"
-  flatpak run --command=gpu-screen-recorder com.dec05eba.gpu_screen_recorder "${capture_args[@]}" -k auto -f 60 -fm cfr -fallback-cpu-encoding yes -o "$filename" "${audio_args[@]}" 2>>"$LOG_FILE" &
-  #gpu-screen-recorder "${capture_args[@]}" -k auto -f 60 -fm cfr -fallback-cpu-encoding yes -o "$filename" "${audio_args[@]}" 2>>"$LOG_FILE" &
+  local recorder=(gpu-screen-recorder)
+  command -v gpu-screen-recorder >/dev/null || recorder=(flatpak run --command=gpu-screen-recorder com.dec05eba.gpu_screen_recorder)
+  "${recorder[@]}" "${capture_args[@]}" -k auto -f 60 -fm cfr -fallback-cpu-encoding yes -o "$filename" "${audio_args[@]}" 2>>"$LOG_FILE" &
   local pid=$!
 
   while kill -0 $pid 2>/dev/null && [[ ! -f $filename ]]; do
@@ -222,11 +234,11 @@ start_screenrecording() {
 }
 
 stop_screenrecording() {
-  pkill -SIGINT -f "^gpu-screen-recorder" # SIGINT required to save video properly
+  pkill -SIGINT -f "$RECORDER_PROCESS" # SIGINT required to save video properly
 
   # Wait a maximum of 5 seconds to finish before hard killing
   local count=0
-  while pgrep -f "^gpu-screen-recorder" >/dev/null && ((count < 50)); do
+  while pgrep -f "$RECORDER_PROCESS" >/dev/null && ((count < 50)); do
     sleep 0.1
     count=$((count + 1))
   done
@@ -234,8 +246,8 @@ stop_screenrecording() {
   toggle_screenrecording_indicator
   cleanup_webcam
 
-  if pgrep -f "^gpu-screen-recorder" >/dev/null; then
-    pkill -9 -f "^gpu-screen-recorder"
+  if pgrep -f "$RECORDER_PROCESS" >/dev/null; then
+    pkill -9 -f "$RECORDER_PROCESS"
     notify-send "Screen recording error" "Recording process had to be force-killed. Video may be corrupted." -u critical -t 5000
   else
     finalize_recording
@@ -261,7 +273,7 @@ toggle_screenrecording_indicator() {
 }
 
 screenrecording_active() {
-  pgrep -f "^gpu-screen-recorder" >/dev/null
+  pgrep -f "$RECORDER_PROCESS" >/dev/null
 }
 
 finalize_recording() {
