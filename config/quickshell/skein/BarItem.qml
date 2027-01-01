@@ -35,7 +35,7 @@ MouseArea {
     color: root.alert ? Skein.alert : Skein.foreground
     opacity: root.dimmed ? 0.5 : 1
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize
+    font.pointSize: Skein.textBody
   }
 
   ControlsImpl.IconImage {
@@ -43,7 +43,7 @@ MouseArea {
 
     anchors.centerIn: parent
     visible: status === Image.Ready
-    width: Math.min(Math.round(Skein.fontSize * 1.6), root.height)
+    width: Math.min(Math.round(Skein.textBody * 1.6), root.height)
     height: width
     source: root.logo
     sourceSize: Qt.size(2 * width, 2 * height) // enough pixels for a high-density screen

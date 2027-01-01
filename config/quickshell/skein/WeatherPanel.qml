@@ -12,7 +12,7 @@ Panel {
   property int selected: 0
   property string pendingPlace: "" // shown until the weather for a newly chosen city arrives
 
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
   readonly property string stateFile: `${Skein.home}/.local/state/skein/weather/state.json`
   readonly property int staleMinutes: weather ? Math.max(0, Math.round((Date.now() / 1000 - weather.timestamp) / 60)) : 0
 
@@ -93,7 +93,7 @@ Panel {
     }
   }
 
-  panelWidth: 520
+  panelWidth: Math.min(Math.max(Skein.px(520), conditions.implicitWidth + details.implicitWidth + Skein.spaceL + 2 * Skein.spaceM), screen.width - 2 * Skein.spaceS)
   centered: true
   onOpenChanged: {
     if (open) {
@@ -140,12 +140,7 @@ Panel {
     onLoaded: root.parse(text())
   }
 
-  component Caption: Text {
-    color: Qt.alpha(Skein.foreground, 0.55)
-    font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1
-    font.weight: Font.Medium
-  }
+  component Caption: PanelHeading {}
 
   component Stat: Column {
     property string label
@@ -161,7 +156,7 @@ Panel {
       text: parent.value
       color: Skein.foreground
       font.family: root.mono
-      font.pointSize: Skein.fontSize + 1
+      font.pointSize: Skein.textTitle
     }
   }
 
@@ -173,18 +168,20 @@ Panel {
   Item {
     visible: root.weather !== null
     width: parent.width
-    height: visible ? 100 : 0
+    height: visible ? Math.max(100, conditions.implicitHeight, details.implicitHeight) : 0
 
     Row {
+      id: conditions
+
       anchors.verticalCenter: parent.verticalCenter
       spacing: 18
 
       Text {
         anchors.verticalCenter: parent.verticalCenter
         text: root.weather?.icon ?? ""
-        color: Qt.alpha(Skein.foreground, 0.8)
+        color: Skein.foreground
         font.family: root.mono
-        font.pointSize: Skein.pt(40)
+        font.pointSize: Skein.textDisplay
       }
 
       Row {
@@ -195,8 +192,7 @@ Panel {
           text: `${root.weather?.temperature ?? "--"}`
           color: Skein.accent
           font.family: root.mono
-          font.pointSize: Skein.pt(44)
-          font.weight: Font.Light
+          font.pointSize: Skein.textDisplay
         }
 
         Text {
@@ -204,12 +200,14 @@ Panel {
           text: root.weather?.unit ?? ""
           color: Skein.accent
           font.family: root.mono
-          font.pointSize: Skein.fontSize + 3
+          font.pointSize: Skein.textTitle
         }
       }
     }
 
     Column {
+      id: details
+
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       spacing: 14
@@ -217,8 +215,8 @@ Panel {
       // City: click to search for another one
       Item {
         anchors.right: parent.right
-        width: root.editing ? 300 : cityRow.implicitWidth
-        height: root.editing ? 40 : cityRow.implicitHeight
+        width: root.editing ? Skein.px(300) : cityRow.implicitWidth
+        height: root.editing ? Skein.px(40) : cityRow.implicitHeight
 
         Row {
           id: cityRow
@@ -228,14 +226,14 @@ Panel {
 
           Text {
             text: Skein.glyph(0xf041)
-            color: Qt.alpha(Skein.foreground, cityMouse.containsMouse ? 1 : 0.6)
+            color: cityMouse.containsMouse ? Skein.foreground : Skein.muted
             font.family: root.mono
-            font.pointSize: Skein.fontSize - 2
+            font.pointSize: Skein.textSmall
           }
 
           Caption {
             text: (root.pendingPlace !== "" ? root.pendingPlace : (root.weather?.place ?? ""))
-            color: Qt.alpha(Skein.foreground, cityMouse.containsMouse ? 1 : 0.6)
+            color: cityMouse.containsMouse ? Skein.foreground : Skein.muted
           }
         }
 
@@ -258,11 +256,11 @@ Panel {
           spacing: 12
 
           Rectangle {
-            width: 260
-            height: 40
-            color: Qt.alpha(Skein.foreground, 0.07)
+            width: Skein.px(260)
+            height: Skein.px(40)
+            color: Skein.card
             border.width: 1
-            border.color: Qt.alpha(Skein.foreground, 0.16)
+            border.color: Skein.lineStrong
             radius: Skein.radiusInner
 
             TextInput {
@@ -275,7 +273,7 @@ Panel {
               color: Skein.foreground
               selectionColor: Skein.accent
               font.family: root.mono
-              font.pointSize: Skein.fontSize + 1
+              font.pointSize: Skein.textTitle
               clip: true
               onTextChanged: debounce.restart()
               onAccepted: root.choose(root.selected)
@@ -288,9 +286,9 @@ Panel {
           Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "×"
-            color: Qt.alpha(Skein.foreground, closeMouse.containsMouse ? 1 : 0.6)
+            color: closeMouse.containsMouse ? Skein.foreground : Skein.muted
             font.family: root.mono
-            font.pointSize: Skein.fontSize + 2
+            font.pointSize: Skein.textTitle
 
             MouseArea {
               id: closeMouse
@@ -308,15 +306,15 @@ Panel {
         spacing: 28
 
         Stat {
-          label: "FEELS"
+          label: "Feels like"
           value: root.weather?.feels !== null && root.weather?.feels !== undefined ? `${root.weather.feels}${root.weather.unit}` : "—"
         }
         Stat {
-          label: "WIND"
+          label: "Wind"
           value: `${root.weather?.wind ?? "--"} ${root.weather?.windUnit ?? ""}`
         }
         Stat {
-          label: "HUMID"
+          label: "Humidity"
           value: `${root.weather?.humidity ?? "--"}%`
         }
       }
@@ -338,8 +336,15 @@ Panel {
         required property int index
 
         width: parent.width
-        height: 36
-        color: index === root.selected ? Qt.alpha(Skein.foreground, 0.07) : (placeMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.04) : "transparent")
+        height: Skein.px(36)
+        color: index === root.selected ? Skein.selected : (placeMouse.containsMouse ? Skein.hover : "transparent")
+
+        Behavior on color {
+          ColorAnimation {
+            duration: Skein.fast
+            easing.type: Skein.easing
+          }
+        }
         radius: Skein.radiusInner
 
         Row {
@@ -351,15 +356,15 @@ Panel {
             text: place.modelData.name
             color: Skein.foreground
             font.family: root.mono
-            font.pointSize: Skein.fontSize
-            font.bold: true
+            font.pointSize: Skein.textBody
+            font.weight: Font.Medium
           }
 
           Text {
             text: place.modelData.region
-            color: Qt.alpha(Skein.foreground, 0.5)
+            color: Skein.muted
             font.family: root.mono
-            font.pointSize: Skein.fontSize - 1
+            font.pointSize: Skein.textSmall
             anchors.baseline: undefined
           }
         }
@@ -379,7 +384,7 @@ Panel {
     visible: root.weather !== null
     width: parent.width
     height: 1
-    color: Qt.alpha(Skein.foreground, 0.1)
+    color: Skein.line
   }
 
   Row {
@@ -395,7 +400,7 @@ Panel {
         required property var modelData
 
         width: parent.width / 3
-        height: 44
+        height: Math.max(44, forecast.implicitHeight)
 
         Row {
           anchors.centerIn: parent
@@ -404,12 +409,14 @@ Panel {
           Text {
             anchors.verticalCenter: parent.verticalCenter
             text: day.modelData.icon
-            color: Qt.alpha(Skein.foreground, 0.8)
+            color: Skein.foreground
             font.family: root.mono
-            font.pointSize: Skein.fontSize + 6
+            font.pointSize: Skein.textLarge
           }
 
           Column {
+            id: forecast
+
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
@@ -421,7 +428,7 @@ Panel {
               text: `${day.modelData.high}°  ${day.modelData.low}°`
               color: Skein.foreground
               font.family: root.mono
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
           }
         }

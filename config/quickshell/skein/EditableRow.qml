@@ -27,16 +27,16 @@ SettingsRow {
   }
 
   Row {
-    spacing: 8
+    spacing: Skein.spaceS
 
     // Reading: the value and a pencil
     Text {
       visible: !root.editing
       anchors.verticalCenter: parent.verticalCenter
       text: root.value
-      color: Qt.alpha(Skein.foreground, 0.85)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 0.5
+      font.pointSize: Skein.textBody
     }
 
     SmallButton {
@@ -52,7 +52,7 @@ SettingsRow {
       width: Math.round(200 * Skein.textScale)
       height: Math.round(26 * Skein.textScale)
       radius: Skein.radiusInner
-      color: Qt.alpha(Skein.foreground, 0.06)
+      color: Skein.card
       border.width: 1
       border.color: Skein.accent
 
@@ -60,15 +60,15 @@ SettingsRow {
         id: field
 
         anchors.fill: parent
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
+        anchors.leftMargin: Skein.spaceS
+        anchors.rightMargin: Skein.spaceS
         verticalAlignment: TextInput.AlignVCenter
         clip: true
         color: Skein.foreground
         selectionColor: Skein.accent
-        selectedTextColor: Skein.background
+        selectedTextColor: Skein.accentText
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
+        font.pointSize: Skein.textBody
         onAccepted: root.save()
         Keys.onEscapePressed: root.editing = false
 
@@ -76,7 +76,7 @@ SettingsRow {
           visible: field.text === ""
           anchors.verticalCenter: parent.verticalCenter
           text: root.placeholder
-          color: Qt.alpha(Skein.foreground, 0.4)
+          color: Skein.muted
           font: field.font
         }
       }

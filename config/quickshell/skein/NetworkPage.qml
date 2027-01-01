@@ -301,56 +301,16 @@ SettingsPage {
         Row {
           spacing: 6
 
-          Rectangle {
+          SmallButton {
             visible: modelData.known && !modelData.connected
-            width: forgetText.implicitWidth + 24
-            height: Math.round(24 * Skein.textScale)
-            radius: Skein.radiusInner
-            color: "transparent"
-            border.width: 1
-            border.color: Qt.alpha(Skein.foreground, 0.3)
-
-            Text {
-              id: forgetText
-
-              anchors.centerIn: parent
-              text: "Forget"
-              color: Skein.foreground
-              font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 0.5
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: modelData.forget()
-            }
+            text: "Forget"
+            onClicked: modelData.forget()
           }
 
-          Rectangle {
+          SmallButton {
             visible: modelData.connected || modelData.known || !root.secured(modelData)
-            width: actionText.implicitWidth + 24
-            height: Math.round(24 * Skein.textScale)
-            radius: Skein.radiusInner
-            color: "transparent"
-            border.width: 1
-            border.color: Qt.alpha(Skein.accent, 0.7)
-
-            Text {
-              id: actionText
-
-              anchors.centerIn: parent
-              text: modelData.connected ? "Disconnect" : "Connect"
-              color: Skein.foreground
-              font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 0.5
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: modelData.connected ? modelData.disconnect() : modelData.connect()
-            }
+            text: modelData.connected ? "Disconnect" : "Connect"
+            onClicked: modelData.connected ? modelData.disconnect() : modelData.connect()
           }
         }
       }

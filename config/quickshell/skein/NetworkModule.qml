@@ -86,7 +86,6 @@ BarItem {
 
     barWindow: root.barWindow
     module: root
-    panelWidth: 380
   }
 
   Process {

@@ -72,6 +72,9 @@ QtObject {
   readonly property color red: "$(color red '#f7768e')"
 }
 QML
+  # here and not in install, so a login screen that is already installed gets the fonts too
+  mkdir -p "$dir/fonts"
+  cp -f "$SKEIN_PATH"/default/fonts/* "$dir/fonts/"
   chmod -R a+rX "$dir"
 }
 

@@ -5,6 +5,8 @@
 #   tests/check.sh                  all of them
 #   tests/check.sh scripts qml      only these
 #
+#   tokens    QML files take sizes, speeds, corners and colours from Skein.qml, and its text colours can be
+#             read in every theme. "tokens <file>..." looks for numbers in those files only. Part of qml
 #   scripts   the shell scripts parse, and ShellCheck has no warnings
 #   data      the Lua, Python, JSON and TOML files parse
 #   qml       the QML files parse, and qmllint has no warnings of the kinds it can judge
@@ -106,8 +108,126 @@ check_data() {
   echo "  $count files"
 }
 
+# Sizes, speeds, corners and colours come from Skein.qml. The login screen repeats them: it is its own program
+hand_written() { # [<file>...], all QML files by default
+  local file list=()
+  while IFS= read -r file; do
+    [[ $file == */Skein.qml || $file == *default/greeter/shell.qml ]] || list+=("$file")
+  done < <(if (($#)); then printf '%s\n' "$@"; else files '*.qml'; fi)
+  ((${#list[@]})) || return 0
+  awk '
+    # What follows each "<key>:" of a line, up to the end of that binding
+    function values(text, key, out,   n) {
+      while (match(text, key "[ \t]*:")) {
+        text = substr(text, RSTART + RLENGTH)
+        out[++n] = text
+        sub(/[;}].*/, "", out[n])
+      }
+      return n
+    }
+    function number(text) { return text ~ /(^|[^A-Za-z0-9_])\.?[0-9]/ }
+    function report() { printf "%s:%d: %s\n", FILENAME, FNR, $0; found = 1 }
+    {
+      code = $0
+      sub(/(^|[ \t])\/\/.*/, "", code)
+      n = values(code, "(pointSize|pixelSize)", v)
+      for (i = 1; i <= n; i++) {
+        t = v[i]
+        gsub(/Skein\.text[A-Za-z]*/, "token", t)
+        sized = gsub(/[A-Za-z0-9_.]*([Hh]eight|[Ww]idth|[Ss]ize)\)? *\* *[0-9.]+/, "x", t)
+        sized += gsub(/[0-9.]+ *\* *[A-Za-z0-9_.]*([Hh]eight|[Ww]idth|[Ss]ize)/, "x", t)
+        if (number(t) || (code ~ /pointSize/ && !sized && v[i] !~ /Skein\.text(Small|Body|Title|Large|Display)/))
+          report()
+      }
+      if (code !~ /property /) {
+        n = values(code, "duration", v)
+        for (i = 1; i <= n; i++) if (number(v[i])) report()
+      }
+      n = values(code, "([A-Za-z]*R|r)adius", v)
+      for (i = 1; i <= n; i++) {
+        t = v[i]
+        gsub(/([Hh]eight|[Ww]idth) *\/ *2/, "x", t)
+        gsub(/(^|[^A-Za-z0-9_.])0(\.0+)?/, " ", t)
+        if (number(t)) report()
+      }
+      if (code ~ /["\047]#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]+["\047]/) report()
+      if (code ~ /Qt\.alpha\( *Skein\.foreground *,[^)]*[0-9]/) report()
+    }
+    END { exit found }
+  ' "${list[@]}"
+}
+
+# The muted, alert and warning text of Skein.qml on each theme's background
+theme_contrast() {
+  awk '
+    function hex(s,   i, n) {
+      for (i = 1; i <= length(s); i++) n = n * 16 + index("0123456789abcdef", tolower(substr(s, i, 1))) - 1
+      return n
+    }
+    function linear(v) { return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ^ 2.4 }
+    # Luminance of colour "over" at strength a on colour "under", both rrggbb
+    function lum(over, under, a,   i, c, l) {
+      split("0.2126 0.7152 0.0722", weight, " ")
+      for (i = 1; i <= 3; i++) {
+        c = hex(substr(over, 2 * i - 1, 2)) * a + hex(substr(under, 2 * i - 1, 2)) * (1 - a)
+        l += weight[i] * linear(c / 255)
+      }
+      return l
+    }
+    function contrast(over, under, a,   x, y) {
+      x = lum(over, under, a)
+      y = lum(under, under, 1)
+      return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05)
+    }
+    function theme(   name, a, dark, c, i, role) {
+      name = file
+      sub(/\/colors\.toml$/, "", name)
+      if (fg == "" || bg == "") { print name ": no foreground or background"; bad = 1; return }
+      dark = lum(bg, bg, 1) < value["darkBelow"]
+      for (a = value["mutedBase"]; a < 1 && contrast(fg, bg, a) < value["textContrast"]; a += value["mutedStep"]);
+      if (a > 1) a = 1
+      if (a > value["mutedBase"]) printf "  %s: muted at %.2f, contrast %.2f\n", name, a, contrast(fg, bg, a)
+      if (contrast(fg, bg, a) < value["textContrast"] && a < 1) { print name ": muted is too faint"; bad = 1 }
+      split("alert warning", role, " ")
+      for (i = 1; i <= 2; i++) {
+        c = dark ? onDark[role[i]] : onLight[role[i]]
+        if (c == "" || contrast(c, bg, 1) < value["textContrast"]) {
+          printf "%s: %s has contrast %.2f\n", name, role[i], contrast(c, bg, 1); bad = 1
+        }
+      }
+    }
+    FNR == 1 { if (file ~ /colors\.toml$/) theme(); file = FILENAME; fg = bg = "" }
+    FILENAME ~ /Skein\.qml$/ && $2 == "property" {
+      key = $4
+      sub(/:$/, "", key)
+      if ($3 == "real" && $5 ~ /^[0-9.]+$/) value[key] = $5
+      if ($3 == "color" && split($0, part, "\"") == 5) {
+        onDark[key] = substr(part[2], 2)
+        onLight[key] = substr(part[4], 2)
+      }
+    }
+    $1 == "foreground" || $1 == "background" {
+      split($0, part, "\"")
+      if ($1 == "foreground") fg = substr(part[2], 2); else bg = substr(part[2], 2)
+    }
+    END {
+      theme()
+      if (!("darkBelow" in value && "textContrast" in value && "mutedBase" in value && "mutedStep" in value)) {
+        print "Skein.qml: a contrast number is missing"; bad = 1
+      }
+      exit bad
+    }
+  ' config/quickshell/skein/Skein.qml themes/*/colors.toml
+}
+
+check_tokens() {
+  hand_written "${token_files[@]}" || problem "write these with the tokens of Skein.qml"
+  theme_contrast || problem "text cannot be read in every theme"
+}
+
 check_qml() {
   local lint file
+  check_tokens
   lint="$(qt_tool qmllint)" || { problem "qmllint is not installed"; return; }
 
   # Switched off: everything that depends on how well qmllint knows Quickshell's types. It gets
@@ -592,6 +712,11 @@ STUB
 }
 
 checks=("$@")
+token_files=()
+if [[ $1 == tokens ]]; then
+  checks=(tokens)
+  token_files=("${@:2}")
+fi
 ((${#checks[@]})) || checks=(scripts data qml distro paths package state ai core desktop packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }

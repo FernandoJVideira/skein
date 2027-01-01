@@ -43,7 +43,7 @@ SettingsPage {
   }
 
   function limitColor(percent: real): color {
-    return percent >= 95 ? "#ff453a" : (percent >= 80 ? "#ff9f0a" : Skein.accent);
+    return percent >= 95 ? Skein.alert : (percent >= 80 ? Skein.warning : Skein.accent);
   }
 
   function refresh(): void {
@@ -294,31 +294,31 @@ SettingsPage {
             description: root.formatReset(modelData.resets_at)
 
             Row {
-              spacing: 10
+              spacing: Skein.spaceS
 
               Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.round(200 * Skein.textScale)
                 height: 6
-                radius: 3
-                color: Qt.alpha(Skein.foreground, 0.15)
+                radius: height / 2
+                color: Skein.track
 
                 Rectangle {
                   width: parent.width * Math.max(0, Math.min(1, modelData.used_percent / 100))
                   height: parent.height
-                  radius: 3
+                  radius: height / 2
                   color: root.limitColor(modelData.used_percent)
                 }
               }
 
               Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 40
+                width: Math.round(40 * Skein.textScale)
                 horizontalAlignment: Text.AlignRight
                 text: `${Math.round(modelData.used_percent)}%`
                 color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize
+                font.pointSize: Skein.textBody
               }
             }
           }
@@ -350,13 +350,13 @@ SettingsPage {
             implicitHeight: Math.round(36 * Skein.textScale)
 
             Text {
-              width: 70
+              width: Math.round(70 * Skein.textScale)
               horizontalAlignment: Text.AlignRight
               text: root.formatTokens(modelData.tokens)
-              color: Usage.isToday(modelData.date) ? Skein.foreground : Qt.alpha(Skein.foreground, 0.7)
+              color: Usage.isToday(modelData.date) ? Skein.foreground : Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
-              font.bold: Usage.isToday(modelData.date)
+              font.pointSize: Skein.textBody
+              font.weight: Usage.isToday(modelData.date) ? Font.Medium : Font.Normal
             }
           }
         }
@@ -374,7 +374,7 @@ SettingsPage {
               text: root.formatTokens(modelData.tokens)
               color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
           }
         }

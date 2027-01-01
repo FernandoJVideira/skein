@@ -83,9 +83,9 @@ SettingsPage {
     width: root.tileWidth
     height: Math.round(width * 0.62)
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.08)
+    color: Skein.card
     border.width: wallpaper.current ? 2 : 1
-    border.color: wallpaper.current ? Skein.accent : Qt.alpha(Skein.foreground, 0.16)
+    border.color: wallpaper.current ? Skein.accent : Skein.line
 
     Image {
       anchors.fill: parent
@@ -103,8 +103,8 @@ SettingsPage {
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       anchors.margins: 3
-      height: 22
-      color: Qt.alpha(Skein.background, 0.85)
+      height: Math.round(22 * Skein.textScale)
+      color: Skein.background
 
       Text {
         anchors.fill: parent
@@ -114,7 +114,7 @@ SettingsPage {
         text: thumb.wallpaper.label
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize - 1.5
+        font.pointSize: Skein.textSmall
       }
     }
 
@@ -122,18 +122,17 @@ SettingsPage {
       visible: thumb.wallpaper.current
       anchors.right: parent.right
       anchors.top: parent.top
-      anchors.margins: 8
-      width: 18
-      height: 18
+      anchors.margins: Skein.spaceS
+      width: Math.round(18 * Skein.textScale)
+      height: width
       radius: Skein.radiusInner
       color: Skein.accent
 
       Text {
         anchors.centerIn: parent
         text: "✓"
-        color: Skein.background
-        font.pointSize: Skein.fontSize - 2
-        font.bold: true
+        color: Skein.accentText
+        font.pointSize: Skein.textSmall
       }
     }
 
@@ -150,9 +149,9 @@ SettingsPage {
   // Displays
   Row {
     anchors.horizontalCenter: parent.horizontalCenter
-    spacing: 28
-    topPadding: 16
-    bottomPadding: 4
+    spacing: Skein.spaceXl
+    topPadding: Skein.spaceL
+    bottomPadding: Skein.spaceXs
 
     Repeater {
       model: Quickshell.screens
@@ -167,12 +166,12 @@ SettingsPage {
           height: 92
           radius: Skein.radiusInner
           color: "black"
-          border.width: 3
-          border.color: Qt.alpha(Skein.foreground, 0.25)
+          border.width: 1
+          border.color: Skein.lineStrong
 
           Image {
             anchors.fill: parent
-            anchors.margins: 3
+            anchors.margins: 1
             source: root.current ? `file://${root.current.preview}` : ""
             sourceSize: Qt.size(300, 190)
             fillMode: root.fit === "contain" ? Image.PreserveAspectFit : (root.fit === "fill" ? Image.Stretch : (root.fit === "tile" ? Image.Tile : Image.PreserveAspectCrop))
@@ -185,8 +184,8 @@ SettingsPage {
           text: modelData.name
           color: Skein.foreground
           font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize - 0.5
-          font.bold: true
+          font.pointSize: Skein.textBody
+          font.weight: Font.Medium
         }
       }
     }
@@ -227,20 +226,20 @@ SettingsPage {
   Column {
     visible: root.themeWallpapers.length > 0
     width: parent.width
-    spacing: 8
+    spacing: Skein.spaceS
 
     Text {
-      leftPadding: 4
+      leftPadding: Skein.spaceXs
       text: `${root.themeName.charAt(0).toUpperCase()}${root.themeName.slice(1)} wallpapers`
-      color: Qt.alpha(Skein.foreground, 0.55)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 0.5
+      font.pointSize: Skein.textBody
       font.weight: Font.Medium
     }
 
     Flow {
       width: parent.width - 12
-      spacing: 12
+      spacing: Skein.spaceM
 
       Repeater {
         model: root.themeWallpapers
@@ -257,31 +256,31 @@ SettingsPage {
   // Your own, one folder per theme
   Column {
     width: parent.width
-    spacing: 8
+    spacing: Skein.spaceS
 
     Text {
-      leftPadding: 4
+      leftPadding: Skein.spaceXs
       text: "My wallpapers"
-      color: Qt.alpha(Skein.foreground, 0.55)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 0.5
+      font.pointSize: Skein.textBody
       font.weight: Font.Medium
     }
 
     Text {
       visible: root.myWallpapers.length === 0
-      leftPadding: 4
+      leftPadding: Skein.spaceXs
       width: parent.width - 12
       wrapMode: Text.WordWrap
       text: `Nothing here yet. Add pictures and they are copied to ~/Pictures/Wallpapers/${root.themeName}`
-      color: Qt.alpha(Skein.foreground, 0.5)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
+      font.pointSize: Skein.textSmall
     }
 
     Flow {
       width: parent.width - 12
-      spacing: 12
+      spacing: Skein.spaceM
 
       Repeater {
         model: root.myWallpapers
@@ -296,8 +295,8 @@ SettingsPage {
   }
 
   Row {
-    spacing: 8
-    bottomPadding: 4
+    spacing: Skein.spaceS
+    bottomPadding: Skein.spaceXs
 
     Repeater {
       model: [
@@ -311,34 +310,11 @@ SettingsPage {
         }
       ]
 
-      Rectangle {
+      SmallButton {
         required property var modelData
 
-        width: label.implicitWidth + 28
-        height: Math.round(28 * Skein.textScale)
-        radius: Skein.radiusInner
-        color: btn.containsMouse ? Qt.alpha(Skein.accent, 0.25) : Qt.alpha(Skein.foreground, 0.06)
-        border.width: 1
-        border.color: Qt.alpha(Skein.accent, 0.6)
-
-        Text {
-          id: label
-
-          anchors.centerIn: parent
-          text: modelData.text
-          color: Skein.foreground
-          font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize - 0.5
-        }
-
-        MouseArea {
-          id: btn
-
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: modelData.add ? root.backend.external([`${root.scripts}/skein-theme-bg-add`], true) : root.backend.external([`${root.scripts}/skein-theme-bg-add`, "--folder"], false)
-        }
+        text: modelData.text
+        onClicked: modelData.add ? root.backend.external([`${root.scripts}/skein-theme-bg-add`], true) : root.backend.external([`${root.scripts}/skein-theme-bg-add`, "--folder"], false)
       }
     }
   }

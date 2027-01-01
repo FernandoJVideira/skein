@@ -60,7 +60,7 @@ Item {
   // The "desktop" behind the dock
   Rectangle {
     anchors.fill: parent
-    radius: 8
+    radius: Skein.radiusInner
     color: Qt.alpha(Skein.accent, 0.18)
     clip: true
 
@@ -68,8 +68,8 @@ Item {
       anchors.centerIn: parent
       width: parent.width * 0.4
       height: parent.height * 0.4
-      radius: 4
-      color: Qt.alpha(Skein.foreground, 0.08)
+      radius: Skein.radiusInner
+      color: Skein.hover
     }
 
     Rectangle {
@@ -78,10 +78,10 @@ Item {
       readonly property int pad: 5
 
       opacity: root.hides ? 0.55 : 1
-      radius: 8
-      color: Qt.alpha(Skein.background, 0.85)
+      radius: Skein.radius
+      color: Skein.glass ? Qt.alpha(Skein.background, 0.85) : Skein.background
       border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.18)
+      border.color: Skein.line
       width: grid.width + 2 * pad
       height: grid.height + 2 * pad
       x: root.position === "left" ? 6 : (root.position === "right" ? parent.width - width - 6 : (parent.width - width) / 2)
@@ -117,7 +117,7 @@ Item {
               visible: cell.modelData.kind === "divider"
               anchors.fill: parent
               anchors.margins: root.vertical ? 0 : -0
-              color: Qt.alpha(Skein.foreground, 0.3)
+              color: Skein.lineStrong
             }
 
             Rectangle {
@@ -126,8 +126,8 @@ Item {
               height: cell.size
               x: root.vertical ? (position === "right" ? cell.width - width : 0) : 0
               y: root.vertical ? 0 : cell.height - height
-              radius: cell.size * 0.22
-              color: cell.modelData.kind === "folder" ? Qt.alpha(Skein.foreground, 0.15) : Qt.alpha(Skein.accent, cell.modelData.running ? 0.4 : 0.65)
+              radius: Skein.radiusInner
+              color: cell.modelData.kind === "folder" ? Skein.selected : Qt.alpha(Skein.accent, cell.modelData.running ? 0.4 : 0.65)
 
               Image {
                 anchors.fill: parent
@@ -144,7 +144,7 @@ Item {
                 anchors.centerIn: parent
                 text: cell.modelData.text ?? ""
                 color: Skein.foreground
-                font.pointSize: Math.max(6, Skein.fontSize - 4)
+                font.pointSize: Skein.textSmall
               }
             }
 
@@ -153,7 +153,7 @@ Item {
               visible: root.settings.showIndicators === true && cell.modelData.kind === "app" && (cell.index === 0 || cell.index === 1 || cell.modelData.running === true)
               width: 3
               height: 3
-              radius: 1.5
+              radius: width / 2
               color: Skein.foreground
               x: root.vertical ? (root.position === "right" ? cell.width + 1 : -4) : (cell.width - 3) / 2
               y: root.vertical ? (cell.height - 3) / 2 : cell.height + 0
@@ -167,11 +167,11 @@ Item {
       visible: root.hides
       anchors.right: parent.right
       anchors.top: parent.top
-      anchors.margins: 6
+      anchors.margins: Skein.spaceS
       text: "hides"
-      color: Qt.alpha(Skein.foreground, 0.6)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Math.max(6, Skein.fontSize - 4)
+      font.pointSize: Skein.textSmall
     }
   }
 }

@@ -14,19 +14,19 @@ SettingsRow {
   Rectangle {
     width: Math.round(16 * Skein.textScale)
     height: width
-    radius: 4
+    radius: Skein.radiusInner
     color: root.checked ? Skein.accent : "transparent"
     border.width: 1
-    border.color: root.checked ? Skein.accent : Qt.alpha(Skein.foreground, 0.5)
+    border.color: root.checked ? Skein.accent : Skein.lineStrong
 
     Text {
       anchors.centerIn: parent
       visible: root.checked
       text: "✓"
-      color: Skein.background
+      color: Skein.accentText
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
-      font.bold: true
+      font.pointSize: Skein.textSmall
+      font.weight: Font.Medium
     }
 
     MouseArea {

@@ -23,40 +23,40 @@ Column {
     description: root.description
 
     Rectangle {
-      width: Math.max(Math.round(120 * Skein.textScale), currentText.implicitWidth + 48)
+      width: Math.max(Math.round(120 * Skein.textScale), currentText.implicitWidth + 2 * Skein.spaceXl)
       height: Math.round(26 * Skein.textScale)
-      radius: height / 2
-      color: head.containsMouse || root.open ? Qt.alpha(Skein.foreground, 0.14) : Qt.alpha(Skein.foreground, 0.07)
+      radius: Skein.radiusInner
+      color: head.containsMouse || root.open ? Skein.hover : Skein.card
 
       Behavior on color {
         ColorAnimation {
-          duration: 100
+          duration: Skein.fast
+          easing.type: Skein.easing
         }
       }
       border.width: 1
-      border.color: Qt.alpha(Skein.foreground, 0.16)
-
+      border.color: Skein.lineStrong
 
       Text {
         id: currentText
 
         anchors.left: parent.left
-        anchors.leftMargin: 12
+        anchors.leftMargin: Skein.spaceM
         anchors.verticalCenter: parent.verticalCenter
         text: root.currentLabel
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize - 0.5
+        font.pointSize: Skein.textBody
       }
 
       Text {
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: Skein.spaceM
         anchors.verticalCenter: parent.verticalCenter
         text: root.open ? "▴" : "▾"
-        color: Qt.alpha(Skein.foreground, 0.7)
+        color: Skein.muted
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize - 1
+        font.pointSize: Skein.textSmall
       }
 
       MouseArea {

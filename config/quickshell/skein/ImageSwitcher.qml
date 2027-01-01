@@ -184,25 +184,26 @@ Scope {
 
             Behavior on x {
               NumberAnimation {
-                duration: 260
-                easing.type: Easing.InOutCubic
+                duration: Skein.normal
+                easing.type: Skein.easing
               }
             }
             Behavior on scale {
               NumberAnimation {
-                duration: 260
-                easing.type: Easing.InOutCubic
+                duration: Skein.normal
+                easing.type: Skein.easing
               }
             }
             Behavior on opacity {
               NumberAnimation {
-                duration: 260
+                duration: Skein.normal
+                easing.type: Skein.easing
               }
             }
             Behavior on angle {
               NumberAnimation {
-                duration: 260
-                easing.type: Easing.InOutCubic
+                duration: Skein.normal
+                easing.type: Skein.easing
               }
             }
 
@@ -219,13 +220,13 @@ Scope {
 
             Rectangle {
               anchors.fill: parent
-              color: "#101014"
-              border.width: card.rel === 0 ? 2 : 0
+              color: Skein.background
+              border.width: card.rel === 0 ? 1 : 0
               border.color: Skein.accent
 
               Image {
                 anchors.fill: parent
-                anchors.margins: card.rel === 0 ? 2 : 0
+                anchors.margins: card.rel === 0 ? 1 : 0
                 source: card.modelData.preview ? `file://${card.modelData.preview}` : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -248,7 +249,8 @@ Scope {
         text: root.item?.label ?? ""
         color: "white"
         font.family: Skein.fontFamily
-        font.pointSize: Skein.pt(24)
+        font.pointSize: Skein.textDisplay
+        font.weight: Font.Medium
       }
     }
   }

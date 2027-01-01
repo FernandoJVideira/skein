@@ -12,19 +12,19 @@ Item {
   property alias leading: leadSlot.data
 
   width: parent ? parent.width : 0
-  implicitHeight: Math.max(Math.round(48 * Skein.textScale), texts.implicitHeight + 30, slot.height + 30)
+  implicitHeight: Math.max(Math.round(48 * Skein.textScale), texts.implicitHeight + 2 * Skein.spaceL, slot.height + 2 * Skein.spaceL)
   height: implicitHeight
-  opacity: dimmed ? 0.5 : 1
+  opacity: dimmed ? 0.4 : 1
 
   Column {
     id: texts
 
     anchors.left: leadSlot.right
-    anchors.leftMargin: leadSlot.width > 0 ? 10 : 0
+    anchors.leftMargin: leadSlot.width > 0 ? Skein.spaceS : 0
     anchors.right: slot.left
-    anchors.rightMargin: 12
+    anchors.rightMargin: Skein.spaceM
     anchors.verticalCenter: parent.verticalCenter
-    spacing: 2
+    spacing: Skein.spaceXs
 
     Text {
       width: parent.width
@@ -33,7 +33,7 @@ Item {
       textFormat: Text.PlainText
       color: Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
+      font.pointSize: Skein.textBody
     }
 
     Text {
@@ -42,26 +42,26 @@ Item {
       wrapMode: Text.WordWrap
       text: root.description
       textFormat: Text.PlainText
-      color: Qt.alpha(Skein.foreground, 0.6)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1.5
+      font.pointSize: Skein.textSmall
     }
   }
 
   Rectangle {
     anchors.left: parent.left
-    anchors.leftMargin: 14
+    anchors.leftMargin: Skein.spaceM
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     height: 1
-    color: Qt.alpha(Skein.foreground, 0.08)
+    color: Skein.line
   }
 
   Item {
     id: leadSlot
 
     anchors.left: parent.left
-    anchors.leftMargin: 14
+    anchors.leftMargin: Skein.spaceM
     anchors.verticalCenter: parent.verticalCenter
     width: childrenRect.width
     height: childrenRect.height
@@ -71,7 +71,7 @@ Item {
     id: slot
 
     anchors.right: parent.right
-    anchors.rightMargin: 14
+    anchors.rightMargin: Skein.spaceM
     anchors.verticalCenter: parent.verticalCenter
     width: childrenRect.width
     height: childrenRect.height

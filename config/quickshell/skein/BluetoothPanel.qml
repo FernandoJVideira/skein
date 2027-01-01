@@ -15,6 +15,8 @@ Panel {
     return list.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name));
   }
 
+  panelWidth: Math.min(Skein.px(340), screen.width - 2 * Skein.spaceS)
+
   function status(device: var): string {
     if (device.state === BluetoothDeviceState.Connecting) {
       return "connecting…";
@@ -75,9 +77,9 @@ Panel {
   Text {
     visible: root.adapter === null
     text: "No Bluetooth adapter"
-    color: Qt.alpha(Skein.foreground, 0.6)
+    color: Skein.muted
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize
+    font.pointSize: Skein.textBody
   }
 
   PanelHeading {
@@ -88,7 +90,7 @@ Panel {
   Flickable {
     visible: root.adapter?.enabled ?? false
     width: parent.width
-    height: Math.min(list.implicitHeight, 280)
+    height: Math.min(list.implicitHeight, Skein.px(280))
     contentHeight: list.implicitHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -121,7 +123,7 @@ Panel {
             glyph: Skein.glyph(0xf1f8)
             text: "Forget this device"
             dimmed: true
-            height: visible ? 24 : 0
+            height: visible ? Skein.px(24) : 0
             onClicked: entry.modelData.forget()
           }
 
@@ -145,8 +147,8 @@ Panel {
   Text {
     visible: (root.adapter?.enabled ?? false) && root.devices.length === 0
     text: "No devices found"
-    color: Qt.alpha(Skein.foreground, 0.6)
+    color: Skein.muted
     font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize
+    font.pointSize: Skein.textBody
   }
 }

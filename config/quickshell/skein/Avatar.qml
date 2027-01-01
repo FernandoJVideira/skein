@@ -31,16 +31,16 @@ Item {
   Rectangle {
     anchors.fill: parent
     radius: width / 2
-    color: Qt.alpha(Skein.accent, 0.8)
+    color: Skein.accent
     visible: photo.status !== Image.Ready
 
     Text {
       anchors.centerIn: parent
       text: root.name.charAt(0).toUpperCase()
-      color: Skein.background
+      color: Skein.accentText
       font.family: Skein.fontFamily
       font.pointSize: root.height * 0.32
-      font.bold: true
+      font.weight: Font.Medium
     }
   }
 

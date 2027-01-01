@@ -48,7 +48,7 @@ Panel {
   }
 
   function limitColor(percent: real): color {
-    return percent >= 95 ? "#ff453a" : (percent >= 80 ? "#ff9f0a" : Skein.accent);
+    return percent >= 95 ? Skein.alert : (percent >= 80 ? Skein.warning : Skein.accent);
   }
 
   function appName(node: var): string {
@@ -106,7 +106,7 @@ Panel {
     recheck.restart();
   }
 
-  panelWidth: 372
+  panelWidth: Math.min(Skein.px(372), screen.width - 2 * Skein.spaceS)
   onOpenChanged: if (open) {
     brightnessLive = -1;
     probe();
@@ -203,7 +203,7 @@ Panel {
     onTriggered: root.probe()
   }
 
-  // A switch tile: round glyph, title and a second line; lit with the accent colour when on
+  // A switch tile: glyph, title and a second line; lit with the accent colour when on
   component Tile: Rectangle {
     id: tile
 
@@ -216,42 +216,31 @@ Panel {
     signal rightClicked
 
     width: (parent.width - parent.spacing) / 2
-    height: 58
+    height: Skein.px(58)
     radius: Skein.radiusInner
-    color: tileMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.12) : Qt.alpha(Skein.foreground, 0.07)
+    color: active ? Skein.accent : (tileMouse.containsMouse ? Skein.hover : Skein.card)
 
     Behavior on color {
       ColorAnimation {
-        duration: 100
+        duration: Skein.fast
+        easing.type: Skein.easing
       }
     }
     border.width: 1
-    border.color: Qt.alpha(Skein.accent, active ? 0.7 : 0.25)
+    border.color: active ? Skein.accent : Skein.line
 
-    Rectangle {
+    Text {
       id: disc
 
       anchors.left: parent.left
       anchors.leftMargin: 10
       anchors.verticalCenter: parent.verticalCenter
-      width: 36
-      height: 36
-      radius: 18
-      color: tile.active ? Skein.accent : Qt.alpha(Skein.foreground, 0.15)
-
-      Behavior on color {
-        ColorAnimation {
-          duration: 140
-        }
-      }
-
-      Text {
-        anchors.centerIn: parent
-        text: tile.glyph
-        color: tile.active ? Skein.background : Skein.foreground
-        font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 1
-      }
+      width: Skein.px(36)
+      horizontalAlignment: Text.AlignHCenter
+      text: tile.glyph
+      color: tile.active ? Skein.accentText : Skein.foreground
+      font.family: Skein.fontFamily
+      font.pointSize: Skein.textTitle
     }
 
     Column {
@@ -266,19 +255,19 @@ Panel {
         width: parent.width
         elide: Text.ElideRight
         text: tile.title
-        color: Skein.foreground
+        color: tile.active ? Skein.accentText : Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
-        font.bold: true
+        font.pointSize: Skein.textBody
+        font.weight: Font.Medium
       }
 
       Text {
         width: parent.width
         elide: Text.ElideRight
         text: tile.subtitle
-        color: Qt.alpha(Skein.foreground, 0.6)
+        color: tile.active ? Skein.accentText : Skein.muted
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize - 1.5
+        font.pointSize: Skein.textSmall
       }
     }
 
@@ -310,11 +299,11 @@ Panel {
     signal chevronClicked
 
     width: parent.width
-    height: 64
+    height: Skein.px(64)
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.07)
+    color: Skein.card
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.12)
+    border.color: Skein.line
 
     Text {
       x: 14
@@ -322,46 +311,31 @@ Panel {
       text: card.title
       color: Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize
-      font.bold: true
+      font.pointSize: Skein.textBody
+      font.weight: Font.Medium
     }
 
     Text {
       anchors.right: parent.right
-      anchors.rightMargin: card.chevron ? 40 : 14
+      anchors.rightMargin: card.chevron ? 14 + Skein.px(26) : 14
       y: 10
       text: card.valueText
-      color: Qt.alpha(Skein.foreground, 0.6)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 1
+      font.pointSize: Skein.textSmall
     }
 
     // Opens the list of apps below
-    Rectangle {
+    SmallButton {
       visible: card.chevron
       anchors.right: parent.right
       anchors.rightMargin: 10
       y: 6
-      width: 26
-      height: 22
-      radius: Skein.radiusInner
-      color: chevronMouse.containsMouse || card.expanded ? Qt.alpha(Skein.accent, 0.3) : Qt.alpha(Skein.foreground, 0.08)
-
-      Text {
-        anchors.centerIn: parent
-        text: card.expanded ? "▴" : "▾"
-        color: Skein.foreground
-        font.pointSize: Skein.fontSize - 1
-      }
-
-      MouseArea {
-        id: chevronMouse
-
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: card.chevronClicked()
-      }
+      width: Skein.px(26)
+      height: Skein.px(22)
+      text: card.expanded ? "▴" : "▾"
+      highlighted: card.expanded
+      onClicked: card.chevronClicked()
     }
 
     // Fixed box with the glyph centred in it, so the slider lines up with the icon itself
@@ -371,14 +345,14 @@ Panel {
       x: 14
       anchors.bottom: parent.bottom
       anchors.bottomMargin: 10
-      width: 24
-      height: 24
+      width: Skein.px(24)
+      height: Skein.px(24)
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
       text: card.glyph
       color: Skein.foreground
-      font.family: "JetBrainsMono Nerd Font"
-      font.pointSize: Skein.fontSize + 2
+      font.family: Skein.monoFamily
+      font.pointSize: Skein.textTitle
 
       MouseArea {
         anchors.fill: parent
@@ -522,20 +496,20 @@ Panel {
   Rectangle {
     visible: root.appsOpen
     width: parent.width
-    height: root.streams.length === 0 ? 46 : Math.min(appList.implicitHeight + 24, 250)
+    height: root.streams.length === 0 ? Skein.px(46) : Math.min(appList.implicitHeight + 24, Skein.px(250))
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.05)
+    color: Skein.card
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.12)
+    border.color: Skein.line
     clip: true
 
     Text {
       visible: root.streams.length === 0
       anchors.centerIn: parent
       text: "No app is playing sound"
-      color: Qt.alpha(Skein.foreground, 0.5)
+      color: Skein.muted
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize - 0.5
+      font.pointSize: Skein.textBody
     }
 
     Flickable {
@@ -562,15 +536,15 @@ Panel {
             required property var modelData
 
             width: appList.width
-            height: 40
+            height: Skein.px(40)
 
             Image {
               id: appIcon
 
               anchors.left: parent.left
               anchors.verticalCenter: parent.verticalCenter
-              width: 28
-              height: 28
+              width: Skein.px(28)
+              height: Skein.px(28)
               source: root.appIcon(appRow.modelData)
               sourceSize: Qt.size(56, 56)
               fillMode: Image.PreserveAspectFit
@@ -582,15 +556,15 @@ Panel {
               anchors.fill: appIcon
               visible: !appIcon.visible
               radius: Skein.radiusInner
-              color: Qt.alpha(Skein.accent, 0.6)
+              color: Skein.accent
 
               Text {
                 anchors.centerIn: parent
                 text: root.appName(appRow.modelData).charAt(0).toUpperCase()
-                color: Skein.background
+                color: Skein.accentText
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize - 1
-                font.bold: true
+                font.pointSize: Skein.textSmall
+                font.weight: Font.Medium
               }
             }
 
@@ -607,8 +581,8 @@ Panel {
               textFormat: Text.PlainText
               color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 0.5
-              font.bold: true
+              font.pointSize: Skein.textBody
+              font.weight: Font.Medium
             }
 
             Text {
@@ -618,9 +592,9 @@ Panel {
               anchors.rightMargin: 8
               y: 2
               text: appRow.modelData.audio.muted ? "Muted" : `${Math.round(appRow.modelData.audio.volume * 100)}%`
-              color: Qt.alpha(Skein.foreground, 0.6)
+              color: Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 1.5
+              font.pointSize: Skein.textSmall
             }
 
             Text {
@@ -629,14 +603,14 @@ Panel {
               anchors.right: parent.right
               anchors.top: parent.top
               anchors.topMargin: 3
-              width: 24
-              height: 20
+              width: Skein.px(24)
+              height: Skein.px(20)
               horizontalAlignment: Text.AlignHCenter
               verticalAlignment: Text.AlignVCenter
               text: appRow.modelData.audio.muted ? Skein.glyph(0xeee8) : Skein.glyph(0xf028)
               color: Skein.foreground
-              font.family: "JetBrainsMono Nerd Font"
-              font.pointSize: Skein.fontSize
+              font.family: Skein.monoFamily
+              font.pointSize: Skein.textBody
 
               MouseArea {
                 anchors.fill: parent
@@ -666,9 +640,9 @@ Panel {
     width: parent.width
     height: agentsColumn.implicitHeight + 20
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.foreground, 0.07)
+    color: Skein.card
     border.width: 1
-    border.color: Qt.alpha(Skein.foreground, 0.12)
+    border.color: Skein.line
 
     Column {
       id: agentsColumn
@@ -682,8 +656,8 @@ Panel {
         text: "Agents"
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize
-        font.bold: true
+        font.pointSize: Skein.textBody
+        font.weight: Font.Medium
       }
 
       Repeater {
@@ -701,9 +675,9 @@ Panel {
             width: parent.width
             elide: Text.ElideRight
             text: provider.modelData.plan ? `${provider.modelData.name} · ${provider.modelData.plan}` : provider.modelData.name
-            color: Qt.alpha(Skein.foreground, 0.7)
+            color: Skein.muted
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 1
+            font.pointSize: Skein.textSmall
           }
 
           Repeater {
@@ -715,18 +689,18 @@ Panel {
               required property var modelData
 
               width: provider.width
-              height: 18
+              height: Skein.px(18)
 
               Text {
                 id: limitLabel
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: 56
+                width: Skein.px(56)
                 text: Usage.limitLabel(limitRow.modelData.window_minutes)
                 color: Skein.foreground
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize - 1
+                font.pointSize: Skein.textSmall
               }
 
               Rectangle {
@@ -735,13 +709,13 @@ Panel {
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 height: 5
-                radius: 2.5
-                color: Qt.alpha(Skein.foreground, 0.15)
+                radius: height / 2
+                color: Skein.track
 
                 Rectangle {
                   width: parent.width * Math.max(0, Math.min(1, limitRow.modelData.used_percent / 100))
                   height: parent.height
-                  radius: 2.5
+                  radius: height / 2
                   color: root.limitColor(limitRow.modelData.used_percent)
                 }
               }
@@ -751,12 +725,12 @@ Panel {
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: 78
+                width: Skein.px(78)
                 horizontalAlignment: Text.AlignRight
                 text: `${Math.round(limitRow.modelData.used_percent)}% · ${root.formatReset(limitRow.modelData.resets_at)}`
-                color: Qt.alpha(Skein.foreground, 0.7)
+                color: Skein.muted
                 font.family: Skein.fontFamily
-                font.pointSize: Skein.fontSize - 1.5
+                font.pointSize: Skein.textSmall
               }
             }
           }
@@ -766,9 +740,9 @@ Panel {
             width: parent.width
             wrapMode: Text.WordWrap
             text: Usage.limitsNote(provider.modelData) || "No limits reported"
-            color: Qt.alpha(Skein.foreground, 0.5)
+            color: Skein.muted
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 1.5
+            font.pointSize: Skein.textSmall
           }
         }
       }
@@ -791,38 +765,19 @@ Panel {
         }
       ]
 
-      Rectangle {
+      SmallButton {
         required property var modelData
 
         width: (parent.width - parent.spacing) / 2
-        height: 32
-        radius: height / 2
-        color: buttonMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.14) : Qt.alpha(Skein.foreground, 0.07)
-        border.width: 1
-        border.color: Qt.alpha(Skein.foreground, 0.16)
-
-        Text {
-          anchors.centerIn: parent
-          text: modelData.text
-          color: Skein.foreground
-          font.family: Skein.fontFamily
-          font.pointSize: Skein.fontSize - 0.5
-        }
-
-        MouseArea {
-          id: buttonMouse
-
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: {
-            if (modelData.action === "settings") {
-              root.openSettings("menubar");
-            } else {
-              // Back to the row of indicators
-              root.open = false;
-              Skein.setBar("controlCenter", false);
-            }
+        height: Skein.px(32)
+        text: modelData.text
+        onClicked: {
+          if (modelData.action === "settings") {
+            root.openSettings("menubar");
+          } else {
+            // Back to the row of indicators
+            root.open = false;
+            Skein.setBar("controlCenter", false);
           }
         }
       }

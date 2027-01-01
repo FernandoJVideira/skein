@@ -87,6 +87,35 @@ button_is_hidden unchecked
 ) || fail "the update state is wrong without lists and tools"
 button_is_hidden updated
 
+# Reduce motion keeps the other settings, also when there were none, and reaches Hyprland and GTK apps
+shell_json="$HOME/.config/skein/shell.json"
+flag="$HOME/.local/state/skein/toggles/hypr/reduce-motion.lua"
+mkdir "$HOME/motion-stubs"
+printf '#!/bin/sh\necho "$@" >>"$HOME/motion.log"\n' >"$HOME/motion-stubs/gsettings"
+chmod +x "$HOME/motion-stubs/gsettings"
+motion() { SKEIN_PATH="$skein" PATH="$HOME/motion-stubs:$PATH" "$skein/libexec/skein-reduce-motion" "$@"; }
+rm -f "$shell_json"
+[[ $(motion get) == off ]] || fail "motion is reduced without settings"
+motion on || fail "motion cannot be reduced without shell.json"
+[[ $(motion get) == on && -f $flag ]] || fail "motion is not reduced"
+jq '.textSize = 14' "$shell_json" >"$shell_json.new" && mv "$shell_json.new" "$shell_json"
+motion off || fail "motion does not come back"
+[[ $(motion get) == off && ! -e $flag ]] || fail "motion is still reduced"
+jq -e '.textSize == 14 and .reduceMotion == false' "$shell_json" >/dev/null || fail "reduce motion loses other settings"
+motion on
+"$skein/libexec/skein-menubar" reset
+[[ $(motion get) == on ]] || fail "a menu bar reset turns motion back on"
+[[ $(tail -n 1 "$HOME/motion.log") == "set org.gnome.desktop.interface enable-animations false" ]] || fail "GTK apps keep their animations"
+printf '#!/bin/sh\nexit 1\n' >"$HOME/motion-stubs/gsettings"
+motion off || fail "reduce motion needs gsettings"
+if motion sideways 2>/dev/null; then fail "reduce motion takes any word"; fi
+: >"$shell_json"
+motion on || fail "motion cannot be reduced with an empty shell.json"
+echo '{"textSize": 14,' >"$shell_json"
+if motion off 2>/dev/null; then fail "reduce motion accepts a broken shell.json"; fi
+[[ $(<"$shell_json") == '{"textSize": 14,' && -f $flag ]] || fail "a broken shell.json is replaced"
+rm "$shell_json"
+
 if grep -rIlF "$package" "$HOME"; then fail "these files name the package's own folder"; fi
 if find "$HOME" -type l -lname "$package*" ! -path "$skein" | grep .; then fail "these links go to the package's own folder"; fi
 if find "$HOME" ! -type l ! -perm -u+w | grep .; then fail "these copies are read-only"; fi

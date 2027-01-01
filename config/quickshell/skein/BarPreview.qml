@@ -10,16 +10,16 @@ Item {
   readonly property bool pills: settings.barStyle === "pills"
   readonly property bool floating: settings.barFloating === true
   readonly property real density: settings.barDensity === "compact" ? 0.75 : (settings.barDensity === "comfortable" ? 1.3 : 1)
-  readonly property int barHeight: Math.round(14 + ((settings.barSize ?? 26) - 20) * 0.5)
+  readonly property int barHeight: Skein.px(14 + ((settings.barSize ?? 26) - 20) * 0.5)
   readonly property int inset: floating ? 4 : 0
   readonly property real opacityValue: settings.barOpacity ?? 1
   readonly property font mockFont: Qt.font({
     family: Skein.fontFamily,
-    pointSize: Math.max(6, Skein.fontSize - 4)
+    pointSize: Skein.textSmall
   })
 
   width: parent ? parent.width : 0
-  height: 54
+  height: Skein.px(54)
 
   // What each item looks like, in a few characters
   function mock(id: string): string {
@@ -78,7 +78,7 @@ Item {
   // The "desktop" behind the bar
   Rectangle {
     anchors.fill: parent
-    radius: 8
+    radius: Skein.radius
     color: Qt.alpha(Skein.accent, 0.18)
     clip: true
 
@@ -88,8 +88,8 @@ Item {
       anchors.bottomMargin: 6
       width: parent.width * 0.5
       height: 14
-      radius: 4
-      color: Qt.alpha(Skein.foreground, 0.08)
+      radius: Skein.radiusInner
+      color: Skein.hover
     }
   }
 
@@ -109,11 +109,11 @@ Item {
 
       Rectangle {
         width: parent.width
-        height: root.floating ? parent.height : parent.height + 8
-        radius: root.floating ? 6 : 8
+        height: root.floating ? parent.height : parent.height + Skein.radius
+        radius: Skein.radius
         color: Qt.alpha(Skein.background, root.opacityValue)
         border.width: root.settings.barBorder ? 1 : 0
-        border.color: Qt.alpha(Skein.accent, 0.5)
+        border.color: Skein.line
       }
 
       Rectangle {
@@ -121,7 +121,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: Qt.alpha(Skein.accent, 0.5)
+        color: Skein.line
       }
     }
 
@@ -140,10 +140,10 @@ Item {
         anchors.fill: parent
         anchors.topMargin: 2
         anchors.bottomMargin: 2
-        radius: height / 2
+        radius: Skein.radius
         color: Qt.alpha(Skein.background, root.opacityValue)
         border.width: root.settings.barBorder ? 1 : 0
-        border.color: Qt.alpha(Skein.accent, 0.5)
+        border.color: Skein.line
       }
 
       Row {

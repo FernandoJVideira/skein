@@ -11,7 +11,7 @@ Panel {
   property bool usageFailed: false
   property int selected: 0
 
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
   readonly property bool hasLimits: (provider?.limits ?? []).length > 0 || Usage.limitsNote(provider) !== ""
   readonly property var provider: providers[Math.min(selected, providers.length - 1)] ?? null
   readonly property real maxDay: Math.max(1, ...(provider?.days ?? []).map(day => day.tokens))
@@ -64,7 +64,7 @@ Panel {
     return Skein.glyph(glyphs[id] ?? 0xf06a9);
   }
 
-  panelWidth: 440
+  panelWidth: Math.min(Skein.px(440), screen.width - 2 * Skein.spaceS)
   onOpenChanged: if (open) {
     refresh()
   }
@@ -107,29 +107,24 @@ Panel {
   component Divider: Rectangle {
     width: parent.width
     height: 1
-    color: Qt.alpha(Skein.foreground, 0.1)
+    color: Skein.line
   }
 
-  component Caption: Text {
-    color: Qt.alpha(Skein.foreground, 0.55)
-    font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1
-    font.weight: Font.Medium
-  }
+  component Caption: PanelHeading {}
 
   component Track: Rectangle {
     property real fraction: 0
-    property real fillOpacity: 0.8
+    property color fill: Skein.foreground
 
     height: 4
-    radius: 2
-    color: Qt.alpha(Skein.foreground, 0.15)
+    radius: height / 2
+    color: Skein.track
 
     Rectangle {
       width: parent.width * Math.max(0, Math.min(1, parent.fraction))
-      radius: 2
+      radius: height / 2
       height: parent.height
-      color: Qt.alpha(Skein.foreground, parent.fillOpacity)
+      color: parent.fill
     }
   }
 
@@ -151,11 +146,18 @@ Panel {
         readonly property bool active: index === root.selected
 
         width: (parent.width - (root.providers.length - 1) * 8) / root.providers.length
-        height: 32
-        color: active ? Qt.alpha(Skein.foreground, 0.14) : (tabMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.06) : "transparent")
+        height: Skein.px(32)
+        color: active ? Skein.selected : (tabMouse.containsMouse ? Skein.hover : "transparent")
         radius: Skein.radiusInner
         border.width: 1
-        border.color: Qt.alpha(Skein.foreground, active ? 0.5 : 0.25)
+        border.color: active ? Skein.lineStrong : Skein.line
+
+        Behavior on color {
+          ColorAnimation {
+            duration: Skein.fast
+            easing.type: Skein.easing
+          }
+        }
 
         Text {
           anchors.centerIn: parent
@@ -165,7 +167,8 @@ Panel {
           text: tab.modelData.name
           color: Skein.foreground
           font.family: root.mono
-          font.pointSize: Skein.fontSize - 1.5
+          font.pointSize: Skein.textSmall
+          font.weight: tab.active ? Font.Medium : Font.Normal
         }
 
         MouseArea {
@@ -188,7 +191,7 @@ Panel {
   Item {
     visible: root.provider !== null
     width: parent.width
-    height: visible ? 40 : 0
+    height: visible ? Math.max(40, headText.implicitHeight) : 0
 
     Text {
       id: headIcon
@@ -197,10 +200,12 @@ Panel {
       text: root.provider ? root.glyphFor(root.provider.id) : ""
       color: Skein.accent
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize + 8
+      font.pointSize: Skein.textLarge
     }
 
     Column {
+      id: headText
+
       anchors.verticalCenter: parent.verticalCenter
       x: headIcon.width + 14
       spacing: 2
@@ -209,8 +214,8 @@ Panel {
         text: root.provider?.name ?? ""
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 1.5
-        font.bold: true
+        font.pointSize: Skein.textTitle
+        font.weight: Font.Medium
       }
 
       Caption {
@@ -264,7 +269,7 @@ Panel {
               text: Usage.limitLabel(limit.modelData.window_minutes)
               color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize + 0.5
+              font.pointSize: Skein.textBody
             }
 
             Text {
@@ -272,7 +277,7 @@ Panel {
               text: `${Math.round(limit.modelData.used_percent)}%`
               color: Skein.foreground
               font.family: root.mono
-              font.pointSize: Skein.fontSize - 1
+              font.pointSize: Skein.textSmall
             }
           }
 
@@ -292,9 +297,9 @@ Panel {
         width: parent.width
         text: Usage.limitsNote(root.provider)
         wrapMode: Text.Wrap
-        color: Qt.alpha(Skein.foreground, 0.6)
+        color: Skein.muted
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize - 1
+        font.pointSize: Skein.textSmall
       }
 
       Divider {}
@@ -325,23 +330,23 @@ Panel {
             readonly property bool today: Usage.isToday(modelData.date)
 
             width: content.width
-            height: 18
+            height: Skein.px(18)
 
             Text {
               anchors.verticalCenter: parent.verticalCenter
               text: Usage.dayLabel(day.modelData.date)
-              color: day.today ? Skein.foreground : Qt.alpha(Skein.foreground, 0.6)
+              color: day.today ? Skein.foreground : Skein.muted
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 1
-              font.bold: day.today
+              font.pointSize: Skein.textSmall
+              font.weight: day.today ? Font.Medium : Font.Normal
             }
 
             Track {
               anchors.verticalCenter: parent.verticalCenter
-              x: 70
-              width: parent.width - 70 - 80
+              x: Skein.px(70)
+              width: parent.width - Skein.px(70) - Skein.px(80)
               fraction: day.modelData.tokens / root.maxDay
-              fillOpacity: day.today ? 0.95 : 0.55
+              fill: day.today ? Skein.foreground : Skein.muted
             }
 
             Text {
@@ -350,8 +355,8 @@ Panel {
               text: root.formatTokens(day.modelData.tokens)
               color: Skein.foreground
               font.family: root.mono
-              font.pointSize: Skein.fontSize - 1
-              font.bold: day.today
+              font.pointSize: Skein.textSmall
+              font.weight: day.today ? Font.Medium : Font.Normal
             }
           }
         }
@@ -380,14 +385,14 @@ Panel {
 
             width: content.width
             radius: Skein.radiusInner
-            height: 32
-            color: Qt.alpha(Skein.foreground, 0.06)
+            height: Skein.px(32)
+            color: Skein.card
 
             Rectangle {
               width: parent.width * model.modelData.tokens / root.maxModel
               radius: Skein.radiusInner
               height: parent.height
-              color: Qt.alpha(Skein.foreground, 0.14)
+              color: Skein.selected
             }
 
             Text {
@@ -396,7 +401,7 @@ Panel {
               text: Usage.modelName(model.modelData.name)
               color: Skein.foreground
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
 
             Text {
@@ -406,7 +411,7 @@ Panel {
               text: root.formatTokens(model.modelData.tokens)
               color: Skein.foreground
               font.family: root.mono
-              font.pointSize: Skein.fontSize - 1
+              font.pointSize: Skein.textSmall
             }
           }
         }

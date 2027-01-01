@@ -8,9 +8,9 @@ Panel {
 
   property int monthOffset: 0 // months away from the current one
 
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
   readonly property var english: Qt.locale("en_US")
-  readonly property var weekdays: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
+  readonly property var weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   readonly property date viewMonth: new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)
   readonly property int yearPercent: {
     const start = new Date(now.getFullYear(), 0, 1);
@@ -50,18 +50,13 @@ Panel {
     return Math.ceil(((day - yearStart) / 86400000 + 1) / 7);
   }
 
-  panelWidth: 600
+  panelWidth: Math.min(Math.max(Skein.px(600), today.implicitWidth + 2 * Skein.spaceM), screen.width - 2 * Skein.spaceS)
   centered: true
   onOpenChanged: if (open) {
     monthOffset = 0
   }
 
-  component Caption: Text {
-    color: Qt.alpha(Skein.foreground, 0.55)
-    font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1
-    font.weight: Font.Medium
-  }
+  component Caption: PanelHeading {}
 
   // Scroll to change month
   WheelHandler {
@@ -69,6 +64,8 @@ Panel {
   }
 
   Row {
+    id: today
+
     anchors.horizontalCenter: parent.horizontalCenter
     spacing: 18
 
@@ -77,22 +74,22 @@ Panel {
       text: Skein.glyph(0xf00ed)
       color: Skein.accent
       font.family: root.mono
-      font.pointSize: Skein.pt(30)
+      font.pointSize: Skein.textDisplay
     }
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
       text: root.english.toString(root.now, "MMMM d")
-      color: Skein.accent
-      font.family: root.mono
-      font.pointSize: Skein.pt(30)
-      font.bold: true
+      color: Skein.foreground
+      font.family: Skein.fontFamily
+      font.pointSize: Skein.textDisplay
+      font.weight: Font.Medium
     }
   }
 
   Item {
     width: parent.width
-    height: 16
+    height: Math.max(16, yearLabel.implicitHeight)
 
     Caption {
       id: yearLabel
@@ -106,12 +103,12 @@ Panel {
       x: yearLabel.width + 16
       width: parent.width - x - percent.width - 16
       height: 6
-      radius: 3
-      color: Qt.alpha(Skein.foreground, 0.12)
+      radius: height / 2
+      color: Skein.track
 
       Rectangle {
         width: parent.width * root.yearPercent / 100
-        radius: 3
+        radius: height / 2
         height: parent.height
         color: Skein.accent
       }
@@ -131,7 +128,7 @@ Panel {
     width: parent.width
 
     Caption {
-      width: 40
+      width: Skein.px(40)
       horizontalAlignment: Text.AlignHCenter
       text: "W"
       opacity: 0.6
@@ -143,7 +140,7 @@ Panel {
       Caption {
         required property string modelData
 
-        width: (parent.width - 40) / 7
+        width: (parent.width - Skein.px(40)) / 7
         horizontalAlignment: Text.AlignHCenter
         text: modelData
       }
@@ -162,25 +159,25 @@ Panel {
         required property var modelData
 
         width: parent.width
-        height: 44
+        height: Skein.px(44)
 
         Item {
-          width: 40
+          width: Skein.px(40)
           height: parent.height
 
           Text {
             anchors.centerIn: parent
             text: `${week.modelData.week}`
-            color: Qt.alpha(Skein.foreground, 0.3)
+            color: Skein.muted
             font.family: root.mono
-            font.pointSize: Skein.fontSize - 1
+            font.pointSize: Skein.textSmall
           }
 
           Rectangle {
             anchors.right: parent.right
             height: parent.height
             width: 1
-            color: Qt.alpha(Skein.foreground, 0.1)
+            color: Skein.line
           }
         }
 
@@ -192,17 +189,17 @@ Panel {
 
             required property var modelData
 
-            width: (week.width - 40) / 7
+            width: (week.width - Skein.px(40)) / 7
             height: week.height
 
             Rectangle {
               anchors.centerIn: parent
-              width: 42
-              height: 36
+              width: Skein.px(42)
+              height: Skein.px(36)
               visible: cell.modelData.today
-              color: "transparent"
+              color: Skein.selected
               border.width: 1
-              border.color: Qt.alpha(Skein.foreground, 0.6)
+              border.color: Skein.lineStrong
               radius: Skein.radiusInner
             }
 
@@ -211,8 +208,9 @@ Panel {
               text: `${cell.modelData.day}`
               color: Skein.foreground
               opacity: !cell.modelData.inMonth ? 0.25 : (cell.modelData.today ? 1 : (cell.modelData.weekend ? 0.5 : 0.9))
-              font.family: root.mono
-              font.pointSize: Skein.fontSize + 1
+              font.family: Skein.fontFamily
+              font.pointSize: Skein.textTitle
+              font.weight: cell.modelData.today ? Font.Medium : Font.Normal
             }
           }
         }
@@ -222,7 +220,7 @@ Panel {
 
   Item {
     width: parent.width
-    height: 28
+    height: Math.max(28, previous.implicitHeight)
 
     Text {
       id: previous
@@ -230,9 +228,9 @@ Panel {
       anchors.verticalCenter: parent.verticalCenter
       x: 10
       text: "‹"
-      color: Qt.alpha(Skein.foreground, previousMouse.containsMouse ? 1 : 0.6)
+      color: previousMouse.containsMouse ? Skein.foreground : Skein.muted
       font.family: root.mono
-      font.pointSize: Skein.fontSize + 4
+      font.pointSize: Skein.textLarge
 
       MouseArea {
         id: previousMouse
@@ -261,9 +259,9 @@ Panel {
       anchors.rightMargin: 10
       anchors.verticalCenter: parent.verticalCenter
       text: "›"
-      color: Qt.alpha(Skein.foreground, nextMouse.containsMouse ? 1 : 0.6)
+      color: nextMouse.containsMouse ? Skein.foreground : Skein.muted
       font.family: root.mono
-      font.pointSize: Skein.fontSize + 4
+      font.pointSize: Skein.textLarge
 
       MouseArea {
         id: nextMouse

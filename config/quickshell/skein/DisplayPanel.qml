@@ -15,7 +15,7 @@ Panel {
   property int brightnessLive: -1 // while dragging or waiting for the display to confirm
   property int queuedBrightness: -1
 
-  readonly property string mono: "JetBrainsMono Nerd Font"
+  readonly property string mono: Skein.monoFamily
   readonly property string scripts: `${Skein.skeinPath}/libexec`
   readonly property var textSizeStops: [9, 10, 11, 12, 14, 16, 20]
   readonly property var scalePresets: [1, 1.25, 1.6, 2, 3, 4]
@@ -70,7 +70,7 @@ Panel {
     refreshTimer.restart();
   }
 
-  panelWidth: 440
+  panelWidth: Math.min(Skein.px(440), screen.width - 2 * Skein.spaceS)
   onOpenChanged: if (open) {
     brightnessLive = -1;
     refresh();
@@ -117,29 +117,26 @@ Panel {
     height: 1
   }
 
-  component Caption: Text {
-    color: Qt.alpha(Skein.foreground, 0.55)
-    font.family: Skein.fontFamily
-    font.pointSize: Skein.fontSize - 1
-    font.weight: Font.Medium
-  }
+  component Caption: PanelHeading {}
 
   // Header
   Item {
     width: parent.width
-    height: 44
+    height: Math.max(44, headText.implicitHeight)
 
     Text {
       id: headIcon
 
       anchors.verticalCenter: parent.verticalCenter
       text: Skein.glyph(0xf0379)
-      color: Qt.alpha(Skein.foreground, 0.8)
+      color: Skein.foreground
       font.family: Skein.fontFamily
-      font.pointSize: Skein.fontSize + 7
+      font.pointSize: Skein.textLarge
     }
 
     Column {
+      id: headText
+
       anchors.verticalCenter: parent.verticalCenter
       x: headIcon.width + 14
       spacing: 2
@@ -148,8 +145,8 @@ Panel {
         text: "Display"
         color: Skein.foreground
         font.family: Skein.fontFamily
-        font.pointSize: Skein.fontSize + 2
-        font.bold: true
+        font.pointSize: Skein.textTitle
+        font.weight: Font.Medium
       }
 
       Caption {
@@ -161,7 +158,7 @@ Panel {
   Rectangle {
     width: parent.width
     height: 1
-    color: Qt.alpha(Skein.foreground, 0.1)
+    color: Skein.line
   }
 
   // Brightness
@@ -241,36 +238,15 @@ Panel {
       Repeater {
         model: root.scales
 
-        Rectangle {
-          id: scaleButton
-
+        SmallButton {
           required property var modelData
           required property int index
 
-          readonly property bool active: index === root.currentScaleIndex
-
           width: (parent.width - (root.scales.length - 1) * 6) / root.scales.length
-          height: 32
-          color: active ? Qt.alpha(Skein.foreground, 0.16) : (scaleMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.06) : "transparent")
-          radius: Skein.radiusInner
-          border.width: 1
-          border.color: Qt.alpha(Skein.foreground, active ? 0.5 : 0.25)
-
-          Text {
-            anchors.centerIn: parent
-            text: root.formatScale(scaleButton.modelData)
-            color: Skein.foreground
-            font.family: root.mono
-            font.pointSize: Skein.fontSize - 1.5
-          }
-
-          MouseArea {
-            id: scaleMouse
-
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: root.setScale(scaleButton.modelData)
-          }
+          height: Skein.px(32)
+          text: root.formatScale(modelData)
+          highlighted: index === root.currentScaleIndex
+          onClicked: root.setScale(modelData)
         }
       }
     }
@@ -298,8 +274,15 @@ Panel {
           required property var modelData
 
           width: parent.width
-          height: 36
-          color: modelData.focused ? Qt.alpha(Skein.foreground, 0.1) : (displayMouse.containsMouse ? Qt.alpha(Skein.foreground, 0.05) : "transparent")
+          height: Skein.px(36)
+          color: modelData.focused ? Skein.selected : (displayMouse.containsMouse ? Skein.hover : "transparent")
+
+          Behavior on color {
+            ColorAnimation {
+              duration: Skein.fast
+              easing.type: Skein.easing
+            }
+          }
           radius: Skein.radiusInner
 
           Row {
@@ -313,7 +296,7 @@ Panel {
               color: Skein.foreground
               opacity: display.modelData.enabled ? 0.8 : 0.4
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
 
             Text {
@@ -322,7 +305,7 @@ Panel {
               color: Skein.foreground
               opacity: display.modelData.enabled ? 1 : 0.5
               font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize
+              font.pointSize: Skein.textBody
             }
           }
 
@@ -332,9 +315,9 @@ Panel {
             anchors.right: parent.right
             anchors.rightMargin: 12
             text: Skein.glyph(0xf00c)
-            color: Qt.alpha(Skein.foreground, 0.7)
+            color: Skein.muted
             font.family: Skein.fontFamily
-            font.pointSize: Skein.fontSize - 1
+            font.pointSize: Skein.textSmall
           }
 
           MouseArea {

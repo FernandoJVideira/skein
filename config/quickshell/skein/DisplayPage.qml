@@ -143,7 +143,7 @@ SettingsPage {
       description: root.pending ? `Going back in ${root.pending.left} seconds` : ""
 
       Row {
-        spacing: 8
+        spacing: Skein.spaceS
 
         Repeater {
           model: [
@@ -157,35 +157,12 @@ SettingsPage {
             }
           ]
 
-          Rectangle {
+          SmallButton {
             required property var modelData
 
-            width: label.implicitWidth + 28
-            height: Math.round(26 * Skein.textScale)
-            radius: Skein.radiusInner
-            color: btn.containsMouse ? Qt.alpha(Skein.accent, 0.35) : (modelData.keep ? Qt.alpha(Skein.accent, 0.25) : Qt.alpha(Skein.foreground, 0.06))
-            border.width: 1
-            border.color: Qt.alpha(Skein.accent, 0.6)
-
-            Text {
-              id: label
-
-              anchors.centerIn: parent
-              text: modelData.text
-              color: Skein.foreground
-              font.family: Skein.fontFamily
-              font.pointSize: Skein.fontSize - 0.5
-              font.bold: modelData.keep
-            }
-
-            MouseArea {
-              id: btn
-
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: modelData.keep ? root.keepMode() : root.revertMode()
-            }
+            text: modelData.text
+            highlighted: modelData.keep
+            onClicked: modelData.keep ? root.keepMode() : root.revertMode()
           }
         }
       }
