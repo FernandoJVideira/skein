@@ -239,11 +239,21 @@ SettingsPage {
       }
     }
 
-    SwitchRow {
-      label: "Reduce motion"
-      description: "Windows and panels appear without moving or fading."
-      checked: Skein.reduceMotion
-      onToggled: value => root.backend.run("skein-reduce-motion", [value ? "on" : "off"])
+    SettingsRow {
+      id: speed
+
+      readonly property var words: ["off", "fast", "normal", "slow"]
+
+      label: "Animation speed"
+      description: ["Off", "Fast", "Normal", "Slow"][words.indexOf(Skein.motion)]
+      height: Math.round(56 * Skein.textScale)
+
+      StepSlider {
+        width: Math.round(260 * Skein.textScale)
+        stops: speed.words.length
+        index: speed.words.indexOf(Skein.motion)
+        onReleased: i => root.backend.run("skein-motion", [speed.words[i]])
+      }
     }
   }
 

@@ -49,7 +49,10 @@ Panel {
   }
 
   onOpenChanged: {
-    sortTick++;
+    // Not on close: the list would reorder while it fades
+    if (open) {
+      sortTick++;
+    }
     if (adapter && adapter.enabled) {
       adapter.discovering = open;
     }

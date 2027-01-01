@@ -88,7 +88,14 @@ hl.config({
 
 -- Default animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
 -- The two speeds of the shell, in tenths of a second, and its curve (Easing.OutCubic)
-local fast, normal = 1.2, 2
+-- skein-motion writes the word; Off is left to the reduce-motion toggle
+local file = io.open(require("default.hypr.paths").state_home .. "/skein/motion")
+local motion = file and file:read("l")
+if file then
+  file:close()
+end
+local speeds = ({ fast = { 0.72, 1.2 }, slow = { 1.8, 3 } })[motion] or { 1.2, 2 }
+local fast, normal = speeds[1], speeds[2]
 hl.curve("easeOutCubic", { type = "bezier", points = { { 0.33, 1 }, { 0.68, 1 } } })
 
 local function animation(leaf, speed, style)

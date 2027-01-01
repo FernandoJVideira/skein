@@ -61,7 +61,6 @@ Panel {
   function activate(action: string): void {
     pending = action;
     root.open = false;
-    delay.restart();
   }
 
   function exec(args: var): void {
@@ -158,7 +157,12 @@ Panel {
 
   side: "center"
   panelWidth: Math.min(Skein.px(320), screen.width - 2 * Skein.spaceS)
+  onVisibleChanged: if (!visible && pending !== "") {
+    delay.restart();
+  }
   onOpenChanged: if (open) {
+    pending = "";
+    delay.stop();
     row = 0;
     column = 0;
     Skein.refreshTools();
@@ -167,12 +171,15 @@ Panel {
     Qt.callLater(keys.forceActiveFocus);
   }
 
-  // Lets the panel leave the screen first
+  // Lets the compositor drop the panel first
   Timer {
     id: delay
 
     interval: 100
-    onTriggered: root.capture(root.pending)
+    onTriggered: {
+      root.capture(root.pending);
+      root.pending = "";
+    }
   }
 
   Process {

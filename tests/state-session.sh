@@ -119,34 +119,56 @@ button_is_hidden unchecked
 ) || fail "the update state is wrong without lists and tools"
 button_is_hidden updated
 
-# Reduce motion keeps the other settings, also when there were none, and reaches Hyprland and GTK apps
+# The animation speed keeps the other settings, also when there were none, and reaches Hyprland and GTK apps
 shell_json="$HOME/.config/skein/shell.json"
 flag="$HOME/.local/state/skein/toggles/hypr/reduce-motion.lua"
+word_file="$HOME/.local/state/skein/motion"
 mkdir "$HOME/motion-stubs"
 printf '#!/bin/sh\necho "$@" >>"$HOME/motion.log"\n' >"$HOME/motion-stubs/gsettings"
-chmod +x "$HOME/motion-stubs/gsettings"
-motion() { SKEIN_PATH="$skein" PATH="$HOME/motion-stubs:$PATH" "$skein/libexec/skein-reduce-motion" "$@"; }
+printf '#!/bin/sh\ncat "$HOME/.local/state/skein/motion" >"$HOME/motion-at-reload"\n' >"$HOME/motion-stubs/hyprctl"
+chmod +x "$HOME/motion-stubs/"*
+motion() { SKEIN_PATH="$skein" PATH="$HOME/motion-stubs:$PATH" "$skein/libexec/skein-motion" "$@"; }
+reduce() { SKEIN_PATH="$skein" PATH="$HOME/motion-stubs:$PATH" "$skein/libexec/skein-reduce-motion" "$@"; }
+gtk_is() { [[ $(tail -n 1 "$HOME/motion.log") == "set org.gnome.desktop.interface enable-animations $1" ]]; }
 rm -f "$shell_json"
-[[ $(motion get) == off ]] || fail "motion is reduced without settings"
-motion on || fail "motion cannot be reduced without shell.json"
-[[ $(motion get) == on && -f $flag ]] || fail "motion is not reduced"
-jq '.textSize = 14' "$shell_json" >"$shell_json.new" && mv "$shell_json.new" "$shell_json"
-motion off || fail "motion does not come back"
-[[ $(motion get) == off && ! -e $flag ]] || fail "motion is still reduced"
-jq -e '.textSize == 14 and .reduceMotion == false' "$shell_json" >/dev/null || fail "reduce motion loses other settings"
-motion on
+[[ $(motion get) == normal && $(reduce get) == off ]] || fail "motion is not normal without settings"
+for word in off fast slow normal; do
+  motion "$word" || fail "the speed $word cannot be set"
+  [[ $(motion get) == "$word" && $(<"$word_file") == "$word" && $(<"$HOME/motion-at-reload") == "$word" ]] ||
+    fail "the speed is not $word when Hyprland reloads"
+  if [[ $word == off ]]; then
+    [[ -f $flag && $(reduce get) == on ]] && gtk_is false || fail "things still move with Off"
+  else
+    [[ ! -e $flag && $(reduce get) == off ]] && gtk_is true || fail "nothing moves at $word"
+  fi
+done
+if motion sideways 2>/dev/null; then fail "the speed takes any word"; fi
+[[ $(motion get) == normal ]] || fail "a refused word changes the speed"
+echo '{"textSize": 14, "reduceMotion": true}' >"$shell_json"
+[[ $(motion get) == off && $(reduce get) == on ]] || fail "the old reduceMotion is not read as Off"
+motion slow
+jq -e '. == {"textSize": 14, "motion": "slow"}' "$shell_json" >/dev/null || fail "the speed loses other settings, or keeps the old one"
 "$skein/libexec/skein-menubar" reset
-[[ $(motion get) == on ]] || fail "a menu bar reset turns motion back on"
-[[ $(tail -n 1 "$HOME/motion.log") == "set org.gnome.desktop.interface enable-animations false" ]] || fail "GTK apps keep their animations"
+[[ $(motion get) == slow ]] || fail "a menu bar reset changes the speed"
+reduce on || fail "the old command does not turn motion off"
+[[ $(motion get) == off && -f $flag ]] || fail "the old command does not set Off"
+reduce off || fail "the old command does not turn motion on"
+[[ $(motion get) == normal && ! -e $flag ]] || fail "the old command does not set Normal"
+if reduce sideways 2>/dev/null; then fail "reduce motion takes any word"; fi
 printf '#!/bin/sh\nexit 1\n' >"$HOME/motion-stubs/gsettings"
-motion off || fail "reduce motion needs gsettings"
-if motion sideways 2>/dev/null; then fail "reduce motion takes any word"; fi
+motion off || fail "the speed needs gsettings"
 : >"$shell_json"
-motion on || fail "motion cannot be reduced with an empty shell.json"
+[[ $(motion get) == normal ]] || fail "an empty shell.json is not Normal"
+motion off || fail "motion cannot be set with an empty shell.json"
+saved="$(<"$shell_json")"
+mkdir "$shell_json.tmp"
+if motion fast 2>/dev/null; then fail "a failed save of the speed is not reported"; fi
+[[ $(<"$shell_json") == "$saved" && $(<"$word_file") == off ]] || fail "a failed save changes the speed"
+rmdir "$shell_json.tmp"
 echo '{"textSize": 14,' >"$shell_json"
-if motion off 2>/dev/null; then fail "reduce motion accepts a broken shell.json"; fi
-[[ $(<"$shell_json") == '{"textSize": 14,' && -f $flag ]] || fail "a broken shell.json is replaced"
-rm "$shell_json"
+if motion fast 2>/dev/null; then fail "the speed accepts a broken shell.json"; fi
+[[ $(<"$shell_json") == '{"textSize": 14,' && -f $flag && $(<"$word_file") == off ]] || fail "a broken shell.json is replaced"
+rm "$shell_json" "$word_file" "$flag"
 
 # The bar you see today is written down before the default changes
 bar_migration() { SKEIN_PATH="$skein" bash "$skein/migrations/1798800000.sh"; }

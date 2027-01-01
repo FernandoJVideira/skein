@@ -102,9 +102,11 @@ Panel {
   onOpenChanged: {
     if (open) {
       refresh();
-    } else {
-      stopEditing();
     }
+  }
+  // Once the panel is gone, so it does not shrink while it fades
+  onVisibleChanged: if (!visible) {
+    stopEditing();
   }
 
   Timer {

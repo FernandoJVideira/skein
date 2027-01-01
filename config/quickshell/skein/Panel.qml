@@ -9,6 +9,8 @@ PanelWindow {
 
   required property var barWindow
   property bool open: false
+  property real progress: 0 // 0 closed, 1 open
+  readonly property Region noClicks: Region {}
   property int panelWidth: 340
   property string side: "right" // left, center or right, as the item that opens it; "" means right
   default property alias content: body.data
@@ -18,7 +20,9 @@ PanelWindow {
   }
 
   screen: barWindow.screen
-  visible: open
+  // Stays until the closing animation ends
+  visible: open || progress > 0
+  mask: open ? null : noClicks
   anchors {
     top: true
     bottom: true
@@ -119,31 +123,19 @@ PanelWindow {
       onActivated: root.open = false
     }
 
-    // Fade and slide in when the panel opens
+    // Fades and slides in, and back out the same way
+    opacity: root.progress
     transform: Translate {
-      id: slide
+      y: -8 * (1 - root.progress)
     }
 
-    ParallelAnimation {
-      id: openAnimation
+    // Not a Behavior, whose duration may still be the other direction's when it starts
+    NumberAnimation {
+      id: move
 
-      NumberAnimation {
-        target: frame
-        property: "opacity"
-        from: 0
-        to: 1
-        duration: Skein.normal
-        easing.type: Skein.easing
-      }
-
-      NumberAnimation {
-        target: slide
-        property: "y"
-        from: -8
-        to: 0
-        duration: Skein.normal
-        easing.type: Skein.easing
-      }
+      target: root
+      property: "progress"
+      easing.type: Skein.easing
     }
 
     Connections {
@@ -152,11 +144,14 @@ PanelWindow {
       function onOpenChanged(): void {
         if (root.open) {
           Skein.panelOpening(root);
-          openAnimation.restart();
         } else if (frame.focused?.activeFocusOnTab) {
           // Nothing is marked the next time it opens
           frame.forceActiveFocus();
         }
+        move.stop();
+        move.to = root.open ? 1 : 0;
+        move.duration = root.open ? Skein.normal : Skein.fast;
+        move.start();
       }
     }
 

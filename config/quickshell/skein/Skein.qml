@@ -101,9 +101,9 @@ Singleton {
   readonly property int spaceXl: 24
 
   // Speed
-  property bool reduceMotion: false
-  readonly property int fast: reduceMotion ? 0 : 120
-  readonly property int normal: reduceMotion ? 0 : 200
+  property string motion: "normal" // off, fast, normal or slow (skein-motion)
+  readonly property int fast: ({ off: 0, fast: 72, slow: 180 })[motion] ?? 120
+  readonly property int normal: ({ off: 0, fast: 120, slow: 300 })[motion] ?? 200
   readonly property int easing: Easing.OutCubic
 
   // Programs that not every system has; what needs a missing one is hidden. Empty until the first look
@@ -308,7 +308,7 @@ Singleton {
     root.clockStyle = ["day", "date", "time"].includes(config.clockStyle) ? config.clockStyle : "date";
     root.clock24h = config.clock24h !== false;
     root.clockSeconds = config.clockSeconds === true;
-    root.reduceMotion = config.reduceMotion === true;
+    root.motion = ["off", "fast", "normal", "slow"].includes(config.motion) ? config.motion : config.reduceMotion === true ? "off" : "normal";
   }
 
   signal refreshRequested(string module)
@@ -395,7 +395,7 @@ Singleton {
         root.applySettings(JSON.parse(text() || "{}"));
       } catch (e) {
         root.textSize = 12;
-        root.reduceMotion = false;
+        root.motion = "normal";
       }
     }
     onLoadFailed: root.applySettings({})

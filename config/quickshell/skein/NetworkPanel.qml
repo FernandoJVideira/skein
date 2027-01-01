@@ -79,7 +79,12 @@ Panel {
       lossText = "…";
       infoProc.running = true;
       pingProc.running = true;
-    } else {
+    }
+  }
+
+  // Cleared once the panel is gone, so it does not shrink while it fades
+  onVisibleChanged: {
+    if (!visible) {
       pending = null;
       failure = "";
       customDns = false;

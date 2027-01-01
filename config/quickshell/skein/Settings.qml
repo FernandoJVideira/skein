@@ -207,7 +207,7 @@ Scope {
       "skein-wallpaper-fit": "the wallpaper fill",
       "skein-display-text-size": "the text size",
       "skein-font-set": "the terminal font",
-      "skein-reduce-motion": "Reduce motion",
+      "skein-motion": "the animation speed",
       "skein-glass": "Liquid Glass",
       "skein-monitors-set": "the displays",
       "skein-hyprland-monitor-scaling": "the scale",
