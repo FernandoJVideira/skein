@@ -184,7 +184,10 @@ if [[ -e "$HOME/.config/nvim" || -L "$HOME/.config/nvim" ]]; then
   mv "$HOME/.config/nvim" "$nvim_backup"
   echo "Moved existing Neovim config to $nvim_backup"
 fi
-source_install_script packaging/nvim.sh
+# LazyVim, not what a new install gets now: an update keeps the editor this computer had
+git clone https://github.com/LazyVim/starter "$HOME/.config/nvim"
+rm -rf "$HOME/.config/nvim/.git"
+cp -r --no-preserve=mode "$SKEIN_PATH"/default/nvim/* "$HOME/.config/nvim"
 ln -snf "$HOME/.config/skein/current/theme/neovim.lua" "$HOME/.config/nvim/lua/plugins/skein-theme.lua"
 unset nvim_backup
 

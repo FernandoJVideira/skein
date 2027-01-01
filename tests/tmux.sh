@@ -55,6 +55,7 @@ stays() { # <key> <pane> <marker>
 
 inner -f "$conf" new-session -d -s test -x 100 -y 30 "$shell" || exit 1
 outer -f /dev/null new-session -d -s terminal -x 100 -y 30 "tmux -L in$$ attach -t test" || exit 1
+inner source-file "$conf" || { echo "tmux keys: tmux cannot load $conf" >&2; failed=1; }
 until_true "no client attached" eval '[[ -n $(inner list-clients) ]]' || exit 1
 
 window
@@ -107,5 +108,26 @@ for name in nvim .nvim-wrapped vim view fzf preview; do
     active "$first" || { echo "tmux keys: a key moved the focus away from $name" >&2; failed=1; }
   fi
 done
+
+# Kitty does not speak tmux's extended keys: the bytes its own config sends for Alt+Shift+Enter, and Alt+Enter's
+at() { inner display -p -t "$1" "#{pane_$2}"; }
+splits() { # <send-keys argument>... : the pane the key makes, in $second
+  window
+  outer send-keys -t terminal "$@"
+  until_true "no split for ${*: -1}" eval '[[ $(inner display -p -t test "#{window_panes}") == 2 ]]' || return 1
+  second="$(inner display -p -t test '#{pane_id}')"
+}
+sequence="$(sed -n 's/^map alt+shift+enter send_text all //p' "$root/config/kitty/kitty.conf")"
+if [[ -z $sequence ]]; then
+  echo "tmux keys: kitty.conf sends nothing for Alt+Shift+Enter" >&2
+  failed=1
+elif splits -l "$(printf '%b' "$sequence")"; then
+  [[ $(at "$second" top) == "$(at "$first" top)" && $(at "$second" left) -gt $(at "$first" left) ]] ||
+    { echo "tmux keys: Alt+Shift+Enter from Kitty does not split beside" >&2; failed=1; }
+fi
+if splits M-Enter; then
+  [[ $(at "$second" left) == "$(at "$first" left)" && $(at "$second" top) -gt $(at "$first" top) ]] ||
+    { echo "tmux keys: Alt+Enter does not split downwards" >&2; failed=1; }
+fi
 
 exit "$failed"

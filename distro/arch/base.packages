@@ -26,6 +26,7 @@ fd
 flatpak
 fprintd
 fzf
+gcc
 git
 github-cli
 gnome-calculator
@@ -81,6 +82,7 @@ tldr
 tmux
 traceroute
 tree
+tree-sitter-cli
 unzip
 usbutils
 v4l-utils

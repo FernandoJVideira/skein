@@ -76,6 +76,10 @@ New installations use Zsh, with history, completion, fuzzy search, suggestions, 
 
 Settings > Apps > Terminal changes the shell (or `skein-exec skein-shell zsh|bash`; not on NixOS, where the system configuration sets it) and turns on Vim keys on the command line. An update never changes your shell.
 
+## Neovim and tmux
+
+New installations get an [NvChad](https://nvchad.com) setup for Neovim that follows the current theme. It is copied once to `~/.config/nvim` and is yours from then on; the first start needs a network for its plugins. tmux starts with a description for every key, copies to the system clipboard and names the window's title. An update changes neither. The [FAQ](FAQ.md) tells how to get the Neovim setup on a computer that has LazyVim.
+
 ## Windows, screens and Caps Lock
 
 New installations have gaps between windows, and you can drag a window's edge to resize it. Each screen runs its own resolution at the highest refresh rate it offers, with five workspaces. `Super + H/J/K/L` moves between windows, but while tmux, Neovim or Herdr runs in the foreground of kitty, Alacritty, foot or Ghostty it sends `Ctrl + H/J/K/L` to move between their panes, so use `Super + arrows` there to move between windows.

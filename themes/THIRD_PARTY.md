@@ -33,6 +33,10 @@ The Geist fonts in default/fonts/ come from https://github.com/vercel/geist-font
 
 The Capitaine cursors in default/cursors/capitaine-cursors/ come from https://github.com/keeferrourke/capitaine-cursors (which holds the SVG sources), copyright Keefer Rourke and others, based on KDE Breeze, under the GNU LGPL 3 or later: see default/cursors/capitaine-cursors/COPYING. The files are those of the Arch package capitaine-cursors 4-3, changed only by removing the images of sizes above 72.
 
+# Third-party Neovim setup
+
+default/nvchad/ starts from https://github.com/NvChad/starter, in the public domain (default/nvchad/LICENSE, the Unlicense). NvChad itself and the other plugins are not part of Skein: Neovim downloads them.
+
 # Third-party prompt
 
 default/themed/starship.toml.tpl is ported from https://github.com/end-4/dots-hyprland (dots/.config/starship.toml), copyright end-4 and contributors, under the GNU GPL 3.0 only: see default/themed/COPYING.starship. It is changed to take the theme's colors and to hold only the modules the prompt shows. That file and what is generated from it keep the GPL; the rest of Skein is MIT.
