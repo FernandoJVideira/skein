@@ -38,7 +38,7 @@ if [[ $yes != true ]]; then
 fi
 
 if [[ $(theme_current 2>/dev/null || true) == omarchy-* ]]; then
-  "$SKEIN_LIBEXEC_DIR/skein-theme-set" "Rose Pine Darker" ||
+  "$SKEIN_LIBEXEC_DIR/skein-theme-set" "Monochrome Dark" ||
     die "failed to switch away from active Omarchy theme"
 fi
 

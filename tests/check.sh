@@ -183,6 +183,15 @@ theme_contrast() {
       name = file
       sub(/\/colors\.toml$/, "", name)
       if (fg == "" || bg == "") { print name ": no foreground or background"; bad = 1; return }
+      if (name ~ /\/monochrome-[a-z]+$/) {
+        split("red yellow green muted", role, " ")
+        for (i = 1; i <= 4; i++) {
+          c = own[role[i]]
+          if (c == "" || contrast(c, bg, 1) < value["textContrast"]) {
+            printf "%s: %s has contrast %.2f\n", name, role[i], contrast(c, bg, 1); bad = 1
+          }
+        }
+      }
       dark = lum(bg, bg, 1) < value["darkBelow"]
       for (a = value["mutedBase"]; a < 1 && contrast(fg, bg, a) < value["textContrast"]; a += value["mutedStep"]);
       if (a > 1) a = 1
@@ -196,7 +205,7 @@ theme_contrast() {
         }
       }
     }
-    FNR == 1 { if (file ~ /colors\.toml$/) theme(); file = FILENAME; fg = bg = "" }
+    FNR == 1 { if (file ~ /colors\.toml$/) theme(); file = FILENAME; fg = bg = ""; split("", own) }
     FILENAME ~ /Skein\.qml$/ && $2 == "property" {
       key = $4
       sub(/:$/, "", key)
@@ -210,6 +219,7 @@ theme_contrast() {
       split($0, part, "\"")
       if ($1 == "foreground") fg = substr(part[2], 2); else bg = substr(part[2], 2)
     }
+    $1 ~ /^(red|yellow|green|muted)$/ { split($0, part, "\""); own[$1] = substr(part[2], 2) }
     END {
       theme()
       if (!("darkBelow" in value && "textContrast" in value && "mutedBase" in value && "mutedStep" in value)) {

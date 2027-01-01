@@ -1,6 +1,8 @@
 # Third-party themes
 
-The themes added from Omarchy (everything in this directory except rose-pine-darker and rose-pine-lighter) come from https://github.com/basecamp/omarchy (themes/), MIT licensed:
+monochrome-dark and monochrome-light, with their wallpapers, are Skein's own.
+
+The themes added from Omarchy (everything in this directory except rose-pine-darker, rose-pine-lighter, monochrome-dark and monochrome-light) come from https://github.com/basecamp/omarchy (themes/), MIT licensed:
 
     Copyright (c) David Heinemeier Hansson
     

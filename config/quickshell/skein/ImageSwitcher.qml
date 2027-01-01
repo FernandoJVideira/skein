@@ -5,7 +5,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 // Full-screen carousel of images (themes, wallpapers): arrows or scroll to browse, Enter or a click on
-// the middle card to apply. Items are {key, label, preview, background, current}.
+// the middle card to apply. Items are {key, label, background, current} plus either preview (an image)
+// or colors ({background, foreground, accent, red, yellow, green}), drawn as a small desktop.
 //   qs -c skein ipc call <target> open|close|apply <key>|select <key>
 Scope {
   id: root
@@ -19,7 +20,6 @@ Scope {
   property int index: 0
 
   readonly property var item: themes[index] ?? null
-  readonly property string mono: "JetBrainsMono Nerd Font"
 
   function open(): void {
     if (!load.running) {
@@ -225,12 +225,120 @@ Scope {
               border.color: Skein.accent
 
               Image {
+                id: picture
+
+                readonly property string path: (card.modelData.colors ? "" : card.modelData.preview) || card.modelData.background || ""
+
                 anchors.fill: parent
                 anchors.margins: card.rel === 0 ? 1 : 0
-                source: card.modelData.preview ? `file://${card.modelData.preview}` : ""
+                source: path ? `file://${path}` : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 sourceSize.width: 1100
+              }
+
+              // A small desktop in the theme's own colours, over its wallpaper
+              Loader {
+                anchors.fill: picture
+                active: !!card.modelData.colors
+
+                sourceComponent: Item {
+                  id: desktop
+
+                  readonly property var colors: card.modelData.colors
+
+                  Rectangle {
+                    id: bar
+
+                    width: parent.width
+                    height: desktop.height * 0.06
+                    color: desktop.colors.background
+
+                    Row {
+                      anchors.left: parent.left
+                      anchors.leftMargin: desktop.width * 0.02
+                      anchors.verticalCenter: parent.verticalCenter
+                      spacing: desktop.width * 0.01
+
+                      Repeater {
+                        model: 3
+
+                        Rectangle {
+                          width: desktop.width * 0.012
+                          height: width
+                          radius: width / 2
+                          color: desktop.colors.foreground
+                        }
+                      }
+                    }
+
+                    Rectangle {
+                      anchors.centerIn: parent
+                      width: desktop.width * 0.08
+                      height: desktop.height * 0.012
+                      radius: height / 2
+                      color: desktop.colors.foreground
+                    }
+                  }
+
+                  Rectangle {
+                    anchors.top: bar.bottom
+                    width: parent.width
+                    height: 1
+                    color: Qt.alpha(desktop.colors.foreground, 0.28)
+                  }
+
+                  Rectangle {
+                    anchors.centerIn: parent
+                    width: desktop.width * 0.5
+                    height: desktop.height * 0.44
+                    radius: Skein.radius
+                    color: desktop.colors.background
+                    border.width: 1
+                    border.color: desktop.colors.accent
+
+                    Column {
+                      anchors.fill: parent
+                      anchors.margins: desktop.width * 0.035
+                      spacing: desktop.height * 0.04
+
+                      Rectangle {
+                        width: parent.width * 0.75
+                        height: desktop.height * 0.025
+                        radius: height / 2
+                        color: desktop.colors.foreground
+                      }
+
+                      Rectangle {
+                        width: parent.width * 0.5
+                        height: desktop.height * 0.025
+                        radius: height / 2
+                        color: desktop.colors.foreground
+                        opacity: 0.5
+                      }
+                    }
+
+                    Row {
+                      anchors.left: parent.left
+                      anchors.bottom: parent.bottom
+                      anchors.margins: desktop.width * 0.035
+                      spacing: desktop.width * 0.02
+
+                      Repeater {
+                        model: [desktop.colors.accent, desktop.colors.red, desktop.colors.yellow, desktop.colors.green]
+
+                        Rectangle {
+                          required property string modelData
+
+                          width: desktop.width * 0.035
+                          height: width
+                          radius: width / 2
+                          color: modelData
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
 
