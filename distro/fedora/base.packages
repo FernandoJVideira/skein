@@ -25,6 +25,7 @@ flatpak
 flatseal
 fprintd-pam
 fzf
+gcc
 gh
 git
 gnome-calculator
@@ -87,6 +88,7 @@ tldr
 tmux
 traceroute
 tree
+tree-sitter-cli
 unzip
 uresourced
 usbutils

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+# Renew NvChad's stored colours and tell open Neovims, after a theme switch. Only for Skein's own setup
+# (default/nvchad), whose lua/themes/skein.lua reads the current theme itself.
+
+loader="${XDG_CONFIG_HOME:-$HOME/.config}/nvim/lua/themes/skein.lua"
+grep -qF 'skein:nvchad-theme-loader' "$loader" 2>/dev/null || exit 0
+
+# Without the plugins there are no colours to renew, and a theme switch must not download them
+plugins="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy"
+for plugin in lazy.nvim NvChad base46 ui; do
+  [[ -d $plugins/$plugin ]] || exit 0
+done
+command -v nvim >/dev/null || exit 0
+
+unset NVIM_APPNAME
+# The cache first, so that a Neovim started later has the colours too
+SKEIN_NVIM_NO_INSTALL=1 timeout -s KILL 10 nvim --headless "+lua require('nvchad.utils').reload()" +qa >/dev/null 2>&1
+
+for socket in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/nvim.*.0; do
+  [[ -S $socket ]] || continue
+  timeout 2 nvim --server "$socket" --remote-expr 'execute("lua pcall(SkeinReloadTheme)")' >/dev/null 2>&1
+done
+exit 0

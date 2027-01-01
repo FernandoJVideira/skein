@@ -54,13 +54,24 @@ This is a conscious decision not to include all the applications and configurati
 Run `skeinctl theme install-omarchy`, then use `skeinctl theme list` and `skeinctl theme set <name>` to select an installed `omarchy-*` theme.
 The command installs the tested Omarchy Quattro theme set by default; pass `--latest` to use the latest themes from the Quattro branch instead.
 
-## Do I have to use the LazyVim Neovim starter?
+## What is Skein's Neovim setup, and do I have to use it?
 
-No, not at all.
-You can still use the [lazy.nvim](https://github.com/folke/lazy.nvim) plugin manager configured to disable the 'LazyVim/LazyVim' plugin, and ensure the theme plugin from `~/.config/skein/current/theme/neovim.lua` is symlinked to the your lazy plugins directory.
-Other than that, just use the same plugins from the `default/nvim` directory in your Neovim configuration.
+No. A new computer gets an [NvChad](https://nvchad.com) setup in `~/.config/nvim`, copied once from `default/nvchad`. The files are yours from then on, and an update does not touch them.
+It follows the current theme, also while it is open. The first start needs a network to download the plugins. `Space l t` opens its tutorial.
+Go, TypeScript, Vue, HTML and CSS support installs itself when Go or Node (npm) is on the computer.
 
-Theme hot reload is provided by a forked version of the [Aether.nvim](https://github.com/bjarneo/aether.nvim) plugin, and my forked version can be seen [here](https://github.com/elpritchos/aether.nvim).
+## How do I get NvChad on a computer that has LazyVim?
+
+Skein leaves an existing Neovim setup alone, and LazyVim keeps following the theme. To change, move the old folders aside and copy the new setup:
+
+```bash
+mv ~/.config/nvim ~/.config/nvim.bak
+mv ~/.local/share/nvim ~/.local/share/nvim.bak
+mv ~/.local/state/nvim ~/.local/state/nvim.bak
+cp -r --no-preserve=mode ~/.local/share/skein/default/nvchad ~/.config/nvim
+```
+
+Building its syntax colours needs `gcc` and `tree-sitter-cli`: install them with your package manager if they are missing.
 
 ## How do I turn off the weather updates?
 

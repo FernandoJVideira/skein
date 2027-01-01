@@ -226,6 +226,10 @@ reload opencode &
 ("$SKEIN_LIBEXEC_DIR/skein-hook" theme-set "$theme_name" ||
   warn "theme-set hook failed") &
 
+# Neovim with Skein's NvChad setup takes the new colors.
+("$SKEIN_LIBEXEC_DIR/skein-theme-set-nvchad" ||
+  warn "NvChad theme reload failed") &
+
 # Keep the greeter's colors in step (a no-op unless the greeter is installed).
 ("$SKEIN_LIBEXEC_DIR/skein-greeter" sync --auto >/dev/null 2>&1 ||
   warn "greeter theme sync failed") &

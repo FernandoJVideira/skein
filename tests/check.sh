@@ -18,6 +18,9 @@
 #   hypr      the window settings, pane keys, screens and Caps Lock choice of a new installation, with a
 #             stand-in Hyprland, and tmux's pane keys
 #             in a real tmux of its own
+#   editor    the installer and a theme switch leave a Neovim setup of your own alone, every theme gives an NvChad
+#             theme, Mason is asked only for what can be installed, the first start without a network says so in
+#             one line, and the tmux key list shows the descriptions. Uses a real Neovim
 #   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
 #   ai        turning AI off hides and stops all of it and keeps what is yours, turning it on brings it back,
 #             an update leaves it on for those who used it, and no agent is started with an option that skips its questions
@@ -555,6 +558,11 @@ check_hypr() {
   bash tests/tmux.sh || bad=1
 }
 
+check_editor() {
+  need nvim git gawk timeout || return
+  bash tests/editor.sh || bad=1
+}
+
 check_paths() {
   # Left out, because NixOS declares these itself: the login screen's setup, the boot splash, new users and the
   # shell's completion files. The NVIDIA check looks for the libraries of Fedora and Arch.
@@ -834,7 +842,7 @@ if [[ $1 == tokens ]]; then
   checks=(tokens)
   token_files=("${@:2}")
 fi
-((${#checks[@]})) || checks=(scripts data qml distro paths package hypr state ai core zsh desktop packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package hypr editor state ai core zsh desktop packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

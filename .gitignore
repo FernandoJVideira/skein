@@ -1,4 +1,5 @@
 .stylua.toml
+!default/nvchad/.stylua.toml
 core/skein-core
 bin/skein-core
 bin/skein-core.new

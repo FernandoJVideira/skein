@@ -16,7 +16,10 @@ mkdir -p ~/.config/skein/themes
 skein-exec skein-theme-set "Monochrome Dark" 2>/dev/null
 
 # Set specific app links for current theme
-ln -snf ~/.config/skein/current/theme/neovim.lua ~/.config/nvim/lua/plugins/skein-theme.lua
+# Only LazyVim: in another setup this file would load LazyVim as well
+if [[ -f ~/.config/nvim/lua/config/lazy.lua ]]; then
+  ln -snf ~/.config/skein/current/theme/neovim.lua ~/.config/nvim/lua/plugins/skein-theme.lua
+fi
 
 mkdir -p ~/.config/btop/themes
 ln -snf ~/.config/skein/current/theme/btop.theme ~/.config/btop/themes/current.theme
