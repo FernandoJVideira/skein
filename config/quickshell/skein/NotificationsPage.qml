@@ -31,7 +31,7 @@ SettingsPage {
 
   SettingsSection {
     SwitchRow {
-      label: "Silence notifications"
+      label: "Do not disturb"
       description: "They still arrive in the list under the clock"
       checked: Skein.silenced
       onToggled: value => Skein.silenced = value

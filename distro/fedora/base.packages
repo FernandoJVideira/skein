@@ -66,6 +66,7 @@ playerctl
 plocate
 plymouth-plugin-*
 power-profiles-daemon
+qalculate
 quickshell
 qt5-qtwayland
 qt6-qtimageformats

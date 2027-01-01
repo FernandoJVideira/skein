@@ -91,6 +91,27 @@ PanelWindow {
     border.color: Skein.line
     focus: true
 
+    readonly property Item focused: Window.activeFocusItem
+    onFocusedChanged: reveal(focused)
+
+    // Scrolls the lists inside the panel so the focused control shows
+    function reveal(item: Item): void {
+      for (let view = item?.parent; view && view !== frame; view = view.parent) {
+        if (view.contentItem && view.contentY !== undefined) {
+          const y = item.mapToItem(view.contentItem, 0, 0).y;
+          view.contentY = Math.max(0, Math.min(y, Math.max(view.contentY, y + item.height - view.height)));
+        }
+      }
+    }
+
+    // Up and Down walk the controls, as Tab does; panels with keys of their own take them first
+    Keys.onPressed: event => {
+      if ((event.key === Qt.Key_Up || event.key === Qt.Key_Down) && focused && !(focused instanceof TextInput) && (focused === frame || focused.activeFocusOnTab)) {
+        focused.nextItemInFocusChain(event.key === Qt.Key_Down)?.forceActiveFocus(Qt.TabFocusReason);
+        event.accepted = true;
+      }
+    }
+
     // A shortcut, so Escape closes the panel whatever has the focus
     Shortcut {
       sequence: "Escape"
@@ -132,6 +153,9 @@ PanelWindow {
         if (root.open) {
           Skein.panelOpening(root);
           openAnimation.restart();
+        } else if (frame.focused?.activeFocusOnTab) {
+          // Nothing is marked the next time it opens
+          frame.forceActiveFocus();
         }
       }
     }

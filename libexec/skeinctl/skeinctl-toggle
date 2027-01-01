@@ -23,7 +23,7 @@ CLI_COMMANDS=(
   "nightlight||Nightlight service [enable/disable]|run_nightlight||"
   "idle-lock||Idle locking [enable/disable]|run_lock||"
   "idle-screensaver||Idle screensaver [enable/disable]|run_screensaver||"
-  "notification-silencing||Notification silencing [enable/disable]|run_notifications||"
+  "notification-silencing||Do not disturb [enable/disable]|run_notifications||"
   "touchpad||Touchpad [enable/disable]|run_touchpad||"
 )
 

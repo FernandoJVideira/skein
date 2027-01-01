@@ -35,7 +35,7 @@ SettingsPage {
     walls = walls.map(w => Object.assign({}, w, {
         current: w.key === key
       }));
-    Quickshell.execDetached([`${scripts}/skein-theme-bg-set`, key]);
+    root.backend.run("skein-theme-bg-set", [key]);
   }
 
   // The theme commands of a terminal, on a theme picked from your own
@@ -166,6 +166,11 @@ SettingsPage {
               cursorShape: Qt.PointingHandCursor
               onClicked: root.chooseWallpaper(wall.modelData.key)
             }
+
+            FocusRing {
+              anchors.margins: -3
+              onTriggered: root.chooseWallpaper(wall.modelData.key)
+            }
           }
         }
 
@@ -181,15 +186,15 @@ SettingsPage {
       label: "Fill"
       options: [
         {
-          label: "Fill Screen",
+          label: "Fill screen",
           value: "cover"
         },
         {
-          label: "Fit to Screen",
+          label: "Fit to screen",
           value: "contain"
         },
         {
-          label: "Stretch to Fill",
+          label: "Stretch to fill",
           value: "fill"
         },
         {
@@ -200,7 +205,7 @@ SettingsPage {
       current: root.fit
       onChosen: value => {
         root.fit = value;
-        Quickshell.execDetached([`${root.scripts}/skein-wallpaper-fit`, value]);
+        root.backend.run("skein-wallpaper-fit", [value]);
       }
     }
   }
@@ -217,7 +222,7 @@ SettingsPage {
         width: Math.round(260 * Skein.textScale)
         stops: root.textSizeStops.length
         index: root.textStopIndex
-        onReleased: i => Quickshell.execDetached([`${root.scripts}/skein-display-text-size`, `${root.textSizeStops[i]}`])
+        onReleased: i => root.backend.run("skein-display-text-size", [`${root.textSizeStops[i]}`])
       }
     }
 
@@ -230,7 +235,7 @@ SettingsPage {
       }
       onChosen: value => {
         root.fontName = value;
-        Quickshell.execDetached([`${root.scripts}/skein-font-set`, value]);
+        root.backend.run("skein-font-set", [value]);
       }
     }
 
@@ -238,7 +243,7 @@ SettingsPage {
       label: "Reduce motion"
       description: "Windows and panels appear without moving or fading."
       checked: Skein.reduceMotion
-      onToggled: value => Quickshell.execDetached([`${root.scripts}/skein-reduce-motion`, value ? "on" : "off"])
+      onToggled: value => root.backend.run("skein-reduce-motion", [value ? "on" : "off"])
     }
   }
 
@@ -247,7 +252,7 @@ SettingsPage {
     id: blurTimer
 
     interval: 250
-    onTriggered: Quickshell.execDetached([`${root.scripts}/skein-glass`, "set", "blur", Skein.glassBlur.toFixed(1)])
+    onTriggered: root.backend.run("skein-glass", ["set", "blur", Skein.glassBlur.toFixed(1)])
   }
 
   SettingsSection {
@@ -259,7 +264,7 @@ SettingsPage {
       checked: Skein.glass
       onToggled: value => {
         Skein.glass = value;
-        Quickshell.execDetached([`${root.scripts}/skein-glass`, "set", "enabled", value ? "1" : "0"]);
+        root.backend.run("skein-glass", ["set", "enabled", value ? "1" : "0"]);
       }
     }
 

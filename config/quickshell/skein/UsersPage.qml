@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Settings > Users & Security: accounts, administrator rights, and how you sign in.
+// Settings > Users & security: accounts, administrator rights, and how you sign in.
 // Changes go through polkit, so a password prompt appears for each one.
 SettingsPage {
   id: root
@@ -20,7 +20,7 @@ SettingsPage {
   }
 
   function run(script: string, args: var): void {
-    Quickshell.execDetached([`${scripts}/${script}`, ...args]);
+    backend.run(script, args);
     refreshTimer.restart();
   }
 

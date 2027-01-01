@@ -10,6 +10,7 @@ brightnessctl
 btop
 cmake
 cpio
+libqalculate
 meson
 rust
 chromium

@@ -64,6 +64,10 @@ Panel {
       hoverEnabled: true
       onClicked: arrow.clicked()
     }
+
+    FocusRing {
+      onTriggered: arrow.clicked()
+    }
   }
 
   WeatherPanel {
@@ -149,6 +153,10 @@ Panel {
         cursorShape: Qt.PointingHandCursor
         onClicked: weatherPanel.toggle()
       }
+
+      FocusRing {
+        onTriggered: weatherPanel.toggle()
+      }
     }
 
     Line {}
@@ -189,6 +197,11 @@ Panel {
             anchors.fill: parent
             anchors.margins: -Skein.spaceXs
             onClicked: root.monthOffset = 0
+          }
+
+          FocusRing {
+            anchors.margins: -Skein.spaceXs
+            onTriggered: root.monthOffset = 0
           }
         }
 

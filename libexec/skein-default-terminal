@@ -52,7 +52,7 @@ if [[ -f $list ]]; then
   others="$(grep -vE '^[[:space:]]*(#|$)' "$list" | grep -vxF "$desktop_id" || true)"
 fi
 
-cat >"$list" <<LIST
+cat >"$list" <<LIST || exit 1
 # Terminal emulator preference order for xdg-terminal-exec
 # The first found and valid terminal will be used
 $desktop_id

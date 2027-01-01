@@ -3,7 +3,7 @@
 # shellcheck source=lib/common/init.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common/init.sh"
 
-# Toggle nightlight screen temperature
+# Toggle Night light screen temperature
 
 ON_TEMP=4000
 OFF_TEMP=6000
@@ -19,7 +19,7 @@ CURRENT_TEMP=$(hyprctl hyprsunset temperature 2>/dev/null | grep -oE '[0-9]+')
 
 if [[ $CURRENT_TEMP == "$OFF_TEMP" ]]; then
   hyprctl hyprsunset temperature $ON_TEMP
-  notify-send -u low "    Nightlight screen temperature"
+  notify-send -u low "    Night light screen temperature"
 else
   hyprctl hyprsunset temperature $OFF_TEMP
   notify-send -u low "    Daylight screen temperature"

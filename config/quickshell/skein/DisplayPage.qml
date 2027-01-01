@@ -61,7 +61,7 @@ SettingsPage {
       return;
     }
     const previous = pending && pending.name === display.name ? pending.previous : currentMode(display);
-    Quickshell.execDetached([`${scripts}/skein-monitors-set`, "apply", display.name, mode]);
+    root.backend.run("skein-monitors-set", ["apply", display.name, mode]);
     pending = {
       name: display.name,
       previous: previous,
@@ -73,7 +73,7 @@ SettingsPage {
   }
 
   function keepMode(): void {
-    Quickshell.execDetached([`${scripts}/skein-monitors-set`, "save", pending.name, pending.mode]);
+    root.backend.run("skein-monitors-set", ["save", pending.name, pending.mode]);
     pending = null;
     countdown.stop();
     refreshTimer.restart();
@@ -83,7 +83,7 @@ SettingsPage {
     if (!pending) {
       return;
     }
-    Quickshell.execDetached([`${scripts}/skein-monitors-set`, "apply", pending.name, pending.previous]);
+    root.backend.run("skein-monitors-set", ["apply", pending.name, pending.previous]);
     pending = null;
     countdown.stop();
     refreshTimer.restart();
@@ -187,7 +187,7 @@ SettingsPage {
     MonitorLayoutEditor {
       displays: root.monitors.displays
       onCommitted: placements => {
-        Quickshell.execDetached([`${root.scripts}/skein-monitors-set`, "layout", ...placements.map(p => `${p.name}=${p.x}x${p.y}`)]);
+        root.backend.run("skein-monitors-set", ["layout", ...placements.map(p => `${p.name}=${p.x}x${p.y}`)]);
         refreshTimer.interval = 2500;
         refreshTimer.restart();
       }
@@ -208,7 +208,7 @@ SettingsPage {
       current: root.monitors.displays.find(d => d.main)?.name ?? ""
       onChosen: value => {
         if (value !== root.monitors.displays.find(d => d.main)?.name) {
-          Quickshell.execDetached([`${root.scripts}/skein-monitors-set`, "main", value]);
+          root.backend.run("skein-monitors-set", ["main", value]);
           refreshTimer.interval = 2500;
           refreshTimer.restart();
         }
@@ -284,13 +284,13 @@ SettingsPage {
           }))
       current: root.scaleIndex >= 0 ? `${root.scales[root.scaleIndex]}` : ""
       onChosen: value => {
-        Quickshell.execDetached([`${root.scripts}/skein-hyprland-monitor-scaling`, value]);
+        root.backend.run("skein-hyprland-monitor-scaling", [value]);
         refreshTimer.restart();
       }
     }
 
     SwitchRow {
-      label: "Nightlight"
+      label: "Night light"
       description: "Warmer screen colours (4000 K)"
       checked: root.backend?.sysState.nightlight ?? false
       onToggled: value => root.backend.set("nightlight", value, "skein-toggle-nightlight")
@@ -330,7 +330,7 @@ SettingsPage {
       checked: root.sharePicker
       onToggled: value => {
         root.sharePicker = value;
-        Quickshell.execDetached([root.sharePickerTool, value ? "enable" : "disable"]);
+        root.backend.run("skein-share-picker", [value ? "enable" : "disable"]);
       }
     }
   }

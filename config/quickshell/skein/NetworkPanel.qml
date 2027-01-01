@@ -234,9 +234,16 @@ Panel {
       anchors.fill: parent
       onClicked: sw.toggled()
     }
+
+    FocusRing {
+      anchors.margins: -3
+      onTriggered: sw.toggled()
+    }
   }
 
   component IconButton: Text {
+    id: button
+
     signal clicked
 
     color: Skein.foreground
@@ -251,6 +258,11 @@ Panel {
       anchors.margins: -4
       hoverEnabled: true
       onClicked: parent.clicked()
+    }
+
+    FocusRing {
+      anchors.margins: -4
+      onTriggered: button.clicked()
     }
   }
 
@@ -282,6 +294,10 @@ Panel {
         }
       }
       radius: Skein.radiusInner
+
+      FocusRing {
+        onTriggered: root.activate(entry.network)
+      }
 
       Text {
         id: icon
@@ -336,6 +352,11 @@ Panel {
             anchors.margins: -4
             onClicked: entry.network.forget()
           }
+
+          FocusRing {
+            anchors.margins: -4
+            onTriggered: entry.network.forget()
+          }
         }
 
         Text {
@@ -379,6 +400,7 @@ Panel {
       TextInput {
         id: password
 
+        activeFocusOnTab: true
         anchors.fill: parent
         anchors.leftMargin: 8
         anchors.rightMargin: 8
@@ -519,7 +541,7 @@ Panel {
       value: root.pingText
     }
     Stat {
-      label: "Packet Loss"
+      label: "Packet loss"
       value: root.lossText
     }
     Stat {
@@ -539,7 +561,7 @@ Panel {
       value: root.formatBytes(root.net.tx ?? 0)
     }
     Stat {
-      label: "IP Address"
+      label: "IP address"
       value: root.info.ip ?? "—"
     }
     Stat {
@@ -653,6 +675,7 @@ Panel {
     TextInput {
       id: customInput
 
+      activeFocusOnTab: true
       anchors.fill: parent
       anchors.leftMargin: 8
       anchors.rightMargin: 8

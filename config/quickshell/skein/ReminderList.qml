@@ -196,6 +196,11 @@ Column {
               anchors.margins: -6
               onClicked: root.change(["cancel", card.modelData.id])
             }
+
+            FocusRing {
+              anchors.margins: -6
+              onTriggered: root.change(["cancel", card.modelData.id])
+            }
           }
         }
       }
@@ -220,6 +225,7 @@ Column {
       TextInput {
         id: field
 
+        activeFocusOnTab: true
         anchors.fill: parent
         anchors.leftMargin: Skein.spaceS
         anchors.rightMargin: Skein.spaceS

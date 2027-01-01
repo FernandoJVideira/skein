@@ -61,4 +61,15 @@ Item {
       root.released(root.liveIndex);
     }
   }
+
+  FocusRing {
+    anchors.margins: -2
+    steps: true
+    onStepped: direction => {
+      const next = Math.max(0, Math.min(root.stops - 1, root.index + direction));
+      if (next !== root.index) {
+        root.released(next);
+      }
+    }
+  }
 }

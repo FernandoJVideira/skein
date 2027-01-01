@@ -328,6 +328,11 @@ Panel {
             enabled: !display.modelData.focused
             onClicked: root.focusDisplay(display.modelData.name)
           }
+
+          FocusRing {
+            usable: !display.modelData.focused
+            onTriggered: root.focusDisplay(display.modelData.name)
+          }
         }
       }
     }

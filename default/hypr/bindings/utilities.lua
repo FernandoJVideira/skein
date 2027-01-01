@@ -1,5 +1,5 @@
 -- Menus.
-o.bind("SUPER + SPACE", "Launch apps", o.libexec("skein-menu apps"))
+o.bind("SUPER + SPACE", "Search", o.libexec("skein-menu apps"))
 o.bind("SUPER + CTRL + C", "Capture menu", o.libexec("skein-menu capture"))
 o.bind("SUPER + CTRL + H", "Display settings", o.libexec("skein-menu hardware"))
 o.bind("SUPER + SHIFT + SPACE", "Skein menu", o.libexec("skein-menu"))
@@ -35,20 +35,16 @@ o.bind(
 o.bind("SUPER + COMMA", "Settings", "qs -c skein ipc call settings open")
 
 -- Notifications.
-o.bind("SUPER + SHIFT + CTRL + COMMA", "Dismiss last notification", "qs -c skein ipc call notifications dismiss")
 o.bind("SUPER + SHIFT + COMMA", "Dismiss all notifications", "qs -c skein ipc call notifications dismissAll")
 o.bind(
   "SUPER + CTRL + COMMA",
-  "Toggle silencing notifications",
+  "Toggle do not disturb",
   o.libexec("skein-toggle-notification-silencing")
 )
-o.bind("SUPER + ALT + COMMA", "Invoke last notification", "qs -c skein ipc call notifications invokeLast")
-o.bind("SUPER + SHIFT + ALT + COMMA", "Restore last notification", "qs -c skein ipc call notifications restoreLast")
 
 -- Toggles.
-o.bind("SUPER + SHIFT + W", "Toggle weather", o.libexec("skein-toggle-weather-check"))
 o.bind("SUPER + CTRL + I", "Toggle locking on idle", o.libexec("skein-toggle-idle"))
-o.bind("SUPER + CTRL + N", "Toggle nightlight", o.libexec("skein-toggle-nightlight"))
+o.bind("SUPER + CTRL + N", "Toggle night light", o.libexec("skein-toggle-nightlight"))
 o.bind(
   "SUPER + CTRL + Delete",
   "Toggle laptop display",
@@ -90,11 +86,6 @@ o.bind(
   o.libexec("skein-launch-floating-terminal-with-presentation skein-exec skein-transcode")
 )
 
--- Reminders.
-o.bind("SUPER + CTRL + R", "Set reminder", o.libexec("skein-menu reminder-set"))
-o.bind("SUPER + CTRL + ALT + R", "Show reminders", o.libexec("skein-reminder show"))
-o.bind("SUPER + SHIFT + CTRL + R", "Clear reminders", o.libexec("skein-reminder clear"))
-
 -- Information without a bar.
 o.bind(
   "SUPER + CTRL + ALT + T",
@@ -105,11 +96,6 @@ o.bind(
   "SUPER + CTRL + ALT + B",
   "Show battery remaining",
   'notify-send -u low "$(' .. o.libexec("skein-battery-status") .. ')"'
-)
-o.bind(
-  "SUPER + CTRL + ALT + W",
-  "Show weather",
-  'notify-send -u low "$(' .. o.libexec("skein-weather-status") .. ')"'
 )
 
 -- Control panels.
@@ -126,11 +112,8 @@ o.bind("SUPER + CTRL + T", "Activity", o.libexec("skein-launch-system-monitor"))
 -- Zoom.
 o.bind("SUPER + CTRL + Z", "Zoom in", function()
   local zoom = hl.get_config("cursor.zoom_factor") or 1
-  hl.config({ cursor = { zoom_factor = zoom + 1 } })
-end)
-
-o.bind("SUPER + CTRL + ALT + Z", "Reset zoom", function()
-  hl.config({ cursor = { zoom_factor = 1 } })
+  -- Back to normal after 4x, since new computers have no key that resets it
+  hl.config({ cursor = { zoom_factor = zoom >= 4 and 1 or zoom + 1 } })
 end)
 
 -- Lock system.

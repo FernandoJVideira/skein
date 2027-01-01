@@ -44,4 +44,10 @@ Rectangle {
     cursorShape: Qt.PointingHandCursor
     onClicked: button.clicked()
   }
+
+  FocusRing {
+    anchors.margins: -3
+    usable: button.enabled
+    onTriggered: button.clicked()
+  }
 }

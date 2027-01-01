@@ -266,6 +266,14 @@ Panel {
           }
         }
 
+        FocusRing {
+          visible: !root.editing
+          onTriggered: {
+            root.editing = true;
+            cityInput.forceActiveFocus();
+          }
+        }
+
         Row {
           visible: root.editing
           spacing: 12
@@ -281,6 +289,7 @@ Panel {
             TextInput {
               id: cityInput
 
+              activeFocusOnTab: true
               anchors.fill: parent
               anchors.leftMargin: 12
               anchors.rightMargin: 12
@@ -312,6 +321,11 @@ Panel {
               anchors.margins: -6
               hoverEnabled: true
               onClicked: root.stopEditing()
+            }
+
+            FocusRing {
+              anchors.margins: -6
+              onTriggered: root.stopEditing()
             }
           }
         }

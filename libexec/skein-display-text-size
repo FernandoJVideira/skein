@@ -94,7 +94,7 @@ case "${1:-}" in
   exit 0
   ;;
 reset | default)
-  write_shell_config 'del(.textSize)'
+  write_shell_config 'del(.textSize)' || exit 1
   gsettings reset "$GKEY_SCHEMA" "$GKEY_NAME" 2>/dev/null || true
   set_terminal_size "$TERM_DEFAULT_PT"
   exit 0
@@ -108,7 +108,7 @@ if [[ ! $size =~ ^[0-9]+$ ]] || ((size < MIN || size > MAX)); then
   exit 1
 fi
 
-write_shell_config '.textSize = $size' --argjson size "$size"
+write_shell_config '.textSize = $size' --argjson size "$size" || exit 1
 
 factor="$(awk -v s="$size" -v b="$SHELL_DEFAULT_PX" -v f="$(gtk_font_pt)" 'BEGIN { printf "%.4f", int(f * s / b + 0.5) / f }')"
 set_factor "$factor"

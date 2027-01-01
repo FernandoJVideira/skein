@@ -16,6 +16,11 @@ Column {
 
   signal chosen(string value)
 
+  function openList(): void {
+    root.open = true;
+    Skein.dropdownRequested(root, head.parent, root.options, root.current);
+  }
+
   width: parent ? parent.width : 0
 
   SettingsRow {
@@ -65,10 +70,12 @@ Column {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-          root.open = true;
-          Skein.dropdownRequested(root, head.parent, root.options, root.current);
-        }
+        onClicked: root.openList()
+      }
+
+      FocusRing {
+        anchors.margins: -3
+        onTriggered: root.openList()
       }
     }
   }

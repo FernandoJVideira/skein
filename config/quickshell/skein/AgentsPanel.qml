@@ -178,6 +178,10 @@ Panel {
           hoverEnabled: true
           onClicked: root.selected = tab.index
         }
+
+        FocusRing {
+          onTriggered: root.selected = tab.index
+        }
       }
     }
   }

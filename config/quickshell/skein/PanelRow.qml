@@ -79,4 +79,9 @@ Rectangle {
       root.pointed();
     }
   }
+
+  FocusRing {
+    usable: !root.menu
+    onTriggered: root.clicked()
+  }
 }

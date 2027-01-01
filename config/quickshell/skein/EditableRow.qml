@@ -11,6 +11,11 @@ SettingsRow {
 
   signal accepted(string text)
 
+  // A hidden field must not keep the keyboard: the pencil takes it back
+  onEditingChanged: if (!editing && field.activeFocus) {
+    field.nextItemInFocusChain(false).forceActiveFocus(Qt.TabFocusReason);
+  }
+
   function startEditing(): void {
     field.text = value;
     editing = true;
@@ -59,6 +64,7 @@ SettingsRow {
       TextInput {
         id: field
 
+        activeFocusOnTab: true
         anchors.fill: parent
         anchors.leftMargin: Skein.spaceS
         anchors.rightMargin: Skein.spaceS

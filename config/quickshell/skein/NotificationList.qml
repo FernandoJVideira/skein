@@ -72,7 +72,7 @@ Column {
       spacing: Skein.spaceS
 
       SmallButton {
-        text: Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a) + (root.compact ? "" : "  Do Not Disturb")
+        text: Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a) + (root.compact ? "" : "  Do not disturb")
         highlighted: Skein.silenced
         onClicked: Skein.silenced = !Skein.silenced
       }
@@ -140,6 +140,10 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             onClicked: root.activate(card.modelData)
+          }
+
+          FocusRing {
+            onTriggered: root.activate(card.modelData)
           }
 
           Row {
@@ -214,6 +218,11 @@ Column {
                 anchors.fill: parent
                 anchors.margins: -6
                 onClicked: card.modelData.dismiss()
+              }
+
+              FocusRing {
+                anchors.margins: -6
+                onTriggered: card.modelData.dismiss()
               }
             }
           }

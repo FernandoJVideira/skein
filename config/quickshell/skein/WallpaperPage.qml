@@ -28,7 +28,7 @@ SettingsPage {
     root.all = root.all.map(w => Object.assign({}, w, {
         current: w.key === wallpaper.key
       }));
-    Quickshell.execDetached([`${scripts}/skein-theme-bg-set`, wallpaper.key]);
+    root.backend.run("skein-theme-bg-set", [wallpaper.key]);
   }
 
   Component.onCompleted: {
@@ -138,6 +138,11 @@ SettingsPage {
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onClicked: root.choose(thumb.wallpaper)
+    }
+
+    FocusRing {
+      anchors.margins: -3
+      onTriggered: root.choose(thumb.wallpaper)
     }
   }
 
@@ -277,11 +282,11 @@ SettingsPage {
     Repeater {
       model: [
         {
-          text: "Add Wallpapers…",
+          text: "Add wallpapers…",
           add: true
         },
         {
-          text: "Open Folder",
+          text: "Open folder",
           add: false
         }
       ]

@@ -3,11 +3,13 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import "SearchRank.js" as Rank
+import "SettingsIndex.js" as Index
 
 // Settings window in the Skein Search style: a pill search field, your account and the pages in
 // named groups (the selected one filled), and the page on the right.
 // A transparent full-screen layer catches clicks outside the window, and Escape closes it.
-//   qs -c skein ipc call settings toggle|open|close|page <name>
+//   qs -c skein ipc call settings toggle|open|close|page <name>|row <page> <section> <label>
 Scope {
   id: root
 
@@ -17,27 +19,22 @@ Scope {
   property string query: ""
 
   // A page with a parent is not in the sidebar: its parent's row is the highlighted one, and holds its search words
+  // Labels and search words come from SettingsIndex.js, which the search window reads too
   readonly property var pages: [
     {
       key: "network",
-      label: "Network",
       group: "Connections",
-      glyph: Skein.glyph(0xf1eb),
-      keywords: "wifi internet ethernet dns speed test ping repair restart turn on again"
+      glyph: Skein.glyph(0xf1eb)
     },
     {
       key: "bluetooth",
-      label: "Bluetooth",
       group: "Connections",
-      glyph: Skein.glyph(0xf00af),
-      keywords: "devices pair headphones repair restart turn on again"
+      glyph: Skein.glyph(0xf00af)
     },
     {
       key: "appearance",
-      label: "Appearance",
       group: "Desktop",
-      glyph: Skein.glyph(0xf1fc),
-      keywords: "theme style wallpaper background picture image folder fill fit text size font terminal colors reduce motion animation liquid glass install update remove"
+      glyph: Skein.glyph(0xf1fc)
     },
     {
       key: "wallpaper",
@@ -48,105 +45,197 @@ Scope {
     },
     {
       key: "menubar",
-      label: "Menu Bar & Dock",
       group: "Desktop",
-      glyph: Skein.glyph(0xf035c),
-      keywords: "top bar control center notification center clock tray cpu battery indicators weather menu entries custom items dock launcher pinned apps magnification auto hide taskbar running icon pack"
+      glyph: Skein.glyph(0xf035c)
     },
     {
       key: "dock",
-      label: "Menu Bar & Dock",
       group: "Desktop",
       glyph: Skein.glyph(0xf035c),
       parent: "menubar"
     },
     {
       key: "windows",
-      label: "Windows",
       group: "Desktop",
-      glyph: Skein.glyph(0xf2d0),
-      keywords: "tiling layout gaps square dwindle scrolling hyprland"
+      glyph: Skein.glyph(0xf2d0)
     },
     {
       key: "notifications",
-      label: "Notifications",
       group: "Desktop",
-      glyph: Skein.glyph(0xf0f3),
-      keywords: "silence sound do not disturb alerts"
+      glyph: Skein.glyph(0xf0f3)
     },
     {
       key: "display",
-      label: "Display",
       group: "Devices",
-      glyph: Skein.glyph(0xf0379),
-      keywords: "brightness scale resolution refresh rate arrangement monitor nightlight night light laptop screen mirror same picture screen sharing share picker"
+      glyph: Skein.glyph(0xf0379)
     },
     {
       key: "audio",
-      label: "Sound",
       group: "Devices",
-      glyph: Skein.glyph(0xf028),
-      keywords: "audio volume output input microphone speaker mute repair restart pipewire"
+      glyph: Skein.glyph(0xf028)
     },
     {
       key: "input",
-      label: "Input",
       group: "Devices",
-      glyph: Skein.glyph(0xf11c),
-      keywords: "keyboard layout touchpad touchscreen mouse caps lock super compose"
+      glyph: Skein.glyph(0xf11c)
     },
     {
       key: "power",
-      label: "Power & Lock",
       group: "Devices",
-      glyph: Skein.glyph(0xf0e7),
-      keywords: "battery profile lock screensaver sleep idle away logo text picture"
+      glyph: Skein.glyph(0xf0e7)
     },
     {
       key: "apps",
-      label: "Apps",
       group: "Apps",
-      glyph: Skein.glyph(0xf009),
-      keywords: "default browser terminal editor install remove flathub flatpak system packages web apps webapp tui shell zsh bash vim"
+      glyph: Skein.glyph(0xf009)
     },
     {
       key: "agents",
-      label: "Agents",
       group: "Apps",
-      glyph: Skein.glyph(0xf06a9),
-      keywords: "claude codex opencode ai limits usage tokens default agent crash"
+      glyph: Skein.glyph(0xf06a9)
     },
     {
       key: "users",
-      label: "Users & Security",
       group: "System",
-      glyph: Skein.glyph(0xf0c0),
-      keywords: "accounts avatar password administrator fingerprint fido2 security key disk drive encryption"
+      glyph: Skein.glyph(0xf0c0)
     },
     {
       key: "system",
-      label: "System",
       group: "System",
-      glyph: Skein.glyph(0xf013),
-      keywords: "software updates time zone timezone about computer os version hardware name memory storage help learn skein hyprland zsh bash neovim tmux"
+      glyph: Skein.glyph(0xf013)
     },
     {
       key: "advanced",
-      label: "Advanced",
       group: "System",
-      glyph: Skein.glyph(0xf0ad),
-      keywords: "config files edit restore restart hyprland keybindings keyboard shortcuts hypridle hyprsunset night light menu bar quickshell xcompose compose key tmux plymouth start-up screen menu entries"
+      glyph: Skein.glyph(0xf0ad)
     }
-  ]
+  ].map(p => {
+    const named = Index.pages.find(n => n.page === p.key);
+    return named ? Object.assign(p, {
+      label: named.label,
+      keywords: named.words
+    }) : p;
+  })
   readonly property var oldNames: ({
       defaults: "apps",
       about: "system"
     })
 
-  readonly property var visiblePages: {
-    const q = query.trim().toLowerCase();
-    return pages.filter(p => !p.parent && (q === "" || p.label.toLowerCase().includes(q) || p.keywords.includes(q)));
+  readonly property var visiblePages: pages.filter(p => !p.parent && Rank.matchClass(p.label, p.keywords, query) >= 0)
+  // Single rows that match, listed under the pages, best first
+  readonly property var rowHits: {
+    if (query.trim() === "") {
+      return [];
+    }
+    const shown = Index.entries.filter(e => e.needs === "" || (e.needs === "ai" ? Skein.ai : Skein.tools.includes(e.needs)));
+    // Class by class, not sort(): QML's does not keep the order of equals
+    return [0, 1, 2].reduce((rows, best) => rows.concat(shown.filter(e => Rank.matchClass(e.label, e.words, query) === best)), []).slice(0, 12);
   }
+  // The best page or row. A page wins a tie only by its name (classes 0 and 1), not by its keywords
+  readonly property int bestChoice: {
+    const classes = visiblePages.map(p => Rank.matchClass(p.label, p.keywords, query));
+    const best = Math.min(...classes);
+    if (rowHits.length === 0) {
+      return Math.max(0, classes.indexOf(best));
+    }
+    const row = Rank.matchClass(rowHits[0].label, rowHits[0].words, query);
+    return best < row || (best === row && best < 2) ? classes.indexOf(best) : visiblePages.length;
+  }
+  property int picked: -1 // chosen with the arrows; -1 until then
+  onQueryChanged: picked = -1
+  readonly property int selection: picked >= 0 ? picked : bestChoice // among visiblePages, then rowHits, while searching
+
+  // What the keyboard chose in the search field; with nothing typed it walks the pages
+  function step(direction: int): void {
+    if (query.trim() === "") {
+      const at = visiblePages.findIndex(p => p.key === sidebarKey);
+      page = visiblePages[Math.max(0, Math.min(visiblePages.length - 1, at + direction))].key;
+    } else {
+      picked = Math.max(0, Math.min(visiblePages.length + rowHits.length - 1, selection + direction));
+    }
+  }
+
+  function openChoice(): void {
+    if (selection < visiblePages.length) {
+      page = visiblePages[selection].key;
+    } else {
+      const hit = rowHits[selection - visiblePages.length];
+      if (hit) {
+        openRow(hit.page, hit.section, hit.label);
+      }
+    }
+  }
+
+  // The row asked for, until it shows up or two seconds pass
+  property var wanted: null
+
+  function openRow(name: string, section: string, label: string): void {
+    const key = oldNames[name] ?? name;
+    wanted = null;
+    open(key);
+    if (page === key) {
+      wanted = {
+        section: section,
+        label: label,
+        tries: 20
+      };
+    }
+  }
+
+  readonly property var failureNames: ({
+      "skein-caps-key": "the Caps Lock key",
+      "skein-toggle-touchpad": "the touchpad",
+      "skein-toggle-touchscreen": "the touchscreen",
+      "skein-default-browser": "the default browser",
+      "skein-default-terminal": "the default terminal",
+      "skein-default-editor": "the default editor",
+      "skein-default-agent": "the coding agent",
+      "skein-toggle-crash-capture": "crash capture",
+      "agents/skein-agents-setup": "the Claude Code limits",
+      "skein-toggle-update-check": "the update check",
+      "skein-toggle-weather-check": "the weather check",
+      "skein-ai": "the AI integration",
+      "skein-menubar": "the menu bar",
+      "skein-restart-hypridle": "idle locking",
+      "skein-restart-hyprsunset": "Night light",
+      "skein-restart-bar": "the menu bar",
+      "skein-restart-xcompose": "the Compose key",
+      "skein-user-admin": "the administrator right",
+      "skein-user-fullname": "the full name",
+      "skein-user-delete": "the account",
+      "skein-theme-bg-set": "the wallpaper",
+      "skein-wallpaper-fit": "the wallpaper fill",
+      "skein-display-text-size": "the text size",
+      "skein-font-set": "the terminal font",
+      "skein-reduce-motion": "Reduce motion",
+      "skein-glass": "Liquid Glass",
+      "skein-monitors-set": "the displays",
+      "skein-hyprland-monitor-scaling": "the scale",
+      "skein-share-picker": "the screen sharing picker",
+      "skein-network-dns": "the DNS servers",
+      "skein-restart-pipewire": "sound",
+      "skein-restart-bluetooth": "Bluetooth",
+      "skein-restart-wifi": "Wi-Fi"
+    })
+  property string failure: ""
+
+  function finished(script: string, code: int): void {
+    if (code === 0) {
+      failure = "";
+      return;
+    }
+    // 126: the password window was dismissed; 130: cancelled in a terminal
+    failure = code === 126 || code === 130 ? "Not changed" : `Could not change ${failureNames[script] ?? "that setting"}`;
+    failureTimer.restart();
+  }
+
+  Timer {
+    id: failureTimer
+
+    interval: 8000
+    onTriggered: root.failure = ""
+  }
+
   readonly property var currentPage: pages.find(p => p.key === page)
   readonly property string pageTitle: currentPage?.label ?? ""
   readonly property string sidebarKey: currentPage?.parent ?? page
@@ -186,6 +275,7 @@ Scope {
   // Run a skein command and re-read the state as soon as it has finished
   function run(script: string, args: var): void {
     const process = runner.createObject(root, {
+      script: script,
       command: [`${Skein.skeinPath}/libexec/${script}`, ...(args ?? [])]
     });
     process.running = true;
@@ -206,7 +296,10 @@ Scope {
     id: runner
 
     Process {
-      onExited: {
+      property string script: ""
+
+      onExited: code => {
+        root.finished(script, code);
         root.refreshState();
         destroy();
       }
@@ -265,6 +358,9 @@ Scope {
   onActiveChanged: if (active) {
     Skein.refreshTools();
     refresh();
+  } else {
+    wanted = null;
+    failure = "";
   }
 
   Process {
@@ -316,6 +412,11 @@ Scope {
     function page(name: string): void {
       root.open(name);
     }
+
+    // Open on one row, as SettingsIndex.js names it; a row that is not there leaves the page open
+    function row(page: string, section: string, label: string): void {
+      root.openRow(page, section, label);
+    }
   }
 
   PanelWindow {
@@ -351,7 +452,113 @@ Scope {
       focus: true
 
 
+      readonly property Item focused: Window.activeFocusItem
+
+      onFocusedChanged: {
+        // A row that is rebuilt takes the keyboard with it, and Esc would no longer arrive
+        if (root.active && (focused === null || focused === window.parent)) {
+          window.forceActiveFocus();
+        } else if (focused && pageLoader.item && inside(focused, pageLoader.item)) {
+          reveal(focused);
+        }
+      }
+
+      function inside(item: Item, ancestor: Item): bool {
+        for (let at = item; at; at = at.parent) {
+          if (at === ancestor) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // Scrolls the page until the item is visible
+      function reveal(item: Item): void {
+        const page = pageLoader.item;
+        const top = item.mapToItem(page.contentItem, 0, 0).y;
+        const bottom = top + item.height + Skein.spaceM;
+        const max = Math.max(0, page.contentHeight - page.height);
+        page.contentY = Math.max(0, Math.min(max, top - Skein.spaceM, Math.max(page.contentY, bottom - page.height)));
+      }
+
+      function findRow(item: Item, section: string): Item {
+        const title = item.title !== undefined && item.rows !== undefined ? item.title : section;
+        if (item.visible && item.label === root.wanted.label && (root.wanted.section === "" || title === root.wanted.section)) {
+          return item;
+        }
+        for (const child of item.children) {
+          const found = findRow(child, title);
+          if (found) {
+            return found;
+          }
+        }
+        return null;
+      }
+
+      function firstStop(item: Item): Item {
+        if (item.activeFocusOnTab && item.visible && item.enabled) {
+          return item;
+        }
+        for (const child of item.children) {
+          const found = firstStop(child);
+          if (found) {
+            return found;
+          }
+        }
+        return null;
+      }
+
+      Timer {
+        interval: 100
+        repeat: true
+        running: root.wanted !== null
+        onTriggered: {
+          const page = pageLoader.item;
+          let row = page ? window.findRow(page.contentItem, "") : null;
+          if (!row || row.height <= 0) {
+            if (--root.wanted.tries <= 0) {
+              root.wanted = null;
+            }
+            return;
+          }
+          // A ComboRow holds the row that shows its label, and a column takes no overlay
+          row = Array.from(row.children).find(child => child.label === root.wanted.label) ?? row;
+          root.wanted = null;
+          window.firstStop(row)?.forceActiveFocus(Qt.TabFocusReason);
+          window.reveal(row);
+          mark.createObject(row);
+        }
+      }
+
+      Component {
+        id: mark
+
+        Rectangle {
+          id: flash
+
+          anchors.fill: parent
+          color: Skein.selected
+
+          Timer {
+            interval: 1500
+            running: true
+            onTriggered: flash.destroy()
+          }
+        }
+      }
+
       Keys.onEscapePressed: dropdown.owner ? dropdown.close() : root.close()
+      Keys.onPressed: event => {
+        if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+          searchInput.forceActiveFocus();
+          searchInput.selectAll();
+        } else if ((event.key === Qt.Key_Up || event.key === Qt.Key_Down) && focused && !(focused instanceof TextInput) && (focused === window || focused.activeFocusOnTab)) {
+          focused.nextItemInFocusChain(event.key === Qt.Key_Down)?.forceActiveFocus(Qt.TabFocusReason);
+        } else {
+          return;
+        }
+        event.accepted = true;
+      }
 
       MouseArea {
         anchors.fill: parent
@@ -393,6 +600,7 @@ Scope {
         function onActiveChanged(): void {
           if (root.active) {
             openAnimation.restart();
+            Qt.callLater(searchInput.forceActiveFocus);
           }
         }
       }
@@ -460,10 +668,11 @@ Scope {
             font.family: Skein.fontFamily
             font.pointSize: Skein.textBody
             text: root.query
+            activeFocusOnTab: true
             onTextChanged: root.query = text
-            onAccepted: if (root.visiblePages.length > 0) {
-              root.page = root.visiblePages[0].key;
-            }
+            onAccepted: root.openChoice()
+            Keys.onUpPressed: root.step(-1)
+            Keys.onDownPressed: root.step(1)
             Keys.onEscapePressed: event => {
               if (text !== "") {
                 text = "";
@@ -545,6 +754,10 @@ Scope {
             hoverEnabled: true
             onClicked: root.page = "users"
           }
+
+          FocusRing {
+            onTriggered: root.page = "users"
+          }
         }
 
         Flickable {
@@ -560,7 +773,8 @@ Scope {
           boundsBehavior: Flickable.StopAtBounds
 
           function reveal(): void {
-            const row = pageRepeater.itemAt(root.visiblePages.findIndex(p => p.key === root.sidebarKey));
+            const pages = root.visiblePages.length;
+            const row = root.query.trim() === "" ? pageRepeater.itemAt(root.visiblePages.findIndex(p => p.key === root.sidebarKey)) : (root.selection < pages ? pageRepeater.itemAt(root.selection) : hitRepeater.itemAt(root.selection - pages));
             if (row && height > 0) {
               contentY = Math.max(0, Math.min(row.y, Math.max(contentY, row.y + row.height - height)));
             }
@@ -573,6 +787,10 @@ Scope {
             target: root
 
             function onPageChanged(): void {
+              Qt.callLater(pageScroll.reveal);
+            }
+
+            function onSelectionChanged(): void {
               Qt.callLater(pageScroll.reveal);
             }
 
@@ -621,7 +839,7 @@ Scope {
                   width: parent.width
                   height: Math.round(32 * Skein.textScale)
                   radius: Skein.radiusInner
-                  color: root.sidebarKey === entry.modelData.key ? Skein.selected : (rowMouse.containsMouse ? Skein.hover : "transparent")
+                  color: (root.query.trim() === "" ? root.sidebarKey === entry.modelData.key : root.selection === entry.index) ? Skein.selected : (rowMouse.containsMouse ? Skein.hover : "transparent")
 
                   // Plain glyph in the same Nerd Font the launcher categories use, no badge behind it
                   Text {
@@ -661,8 +879,60 @@ Scope {
               }
             }
 
+            Repeater {
+              id: hitRepeater
+
+              model: root.rowHits
+
+              Rectangle {
+                id: hit
+
+                required property var modelData
+                required property int index
+
+                width: pageList.width
+                height: Math.round(40 * Skein.textScale)
+                radius: Skein.radiusInner
+                color: root.selection === root.visiblePages.length + index ? Skein.selected : (hitMouse.containsMouse ? Skein.hover : "transparent")
+
+                Column {
+                  anchors.left: parent.left
+                  anchors.leftMargin: 14
+                  anchors.right: parent.right
+                  anchors.rightMargin: Skein.spaceS
+                  anchors.verticalCenter: parent.verticalCenter
+
+                  Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: hit.modelData.label
+                    color: Skein.foreground
+                    font.family: Skein.fontFamily
+                    font.pointSize: Skein.textBody
+                  }
+
+                  Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: [root.pages.find(p => p.key === hit.modelData.page)?.label, hit.modelData.section].filter(part => part).join(" · ")
+                    color: Skein.muted
+                    font.family: Skein.fontFamily
+                    font.pointSize: Skein.textSmall
+                  }
+                }
+
+                MouseArea {
+                  id: hitMouse
+
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  onClicked: root.openRow(hit.modelData.page, hit.modelData.section, hit.modelData.label)
+                }
+              }
+            }
+
             Text {
-              visible: root.visiblePages.length === 0
+              visible: root.visiblePages.length === 0 && root.rowHits.length === 0
               topPadding: Skein.spaceS
               leftPadding: Skein.spaceS
               text: "No results"
@@ -739,6 +1009,8 @@ Scope {
         property real anchorX: 0
         property real anchorY: 0
         property real anchorWidth: 0
+        property int index: 0 // the option under the keyboard
+        property Item previous: null // had the keyboard when the list opened
 
         anchors.fill: parent
         visible: owner !== null
@@ -747,8 +1019,50 @@ Scope {
         function close(): void {
           if (owner) {
             owner.open = false;
+            previous?.forceActiveFocus(Qt.TabFocusReason);
           }
           owner = null;
+          previous = null;
+        }
+
+        function choose(value: string): void {
+          const chosenBy = owner;
+          close();
+          chosenBy.chosen(value);
+        }
+
+        Item {
+          id: keyList
+
+          Keys.onPressed: event => {
+            const count = dropdown.options.length;
+            const letter = event.text.trim().toLowerCase();
+            if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+              dropdown.index = Math.max(0, Math.min(count - 1, dropdown.index + (event.key === Qt.Key_Up ? -1 : 1)));
+            } else if (event.key === Qt.Key_Home) {
+              dropdown.index = 0;
+            } else if (event.key === Qt.Key_End) {
+              dropdown.index = count - 1;
+            } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+              if (!event.isAutoRepeat && count > 0) {
+                dropdown.choose(dropdown.options[dropdown.index].value);
+              }
+            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+              dropdown.close();
+            } else if (letter !== "") {
+              // The next option that starts with the letter
+              for (let i = 1; i <= count; i++) {
+                const at = (dropdown.index + i) % count;
+                if (dropdown.options[at].label.toLowerCase().startsWith(letter)) {
+                  dropdown.index = at;
+                  break;
+                }
+              }
+            } else {
+              return;
+            }
+            event.accepted = true;
+          }
         }
 
         Connections {
@@ -764,7 +1078,10 @@ Scope {
             dropdown.anchorWidth = anchor.width;
             dropdown.options = options;
             dropdown.current = current;
+            dropdown.index = Math.max(0, options.findIndex(o => o.value === current));
+            dropdown.previous = window.focused;
             dropdown.owner = owner;
+            keyList.forceActiveFocus();
           }
         }
 
@@ -789,7 +1106,7 @@ Scope {
 
         Rectangle {
           width: Math.max(dropdown.anchorWidth, Math.round(170 * Skein.textScale))
-          height: choices.implicitHeight + 2 * Skein.spaceXs
+          height: Math.min(choices.implicitHeight + 2 * Skein.spaceXs, dropdown.height - 20)
           x: Math.min(dropdown.anchorX + dropdown.anchorWidth - width, dropdown.width - width - 10)
           y: Math.min(dropdown.anchorY, dropdown.height - height - 10)
           radius: Skein.radius
@@ -797,57 +1114,68 @@ Scope {
           border.width: 1
           border.color: Skein.line
 
+          Flickable {
+            id: choiceView
 
-          Column {
-            id: choices
+            anchors.fill: parent
+            anchors.margins: Skein.spaceXs
+            contentHeight: choices.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
-            x: Skein.spaceXs
-            y: Skein.spaceXs
-            width: parent.width - 2 * Skein.spaceXs
+            Connections {
+              target: dropdown
 
-            Repeater {
-              model: dropdown.options
+              function onIndexChanged(): void {
+                const height = Math.round(34 * Skein.textScale);
+                choiceView.contentY = Math.max(0, Math.min(dropdown.index * height, Math.max(choiceView.contentY, (dropdown.index + 1) * height - choiceView.height)));
+              }
+            }
 
-              Rectangle {
-                id: choice
+            Column {
+              id: choices
 
-                required property var modelData
+              width: parent.width
 
-                width: choices.width
-                height: Math.round(34 * Skein.textScale)
-                radius: Skein.radiusInner
-                color: choiceMouse.containsMouse ? Skein.hover : "transparent"
+              Repeater {
+                model: dropdown.options
 
-                Text {
-                  anchors.left: parent.left
-                  anchors.leftMargin: Skein.spaceS
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: choice.modelData.label
-                  color: choice.modelData.value === dropdown.current ? Skein.accent : Skein.foreground
-                  font.family: Skein.fontFamily
-                  font.pointSize: Skein.textBody
-                }
+                Rectangle {
+                  id: choice
 
-                Text {
-                  visible: choice.modelData.value === dropdown.current
-                  anchors.right: parent.right
-                  anchors.rightMargin: Skein.spaceS
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: "✓"
-                  color: Skein.accent
-                  font.pointSize: Skein.textSmall
-                }
+                  required property var modelData
+                  required property int index
 
-                MouseArea {
-                  id: choiceMouse
+                  width: choices.width
+                  height: Math.round(34 * Skein.textScale)
+                  radius: Skein.radiusInner
+                  color: dropdown.index === choice.index ? Skein.hover : "transparent"
 
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  onClicked: {
-                    const owner = dropdown.owner;
-                    const value = choice.modelData.value;
-                    dropdown.close();
-                    owner.chosen(value);
+                  Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Skein.spaceS
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: choice.modelData.label
+                    color: choice.modelData.value === dropdown.current ? Skein.accent : Skein.foreground
+                    font.family: Skein.fontFamily
+                    font.pointSize: Skein.textBody
+                  }
+
+                  Text {
+                    visible: choice.modelData.value === dropdown.current
+                    anchors.right: parent.right
+                    anchors.rightMargin: Skein.spaceS
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "✓"
+                    color: Skein.accent
+                    font.pointSize: Skein.textSmall
+                  }
+
+                  MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onPositionChanged: dropdown.index = choice.index
+                    onClicked: dropdown.choose(choice.modelData.value)
                   }
                 }
               }
@@ -863,6 +1191,34 @@ Scope {
         border.width: 1
         border.color: Skein.line
         z: 10
+      }
+
+      Rectangle {
+        visible: root.failure !== ""
+        anchors.left: sidebar.right
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Skein.spaceM
+        height: failureText.implicitHeight + 2 * Skein.spaceS
+        radius: Skein.radiusInner
+        color: Skein.background
+        border.width: 1
+        border.color: Skein.alert
+        z: 11
+
+        Text {
+          id: failureText
+
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.margins: Skein.spaceM
+          anchors.verticalCenter: parent.verticalCenter
+          wrapMode: Text.WordWrap
+          text: root.failure
+          color: Skein.alert
+          font.family: Skein.fontFamily
+          font.pointSize: Skein.textBody
+        }
       }
 
       Loader {

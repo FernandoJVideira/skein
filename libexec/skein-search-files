@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+# skein-search-files <text>: at most 30 files and folders of your home folder whose name holds the text,
+# NUL-separated, shorter paths first. Exits 127 when fd is not installed.
+
+text=${1-}
+[[ -n $text ]] || exit 0
+command -v fd >/dev/null || exit 127
+
+out=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/skein-files.XXXXXX") || exit 1
+trap 'rm -f "$out"' EXIT
+options=(-0 --ignore-case --fixed-strings --one-file-system --no-ignore -E node_modules -E site-packages)
+[[ $text != */* ]] || options+=(--full-path)
+timeout 3 fd "${options[@]}" -- "$text" "$HOME" >"$out" 2>/dev/null &
+search=$!
+trap 'kill "$search" 2>/dev/null; exit 143' HUP INT TERM
+wait "$search"
+
+LC_ALL=C awk 'BEGIN { RS = ORS = "\0" } { print length($0) "\t" $0 }' "$out" |
+  LC_ALL=C sort -z -n | head -z -n 30 | cut -z -f2-
