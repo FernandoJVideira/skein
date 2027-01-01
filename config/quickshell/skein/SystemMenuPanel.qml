@@ -15,7 +15,8 @@ Panel {
     },
     {
       text: "Settings…",
-      command: "qs -c skein ipc call settings open"
+      command: "qs -c skein ipc call settings open",
+      keys: "Super ,"
     },
     {
       text: "Software update",

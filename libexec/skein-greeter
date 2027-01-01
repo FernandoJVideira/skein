@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 
-# Quickshell login screen on greetd, styled like Omarchy's: skein-greeter [install|sync [--auto]|rollback|status]
+# Quickshell login screen on greetd, styled like Omarchy's: skein-greeter [install|sync [--auto]|upgrade|rollback|status]
 #   install   install greetd and cage, deploy the greeter (default/greeter), make greetd the login manager
 #             (an older one stays installed, just disabled). Takes effect at the next boot.
 #   sync      write the colors, user name, logo and main monitor of the active Skein theme into the
 #             greeter. "--auto" (run on every theme change) does nothing when the greeter isn't installed.
+#   upgrade   give a greetd command that an older "install" wrote the cursor. Any other command stays.
 #   rollback  make the previous login manager the login manager again.
 # cage stretches one window over every monitor, so the greeter lays the screens out itself (shell.qml).
 set -euo pipefail
@@ -18,6 +19,10 @@ source "$SKEIN_PATH/lib/distro.sh"
 old_dm="$DISTRO_OLD_LOGIN_MANAGER"
 
 die() { printf 'skein-greeter: %s\n' "$*" >&2; exit 1; }
+
+session="cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 quickshell -p $dir"
+# The greeter's user can't read your home, so its cursor theme is next to it
+greetd_command="env XCURSOR_THEME=capitaine-cursors XCURSOR_SIZE=24 XCURSOR_PATH=$dir/icons $session"
 
 sync() {
   local colors="$current/theme/colors.toml"
@@ -72,9 +77,11 @@ QtObject {
   readonly property color red: "$(color red '#f7768e')"
 }
 QML
-  # here and not in install, so a login screen that is already installed gets the fonts too
+  # here and not in install, so a login screen that is already installed gets the fonts and the cursor too
   mkdir -p "$dir/fonts"
   cp -f "$SKEIN_PATH"/default/fonts/* "$dir/fonts/"
+  rm -rf "$dir/icons"
+  cp -R "$SKEIN_PATH/default/cursors" "$dir/icons"
   chmod -R a+rX "$dir"
 }
 
@@ -99,7 +106,7 @@ install() {
 vt = 1
 
 [default_session]
-command = "cage -s -- env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 quickshell -p $dir"
+command = "$greetd_command"
 user = "$greeter_user"
 TOML
 
@@ -122,6 +129,14 @@ TOML
   [[ -n $old_dm ]] && sudo systemctl disable "$old_dm.service" 2>/dev/null || true
   sudo systemctl enable --force greetd.service
   echo "greetd is the login manager from the next boot.${old_dm:+ If the login screen does not show up: Ctrl+Alt+F3, log in, skein-greeter rollback.}"
+}
+
+upgrade() {
+  local config=/etc/greetd/config.toml old="command = \"$session\""
+  [[ -f $config && ! -L $config ]] && grep -qxF "$old" "$config" || return 0
+  # first, so that a failed copy keeps the old command and another "upgrade" repairs it
+  "${BASH_SOURCE[0]}" sync --auto
+  sudo sed -i "s|^$old\$|command = \"$greetd_command\"|" "$config"
 }
 
 rollback() {
@@ -147,7 +162,8 @@ sync)
   [[ -d $dir && -O $dir && -w $dir ]] || { [[ ${2:-} == --auto ]] && exit 0; die "the greeter isn't installed (skein-greeter install)"; }
   sync
   ;;
+upgrade) upgrade ;;
 rollback) rollback ;;
 status) status ;;
-*) die "usage: skein-greeter [install|sync [--auto]|rollback|status]" ;;
+*) die "usage: skein-greeter [install|sync [--auto]|upgrade|rollback|status]" ;;
 esac

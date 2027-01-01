@@ -40,7 +40,7 @@ for page in config/quickshell/skein/*Page.qml; do
   sleep 1
 done
 # Panels of items on the bar and off it; check.sh looks for errors in the shell's log
-for panel in menu calendar audio bluetooth capture reminder; do
+for panel in menu calendar controlcenter audio bluetooth capture reminder; do
   timeout 60 qs -c skein ipc call bar panel "$panel" || fail "the panel $panel cannot be asked for"
   sleep 1
 done

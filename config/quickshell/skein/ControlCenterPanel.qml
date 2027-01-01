@@ -6,7 +6,7 @@ import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import "AgentUsage.js" as Usage
 
-// Control Center: the quick switches and sliders from the bar's indicators in one panel.
+// Control Center: the quick switches and sliders from the bar's indicators, one row each.
 Panel {
   id: root
 
@@ -15,7 +15,7 @@ Panel {
   readonly property var sink: Pipewire.defaultAudioSink
   readonly property var wifiDevice: Networking.devices.values.find(device => device.type === DeviceType.Wifi) ?? null
 
-  property var net: ({})
+  property var net: null // no answer from skein-network-info yet
   property bool nightLight: false
   property bool stayAwake: false
   property var monitors: ({
@@ -27,6 +27,9 @@ Panel {
   // Apps that are playing sound, each with its own volume
   readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && n.audio && (n.type & PwNodeType.AudioOutStream) === PwNodeType.AudioOutStream)
   property bool appsOpen: false
+  onStreamsChanged: if (streams.length === 0) {
+    appsOpen = false;
+  }
 
   // Coding agent usage, from the same data as the Agents page
   property var providers: []
@@ -62,11 +65,15 @@ Panel {
     return name ? Quickshell.iconPath(name, true) ?? "" : "";
   }
 
+  // The most the rows may take before they scroll
+  readonly property real room: screen.height - (Skein.barHeight + Skein.barInset + Skein.spaceXs) - Skein.spaceS - 2 * Skein.spaceM
+  property bool sliding: false // a slider is held, so nothing scrolls under the pointer
+
   readonly property string connectedDevice: adapter ? (adapter.devices.values.find(device => device.connected)?.name ?? "") : ""
 
   function openSettings(page: string): void {
     root.open = false;
-    Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings", "page", page]);
+    Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings", ...(page ? ["page", page] : ["open"])]);
   }
 
   // probe() runs again after each toggle, so the same agent is asked at most once a minute
@@ -108,6 +115,7 @@ Panel {
 
   panelWidth: Math.min(Skein.px(372), screen.width - 2 * Skein.spaceS)
   onOpenChanged: if (open) {
+    flick.contentY = 0;
     brightnessLive = -1;
     probe();
   }
@@ -203,22 +211,71 @@ Panel {
     onTriggered: root.probe()
   }
 
-  // A switch tile: glyph, title and a second line; lit with the accent colour when on
-  component Tile: Rectangle {
-    id: tile
+  // Lies on a slider and sees the press without taking it. Under its MouseArea it would see nothing
+  component Hold: Item {
+    anchors.fill: parent
+
+    PointHandler {
+      onActiveChanged: root.sliding = active
+    }
+  }
+
+  component Line: Rectangle {
+    x: Skein.spaceS
+    width: (parent?.width ?? 0) - 2 * Skein.spaceS
+    height: 1
+    color: Skein.line
+  }
+
+  // An icon centred by what is drawn: the font's icons are wider than their advance, each by another amount
+  component Glyph: Item {
+    id: icon
 
     property string glyph: ""
+    property bool small: false // for a glyph drawn wider than the others
+
+    width: Skein.px(20)
+    height: drawn.implicitHeight
+
+    Text {
+      id: drawn
+
+      x: (icon.width - ink.tightBoundingRect.width) / 2 - ink.tightBoundingRect.x
+      text: icon.glyph
+      color: Skein.foreground
+      font.family: Skein.monoFamily
+      font.pointSize: icon.small ? Skein.textBody : Skein.textTitle
+    }
+
+    TextMetrics {
+      id: ink
+
+      font: drawn.font
+      text: drawn.text
+    }
+  }
+
+  // A row that can be clicked: glyph, name, optional second line, and a note or a switch at the right
+  component Entry: Rectangle {
+    id: entry
+
+    property string glyph: ""
+    property bool smallGlyph: false
     property string title: ""
     property string subtitle: ""
-    property bool active: false
+    property bool twoLine: false // keeps the height while the second line is still empty
+    property string note: ""
+    property bool switchable: false
+    property bool checked: false
+    property bool usable: true
 
     signal clicked
-    signal rightClicked
+    signal toggled(bool value)
 
-    width: (parent.width - parent.spacing) / 2
-    height: Skein.px(58)
+    width: parent?.width ?? 0
+    height: Skein.px(twoLine ? 46 : 30)
     radius: Skein.radiusInner
-    color: active ? Skein.accent : (tileMouse.containsMouse ? Skein.hover : Skein.card)
+    color: entryMouse.containsMouse ? Skein.hover : "transparent"
 
     Behavior on color {
       ColorAnimation {
@@ -226,440 +283,408 @@ Panel {
         easing.type: Skein.easing
       }
     }
-    border.width: 1
-    border.color: active ? Skein.accent : Skein.line
 
-    Text {
-      id: disc
+    MouseArea {
+      id: entryMouse
 
-      anchors.left: parent.left
-      anchors.leftMargin: 10
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: entry.clicked()
+    }
+
+    Glyph {
+      id: entryGlyph
+
+      x: Skein.spaceS
       anchors.verticalCenter: parent.verticalCenter
-      width: Skein.px(36)
-      horizontalAlignment: Text.AlignHCenter
-      text: tile.glyph
-      color: tile.active ? Skein.accentText : Skein.foreground
-      font.family: Skein.fontFamily
-      font.pointSize: Skein.textTitle
+      width: entry.glyph ? Skein.px(20) : 0
+      glyph: entry.glyph
+      small: entry.smallGlyph
     }
 
     Column {
-      anchors.left: disc.right
-      anchors.leftMargin: 10
-      anchors.right: parent.right
-      anchors.rightMargin: 8
+      anchors.left: entryGlyph.right
+      anchors.leftMargin: entry.glyph ? Skein.spaceM : 0
+      anchors.right: noteText.left
+      anchors.rightMargin: Skein.spaceS
       anchors.verticalCenter: parent.verticalCenter
       spacing: 1
 
       Text {
         width: parent.width
         elide: Text.ElideRight
-        text: tile.title
-        color: tile.active ? Skein.accentText : Skein.foreground
+        text: entry.title
+        textFormat: Text.PlainText
+        color: Skein.foreground
         font.family: Skein.fontFamily
         font.pointSize: Skein.textBody
-        font.weight: Font.Medium
       }
 
       Text {
+        visible: entry.twoLine
         width: parent.width
         elide: Text.ElideRight
-        text: tile.subtitle
-        color: tile.active ? Skein.accentText : Skein.muted
+        text: entry.subtitle
+        textFormat: Text.PlainText
+        color: Skein.muted
         font.family: Skein.fontFamily
         font.pointSize: Skein.textSmall
       }
     }
 
-    MouseArea {
-      id: tileMouse
-
-      anchors.fill: parent
-      hoverEnabled: true
-      acceptedButtons: Qt.LeftButton | Qt.RightButton
-      cursorShape: Qt.PointingHandCursor
-      onClicked: mouse => mouse.button === Qt.RightButton ? tile.rightClicked() : tile.clicked()
-    }
-  }
-
-  // A card with a heading and a slider
-  component SliderCard: Rectangle {
-    id: card
-
-    property string title: ""
-    property string glyph: ""
-    property real value: 0
-    property string valueText: ""
-
-    property bool chevron: false
-    property bool expanded: false
-
-    signal moved(real value)
-    signal glyphClicked
-    signal chevronClicked
-
-    width: parent.width
-    height: Skein.px(64)
-    radius: Skein.radiusInner
-    color: Skein.card
-    border.width: 1
-    border.color: Skein.line
-
     Text {
-      x: 14
-      y: 9
-      text: card.title
-      color: Skein.foreground
-      font.family: Skein.fontFamily
-      font.pointSize: Skein.textBody
-      font.weight: Font.Medium
-    }
+      id: noteText
 
-    Text {
-      anchors.right: parent.right
-      anchors.rightMargin: card.chevron ? 14 + Skein.px(26) : 14
-      y: 10
-      text: card.valueText
+      anchors.right: entry.switchable ? entrySwitch.left : parent.right
+      anchors.rightMargin: entry.switchable ? 0 : Skein.spaceS
+      anchors.verticalCenter: parent.verticalCenter
+      text: entry.note
       color: Skein.muted
-      font.family: Skein.fontFamily
+      font.family: Skein.monoFamily
       font.pointSize: Skein.textSmall
     }
 
-    // Opens the list of apps below
-    SmallButton {
-      visible: card.chevron
+    Toggle {
+      id: entrySwitch
+
+      visible: entry.switchable
       anchors.right: parent.right
-      anchors.rightMargin: 10
-      y: 6
-      width: Skein.px(26)
-      height: Skein.px(22)
-      text: card.expanded ? "▴" : "▾"
-      highlighted: card.expanded
-      onClicked: card.chevronClicked()
+      anchors.rightMargin: Skein.spaceS
+      anchors.verticalCenter: parent.verticalCenter
+      checked: entry.checked
+      usable: entry.usable
+      opacity: usable ? 1 : 0.4
+      onToggled: value => entry.toggled(value)
     }
+  }
 
-    // Fixed box with the glyph centred in it, so the slider lines up with the icon itself
-    Text {
-      id: icon
+  // Glyph, thin slider and value; the value has a fixed width so that all sliders are as long
+  component SliderLine: Item {
+    id: line
 
-      x: 14
-      anchors.bottom: parent.bottom
-      anchors.bottomMargin: 10
-      width: Skein.px(24)
-      height: Skein.px(24)
-      horizontalAlignment: Text.AlignHCenter
-      verticalAlignment: Text.AlignVCenter
-      text: card.glyph
-      color: Skein.foreground
-      font.family: Skein.monoFamily
-      font.pointSize: Skein.textTitle
+    property string glyph: ""
+    property real value: 0
+    property string valueText: ""
+    property bool clickable: false // the glyph does something
+
+    signal moved(real value)
+    signal glyphClicked
+
+    width: parent.width
+    height: Skein.px(28)
+
+    Glyph {
+      id: lineGlyph
+
+      x: Skein.spaceS
+      anchors.verticalCenter: parent.verticalCenter
+      glyph: line.glyph
 
       MouseArea {
         anchors.fill: parent
-        anchors.margins: -6
-        onClicked: card.glyphClicked()
+        anchors.margins: -Skein.spaceS
+        cursorShape: line.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: line.glyphClicked()
       }
     }
 
     PanelSlider {
-      anchors.left: icon.right
-      anchors.leftMargin: 10
-      anchors.right: parent.right
-      anchors.rightMargin: 14
-      anchors.verticalCenter: icon.verticalCenter
-      value: card.value
-      onMoved: v => card.moved(v)
+      anchors.left: lineGlyph.right
+      anchors.leftMargin: Skein.spaceM
+      anchors.right: lineValue.left
+      anchors.rightMargin: Skein.spaceS
+      anchors.verticalCenter: parent.verticalCenter
+      value: line.value
+      onMoved: v => line.moved(v)
+
+      Hold {}
     }
-  }
-
-  Row {
-    width: parent.width
-    spacing: 8
-
-    Tile {
-      glyph: root.wifiDevice ? Skein.glyph(0xf1eb) : Skein.glyph(0xf0002)
-      title: root.wifiDevice ? "Wi-Fi" : "Network"
-      subtitle: {
-        if (root.wifiDevice && !Networking.wifiEnabled) {
-          return "Off";
-        }
-        return root.net.connection || (root.net.iface ? "Connected" : "Not connected");
-      }
-      active: root.wifiDevice ? Networking.wifiEnabled : !!root.net.iface
-      onClicked: {
-        if (root.wifiDevice && Networking.wifiHardwareEnabled) {
-          Networking.wifiEnabled = !Networking.wifiEnabled;
-        } else {
-          root.openSettings("network");
-        }
-      }
-      onRightClicked: root.openSettings("network")
-    }
-
-    Tile {
-      visible: root.adapter !== null
-      glyph: root.adapter?.enabled ? Skein.glyph(0xf00af) : Skein.glyph(0xf00b2)
-      title: "Bluetooth"
-      subtitle: !root.adapter?.enabled ? "Off" : (root.connectedDevice || "On")
-      active: root.adapter?.enabled ?? false
-      onClicked: root.adapter.enabled = !root.adapter.enabled
-      onRightClicked: root.openSettings("bluetooth")
-    }
-  }
-
-  Row {
-    width: parent.width
-    spacing: 8
-
-    Tile {
-      glyph: Skein.silenced ? Skein.glyph(0xf009b) : Skein.glyph(0xf009a)
-      title: "Do Not Disturb"
-      subtitle: Skein.silenced ? "On" : "Off"
-      active: Skein.silenced
-      onClicked: Skein.silenced = !Skein.silenced
-    }
-
-    Tile {
-      glyph: Skein.glyph(0xf050e)
-      title: "Night Light"
-      subtitle: root.nightLight ? "On" : "Off"
-      active: root.nightLight
-      onClicked: {
-        root.nightLight = !root.nightLight;
-        root.toggleScript("skein-toggle-nightlight");
-      }
-    }
-  }
-
-  Row {
-    width: parent.width
-    spacing: 8
-
-    Tile {
-      glyph: Skein.glyph(0xf0176)
-      title: "Stay Awake"
-      subtitle: root.stayAwake ? "No idle lock" : "Locks when idle"
-      active: root.stayAwake
-      onClicked: {
-        root.stayAwake = !root.stayAwake;
-        root.toggleScript("skein-toggle-idle");
-      }
-    }
-
-    Tile {
-      glyph: Skein.glyph(0xf0e4)
-      title: "Dock"
-      subtitle: DockConfig.enabled ? "On" : "Off"
-      active: DockConfig.enabled
-      onClicked: DockConfig.set("enabled", !DockConfig.enabled)
-      onRightClicked: root.openSettings("dock")
-    }
-  }
-
-  SliderCard {
-    visible: root.hasBrightness
-    title: "Display"
-    glyph: Skein.glyph(0xf00df)
-    value: (root.brightnessLive >= 0 ? root.brightnessLive : (root.monitors.brightness ?? 0)) / 100
-    valueText: `${root.brightnessLive >= 0 ? root.brightnessLive : (root.monitors.brightness ?? 0)}%`
-    onMoved: v => {
-      root.brightnessLive = Math.max(1, Math.min(100, Math.round(v * 100)));
-      if (!brightnessProc.running) {
-        brightnessProc.command = [`${root.scripts}/skein-brightness-display`, "--no-osd", "--monitor", root.monitors.focused, `${root.brightnessLive}%`];
-        brightnessProc.running = true;
-      }
-    }
-  }
-
-  SliderCard {
-    visible: root.sink !== null
-    title: "Sound"
-    glyph: root.sink?.audio?.muted ? Skein.glyph(0xeee8) : Skein.glyph(0xf028)
-    value: root.sink?.audio?.volume ?? 0
-    valueText: root.sink?.audio?.muted ? "Muted" : `${Math.round((root.sink?.audio?.volume ?? 0) * 100)}%`
-    chevron: true
-    expanded: root.appsOpen
-    onChevronClicked: root.appsOpen = !root.appsOpen
-    onMoved: v => {
-      if (root.sink?.audio) {
-        root.sink.audio.volume = v;
-      }
-    }
-    onGlyphClicked: {
-      if (root.sink?.audio) {
-        root.sink.audio.muted = !root.sink.audio.muted;
-      }
-    }
-  }
-
-  // Volume per app: one slider for each program that is playing sound
-  Rectangle {
-    visible: root.appsOpen
-    width: parent.width
-    height: root.streams.length === 0 ? Skein.px(46) : Math.min(appList.implicitHeight + 24, Skein.px(250))
-    radius: Skein.radiusInner
-    color: Skein.card
-    border.width: 1
-    border.color: Skein.line
-    clip: true
 
     Text {
-      visible: root.streams.length === 0
-      anchors.centerIn: parent
-      text: "No app is playing sound"
-      color: Skein.muted
-      font.family: Skein.fontFamily
-      font.pointSize: Skein.textBody
-    }
+      id: lineValue
 
-    Flickable {
-      anchors.fill: parent
-      anchors.margins: 8
-      topMargin: 4
-      bottomMargin: 4
-      contentHeight: appList.implicitHeight
-      clip: true
-      boundsBehavior: Flickable.StopAtBounds
+      anchors.right: parent.right
+      anchors.rightMargin: Skein.spaceS
+      anchors.verticalCenter: parent.verticalCenter
+      width: Skein.px(44)
+      horizontalAlignment: Text.AlignRight
+      text: line.valueText
+      color: Skein.muted
+      font.family: Skein.monoFamily
+      font.pointSize: Skein.textSmall
+    }
+  }
+
+  Flickable {
+    id: flick
+
+    width: parent.width
+    height: Math.min(list.implicitHeight, root.room)
+    contentHeight: list.implicitHeight
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    interactive: !root.sliding
+
+    Column {
+      id: list
+
+      width: parent.width
+      spacing: Skein.spaceS
+
+      Entry {
+        glyph: root.wifiDevice ? Skein.glyph(0xf1eb) : Skein.glyph(0xf0002)
+        smallGlyph: root.wifiDevice !== null
+        title: root.wifiDevice ? "Wi-Fi" : "Network"
+        twoLine: true
+        subtitle: {
+          if (root.wifiDevice && !Networking.wifiEnabled) {
+            return "Off";
+          }
+          return root.net ? root.net.connection || (root.net.iface ? "Connected" : "Not connected") : "";
+        }
+        switchable: root.wifiDevice !== null
+        checked: Networking.wifiEnabled
+        usable: Networking.wifiHardwareEnabled
+        onToggled: value => Networking.wifiEnabled = value
+        onClicked: root.openSettings("network")
+      }
+
+      Line {
+        visible: root.adapter !== null
+      }
+
+      Entry {
+        visible: root.adapter !== null
+        glyph: root.adapter?.enabled ? Skein.glyph(0xf00af) : Skein.glyph(0xf00b2)
+        title: "Bluetooth"
+        twoLine: true
+        subtitle: !root.adapter?.enabled ? "Off" : (root.connectedDevice || "On")
+        switchable: true
+        checked: root.adapter?.enabled ?? false
+        onToggled: value => root.adapter.enabled = value
+        onClicked: root.openSettings("bluetooth")
+      }
+
+      Line {}
+
+      Entry {
+        glyph: Skein.silenced ? Skein.glyph(0xf0a91) : Skein.glyph(0xf009c)
+        title: "Do not disturb"
+        switchable: true
+        checked: Skein.silenced
+        onToggled: value => Skein.silenced = value
+        onClicked: root.openSettings("notifications")
+      }
+
+      Line {}
+
+      Entry {
+        glyph: Skein.glyph(0xf0594)
+        title: "Night light"
+        switchable: true
+        checked: root.nightLight
+        onToggled: value => {
+          root.nightLight = value;
+          root.toggleScript("skein-toggle-nightlight");
+        }
+        onClicked: root.openSettings("display")
+      }
+
+      Line {}
+
+      Entry {
+        glyph: Skein.glyph(0xf06ca)
+        title: "Stay awake"
+        switchable: true
+        checked: root.stayAwake
+        onToggled: value => {
+          root.stayAwake = value;
+          root.toggleScript("skein-toggle-idle");
+        }
+        onClicked: root.openSettings("power")
+      }
+
+      Line {
+        visible: root.sink !== null || root.hasBrightness
+      }
 
       Column {
-        id: appList
-
+        visible: root.sink !== null || root.hasBrightness
         width: parent.width
-        spacing: 6
+        spacing: Skein.spaceXs
 
-        Repeater {
-          model: root.streams
-
-          Item {
-            id: appRow
-
-            required property var modelData
-
-            width: appList.width
-            height: Skein.px(40)
-
-            Image {
-              id: appIcon
-
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              width: Skein.px(28)
-              height: Skein.px(28)
-              source: root.appIcon(appRow.modelData)
-              sourceSize: Qt.size(56, 56)
-              fillMode: Image.PreserveAspectFit
-              asynchronous: true
-              visible: status === Image.Ready
+        SliderLine {
+          visible: root.sink !== null
+          glyph: root.sink?.audio?.muted ? Skein.glyph(0xf0581) : Skein.glyph(0xf057e)
+          clickable: true
+          value: root.sink?.audio?.volume ?? 0
+          valueText: root.sink?.audio?.muted ? "Muted" : `${Math.round((root.sink?.audio?.volume ?? 0) * 100)}%`
+          onMoved: v => {
+            if (root.sink?.audio) {
+              root.sink.audio.volume = v;
             }
-
-            Rectangle {
-              anchors.fill: appIcon
-              visible: !appIcon.visible
-              radius: Skein.radiusInner
-              color: Skein.accent
-
-              Text {
-                anchors.centerIn: parent
-                text: root.appName(appRow.modelData).charAt(0).toUpperCase()
-                color: Skein.accentText
-                font.family: Skein.fontFamily
-                font.pointSize: Skein.textSmall
-                font.weight: Font.Medium
-              }
+          }
+          onGlyphClicked: {
+            if (root.sink?.audio) {
+              root.sink.audio.muted = !root.sink.audio.muted;
             }
+          }
+        }
 
-            Text {
-              id: appLabel
-
-              anchors.left: appIcon.right
-              anchors.leftMargin: 10
-              anchors.right: appPercent.left
-              anchors.rightMargin: 8
-              y: 2
-              elide: Text.ElideRight
-              text: root.appName(appRow.modelData)
-              textFormat: Text.PlainText
-              color: Skein.foreground
-              font.family: Skein.fontFamily
-              font.pointSize: Skein.textBody
-              font.weight: Font.Medium
-            }
-
-            Text {
-              id: appPercent
-
-              anchors.right: appMute.left
-              anchors.rightMargin: 8
-              y: 2
-              text: appRow.modelData.audio.muted ? "Muted" : `${Math.round(appRow.modelData.audio.volume * 100)}%`
-              color: Skein.muted
-              font.family: Skein.fontFamily
-              font.pointSize: Skein.textSmall
-            }
-
-            Text {
-              id: appMute
-
-              anchors.right: parent.right
-              anchors.top: parent.top
-              anchors.topMargin: 3
-              width: Skein.px(24)
-              height: Skein.px(20)
-              horizontalAlignment: Text.AlignHCenter
-              verticalAlignment: Text.AlignVCenter
-              text: appRow.modelData.audio.muted ? Skein.glyph(0xeee8) : Skein.glyph(0xf028)
-              color: Skein.foreground
-              font.family: Skein.monoFamily
-              font.pointSize: Skein.textBody
-
-              MouseArea {
-                anchors.fill: parent
-                anchors.margins: -4
-                cursorShape: Qt.PointingHandCursor
-                onClicked: appRow.modelData.audio.muted = !appRow.modelData.audio.muted
-              }
-            }
-
-            PanelSlider {
-              anchors.left: appIcon.right
-              anchors.leftMargin: 10
-              anchors.right: parent.right
-              anchors.bottom: parent.bottom
-              value: appRow.modelData.audio.volume
-              onMoved: v => appRow.modelData.audio.volume = v
+        SliderLine {
+          visible: root.hasBrightness
+          glyph: Skein.glyph(0xf0599)
+          value: (root.brightnessLive >= 0 ? root.brightnessLive : (root.monitors.brightness ?? 0)) / 100
+          valueText: `${root.brightnessLive >= 0 ? root.brightnessLive : (root.monitors.brightness ?? 0)}%`
+          onMoved: v => {
+            root.brightnessLive = Math.max(1, Math.min(100, Math.round(v * 100)));
+            if (!brightnessProc.running) {
+              brightnessProc.command = [`${root.scripts}/skein-brightness-display`, "--no-osd", "--monitor", root.monitors.focused, `${root.brightnessLive}%`];
+              brightnessProc.running = true;
             }
           }
         }
       }
-    }
-  }
 
-  // Agent usage: session and weekly limits for each agent that reports them
-  Rectangle {
-    visible: root.shownProviders.length > 0
-    width: parent.width
-    height: agentsColumn.implicitHeight + 20
-    radius: Skein.radiusInner
-    color: Skein.card
-    border.width: 1
-    border.color: Skein.line
-
-    Column {
-      id: agentsColumn
-
-      x: 14
-      y: 10
-      width: parent.width - 28
-      spacing: 8
-
-      Text {
-        text: "Agents"
-        color: Skein.foreground
-        font.family: Skein.fontFamily
-        font.pointSize: Skein.textBody
-        font.weight: Font.Medium
+      Line {
+        visible: root.streams.length > 0
       }
 
+      Entry {
+        visible: root.streams.length > 0
+        glyph: Skein.glyph(0xf0f74)
+        title: "Apps playing sound"
+        note: `${root.streams.length}  ${root.appsOpen ? "▴" : "▾"}`
+        onClicked: root.appsOpen = !root.appsOpen
+      }
+
+      // Volume per app: one slider for each program that is playing sound
+      Flickable {
+        visible: root.appsOpen
+        x: Skein.spaceS
+        width: parent.width - 2 * Skein.spaceS
+        height: Math.min(appList.implicitHeight, Skein.px(250))
+        contentHeight: appList.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: !root.sliding
+
+        Column {
+          id: appList
+
+          width: parent.width
+          spacing: 6
+
+          Repeater {
+            model: root.streams
+
+            Item {
+              id: appRow
+
+              required property var modelData
+
+              width: appList.width
+              height: Skein.px(40)
+
+              Image {
+                id: appIcon
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: Skein.px(28)
+                height: Skein.px(28)
+                source: root.appIcon(appRow.modelData)
+                sourceSize: Qt.size(56, 56)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                visible: status === Image.Ready
+              }
+
+              Rectangle {
+                anchors.fill: appIcon
+                visible: !appIcon.visible
+                radius: Skein.radiusInner
+                color: Skein.accent
+
+                Text {
+                  anchors.centerIn: parent
+                  text: root.appName(appRow.modelData).charAt(0).toUpperCase()
+                  color: Skein.accentText
+                  font.family: Skein.fontFamily
+                  font.pointSize: Skein.textSmall
+                  font.weight: Font.Medium
+                }
+              }
+
+              Text {
+                id: appLabel
+
+                anchors.left: appIcon.right
+                anchors.leftMargin: 10
+                anchors.right: appPercent.left
+                anchors.rightMargin: 8
+                y: 2
+                elide: Text.ElideRight
+                text: root.appName(appRow.modelData)
+                textFormat: Text.PlainText
+                color: Skein.foreground
+                font.family: Skein.fontFamily
+                font.pointSize: Skein.textBody
+                font.weight: Font.Medium
+              }
+
+              Text {
+                id: appPercent
+
+                anchors.right: appMute.left
+                anchors.rightMargin: 8
+                y: 2
+                text: appRow.modelData.audio.muted ? "Muted" : `${Math.round(appRow.modelData.audio.volume * 100)}%`
+                color: Skein.muted
+                font.family: Skein.fontFamily
+                font.pointSize: Skein.textSmall
+              }
+
+              Text {
+                id: appMute
+
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: 3
+                width: Skein.px(24)
+                height: Skein.px(20)
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                text: appRow.modelData.audio.muted ? Skein.glyph(0xeee8) : Skein.glyph(0xf028)
+                color: Skein.foreground
+                font.family: Skein.monoFamily
+                font.pointSize: Skein.textBody
+
+                MouseArea {
+                  anchors.fill: parent
+                  anchors.margins: -4
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: appRow.modelData.audio.muted = !appRow.modelData.audio.muted
+                }
+              }
+
+              PanelSlider {
+                anchors.left: appIcon.right
+                anchors.leftMargin: 10
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                value: appRow.modelData.audio.volume
+                onMoved: v => appRow.modelData.audio.volume = v
+
+                Hold {}
+              }
+            }
+          }
+        }
+      }
+
+      // Agent usage: session and weekly limits for each agent that reports them
       Repeater {
         model: root.shownProviders
 
@@ -668,16 +693,17 @@ Panel {
 
           required property var modelData
 
-          width: agentsColumn.width
-          spacing: 5
+          width: list.width
+          spacing: Skein.spaceS
 
-          Text {
-            width: parent.width
-            elide: Text.ElideRight
-            text: provider.modelData.plan ? `${provider.modelData.name} · ${provider.modelData.plan}` : provider.modelData.name
-            color: Skein.muted
-            font.family: Skein.fontFamily
-            font.pointSize: Skein.textSmall
+          Line {}
+
+          Entry {
+            glyph: Skein.glyph(0xf167a)
+            title: "Agents"
+            twoLine: true
+            subtitle: provider.modelData.plan ? `${provider.modelData.name} · ${provider.modelData.plan}` : provider.modelData.name
+            onClicked: root.openSettings("agents")
           }
 
           Repeater {
@@ -688,7 +714,8 @@ Panel {
 
               required property var modelData
 
-              width: provider.width
+              width: provider.width - 2 * Skein.spaceS
+              x: Skein.spaceS
               height: Skein.px(18)
 
               Text {
@@ -737,7 +764,8 @@ Panel {
 
           Text {
             visible: provider.modelData.limits.length === 0
-            width: parent.width
+            x: Skein.spaceS
+            width: parent.width - 2 * Skein.spaceS
             wrapMode: Text.WordWrap
             text: Usage.limitsNote(provider.modelData) || "No limits reported"
             color: Skein.muted
@@ -746,14 +774,15 @@ Panel {
           }
         }
       }
-    }
-  }
 
-  SmallButton {
-    width: parent.width
-    height: Skein.px(32)
-    text: "Settings…"
-    onClicked: root.openSettings("menubar")
+      Line {}
+
+      Entry {
+        title: "Settings…"
+        note: "Super ,"
+        onClicked: root.openSettings("")
+      }
+    }
   }
 
   PwObjectTracker {
