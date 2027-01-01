@@ -9,7 +9,8 @@
 #             read in every theme. "tokens <file>..." looks for numbers in those files only. Part of qml
 #   scripts   the shell scripts parse, and ShellCheck has no warnings
 #   data      the Lua, Python, JSON and TOML files parse
-#   qml       the QML files parse, and qmllint has no warnings of the kinds it can judge
+#   qml       the QML files parse, qmllint has no warnings of the kinds it can judge, and every IconImage
+#             is in a Loader
 #   distro    every adapter in distro/ has what the rest of Skein uses, and nothing outside it names
 #             a package manager
 #   paths     nothing expects programs or data in fixed folders, which NixOS does not have
@@ -235,9 +236,19 @@ check_tokens() {
   theme_contrast || problem "text cannot be read in every theme"
 }
 
+# Without a source, IconImage searches every icon folder, again on each colour or size change
+icon_loaders() {
+  local file line
+  while IFS=: read -r file line _; do
+    problem "$file:$line: load IconImage in a Loader, only when it has a source"
+  done < <(files '*.qml' | tr '\n' '\0' | xargs -0 grep -Hn 'ControlsImpl\.IconImage {' |
+    grep -v 'sourceComponent: ControlsImpl\.IconImage {')
+}
+
 check_qml() {
   local lint file
   check_tokens
+  icon_loaders
   lint="$(qt_tool qmllint)" || { problem "qmllint is not installed"; return; }
 
   # Switched off: everything that depends on how well qmllint knows Quickshell's types. It gets
