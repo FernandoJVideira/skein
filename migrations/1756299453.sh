@@ -6,11 +6,6 @@ if [[ ! -d $HOME/.config/fontconfig ]]; then
   cp -r $SKEIN_PATH/config/fontconfig $HOME/.config/
 fi
 
-echo "Add starship config"
-if [[ ! -f $HOME/.config/starship.toml ]]; then
-  cp $SKEIN_PATH/config/starship.toml $HOME/.config/
-fi
-
 echo "Add brave-flags.conf"
 if [[ ! -f $HOME/.config/brave-flags.conf ]]; then
   cp $SKEIN_PATH/config/brave-flags.conf $HOME/.config/

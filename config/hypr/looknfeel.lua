@@ -3,10 +3,13 @@
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#general
 hl.config({
   general = {
-    -- No gaps between windows or borders.
-    gaps_in = 0,
-    gaps_out = 0,
+    -- Gaps: between windows (in) and around the screen edge (out).
+    gaps_in = 8,
+    gaps_out = 14,
     border_size = 1,
+
+    -- Drag a window's edge to resize it.
+    resize_on_border = true,
 
     -- Change to niri-like side-scrolling layout.
     -- layout = "scrolling",
@@ -24,6 +27,12 @@ hl.config({
 --     dim_strength = 0.15,
 --   },
 -- })
+
+-- Stronger blur behind translucent windows; Liquid Glass keeps its own.
+local glass = require("default.hypr.glass_conf").enabled
+if not glass then
+  hl.config({ decoration = { blur = { size = 4, passes = 3 } } })
+end
 
 -- https://wiki.hypr.land/Configuring/Basics/Variables/#animations
 -- hl.config({

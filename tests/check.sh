@@ -15,6 +15,9 @@
 #             a package manager
 #   paths     nothing expects programs or data in fixed folders, which NixOS does not have
 #   package   without Git, as a package installs it, Skein knows its version and leaves updating to the package
+#   hypr      the window settings, pane keys, screens and Caps Lock choice of a new installation, with a
+#             stand-in Hyprland, and tmux's pane keys
+#             in a real tmux of its own
 #   state     themes, defaults and settings end up in your own folders, writable, when Skein itself is read-only
 #   ai        turning AI off hides and stops all of it and keeps what is yours, turning it on brings it back,
 #             an update leaves it on for those who used it, and no agent is started with an option that skips its questions
@@ -22,6 +25,8 @@
 #             made-up project in tests/usage, whose own checks fail before the work is done
 #   packages  the packages Skein installs exist, together, on the distribution this runs on. Asks its
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
+#   zsh       zsh starts without errors or downloads from a read-only copy, with its keys, options and aliases,
+#             and choosing a shell keeps your ~/.zshrc
 #   desktop   the network state is right without iw, old menu names lead to their new places, reminders work
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
 #             logs no errors in its code. With AI off it never asks for agents or their usage. It runs from a copy
@@ -158,7 +163,7 @@ hand_written() { # [<file>...], all QML files by default
   ' "${list[@]}"
 }
 
-# The muted, alert and warning text of Skein.qml on each theme's background
+# The muted, alert and warning text of Skein.qml and the prompt's folder pill on each theme's background
 theme_contrast() {
   awk '
     function hex(s,   i, n) {
@@ -180,7 +185,7 @@ theme_contrast() {
       y = lum(under, under, 1)
       return x > y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05)
     }
-    function theme(   name, a, dark, c, i, role) {
+    function theme(   name, a, dark, c, i, role, seen, text) {
       name = file
       sub(/\/colors\.toml$/, "", name)
       if (fg == "" || bg == "") { print name ": no foreground or background"; bad = 1; return }
@@ -193,6 +198,10 @@ theme_contrast() {
           }
         }
       }
+      # The pill of default/themed/starship.toml.tpl: 18% foreground on background, foreground text
+      seen = contrast(fg, bg, 0.18)
+      text = contrast(fg, bg, 1) / seen
+      if (seen < 1.2 || text < 3) { printf "%s: the folder pill has contrast %.2f, its text %.2f\n", name, seen, text; bad = 1 }
       dark = lum(bg, bg, 1) < value["darkBelow"]
       for (a = value["mutedBase"]; a < 1 && contrast(fg, bg, a) < value["textContrast"]; a += value["mutedStep"]);
       if (a > 1) a = 1
@@ -523,7 +532,7 @@ check_distro() {
 
   # Migrations are history, boot.sh runs before there is an adapter, and comments may say anything
   if git grep -nIP '^(?!\s*(#|//)).*(?<![\w.-])(dnf5?|rpm|pacman|yay|paru|authselect)\s+-?[a-z]' \
-    -- bin config default install install.sh lib libexec ':!*.md'; then
+    -- bin config default install install.sh lib libexec ':!*.md' ':!default/zsh/plugins'; then
     problem "a package manager is named outside distro/"
   fi
 }
@@ -538,6 +547,14 @@ installed_copy() { # <folder>
   chmod -R a-w "$1"
 }
 
+check_hypr() {
+  need lua jq || return
+  mkdir -p "$work/hypr/home" "$work/hypr/run"
+  HOME="$work/hypr/home" XDG_RUNTIME_DIR="$work/hypr/run" SKEIN_PATH="$root" lua tests/hypr.lua || bad=1
+  need tmux cc || return
+  bash tests/tmux.sh || bad=1
+}
+
 check_paths() {
   # Left out, because NixOS declares these itself: the login screen's setup, the boot splash, new users and the
   # shell's completion files. The NVIDIA check looks for the libraries of Fedora and Arch.
@@ -545,7 +562,7 @@ check_paths() {
     ':!config/hypr/.luarc.json' ':!default/bash/init' ':!default/bash/shell' ':!default/plymouth' \
     ':!libexec/skein-greeter' ':!libexec/skein-refresh-plymouth' ':!libexec/skein-user-add' \
     ':!libexec/skein-update-system-pkgs' ':!lib/data-dirs.sh' ':!libexec/skein-icon-pack' \
-    ':!config/quickshell/skein/Dock.qml'; then
+    ':!config/quickshell/skein/Dock.qml' ':!default/zsh/plugins'; then
     problem "use the program's name, or lib/data-dirs.sh for data"
   fi
   if git grep -nIE '^#! ?(/usr)?/bin/bash'; then
@@ -674,6 +691,13 @@ check_state() {
   greeter_upgrade
 }
 
+check_zsh() {
+  need zsh || return
+  local copy="$work/zsh-package"
+  installed_copy "$copy"
+  bash tests/zsh.sh "$copy" "$work" || bad=1
+}
+
 check_desktop() {
   need jq || return
   bash tests/desktop.sh || bad=1
@@ -693,7 +717,7 @@ check_ai() {
 
   # Agents do what a prompt says, and a prompt can hold text from a crash or a log
   if git grep -nE -e '--(yolo|auto|trust|allow-all|auto-approve|approve-for-me|full-auto|sysadmin|dangerously-[a-z-]+)\b' \
-    -e '--(permission|approval)-mode' -e 'crush run "' -- bin config default install lib libexec | grep -v 'skein-greeter'; then
+    -e '--(permission|approval)-mode' -e 'crush run "' -- bin config default install lib libexec ':!default/zsh/plugins' | grep -v 'skein-greeter'; then
     problem "an agent is started without its normal questions"
   fi
 }
@@ -810,7 +834,7 @@ if [[ $1 == tokens ]]; then
   checks=(tokens)
   token_files=("${@:2}")
 fi
-((${#checks[@]})) || checks=(scripts data qml distro paths package state ai core desktop packages shell)
+((${#checks[@]})) || checks=(scripts data qml distro paths package hypr state ai core zsh desktop packages shell)
 for check in "${checks[@]}"; do
   declare -F "check_$check" >/dev/null || { echo "No such check: $check" >&2; exit 2; }
 done

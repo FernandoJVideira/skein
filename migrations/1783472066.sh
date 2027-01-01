@@ -1,5 +1,4 @@
 echo "Refreshing configs for changes..."
-skeinctl config restore-path starship.toml
 skeinctl config restore-path tmux/tmux.conf
 skeinctl config restore-path systemd/user/skein-weather-check.timer
 

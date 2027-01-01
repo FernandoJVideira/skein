@@ -125,7 +125,6 @@ for config in \
   systemd/user/skein-update-check.timer \
   systemd/user/skein-weather-check.service \
   systemd/user/skein-weather-check.timer \
-  starship.toml \
   tmux/tmux.conf \
   uwsm/default \
   uwsm/env \

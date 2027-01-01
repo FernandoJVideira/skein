@@ -32,7 +32,10 @@ ensure_modes_block() {
   grep -q '^-- BEGIN generated: modes' "$lua" && return 0
   grep -q '^-- END generated: monitors' "$lua" && grep -q 'local best = nil' "$lua" ||
     die "$lua is not a Skein monitor layout (missing generated blocks)"
-  awk '
+  local scale
+  scale="$(sed -n 's/^local \([a-z_]*_monitor_scale\) = .*/\1/p' "$lua" | head -n1)"
+  [[ -n $scale ]] || die "no monitor scale variable in $lua"
+  awk -v scale="$scale" '
     { print }
     /^-- END generated: monitors/ {
       print ""
@@ -45,7 +48,7 @@ ensure_modes_block() {
       print ""
       print "  local forced = configured_modes[mon.name]"
       print "  if forced then"
-      print "    hl.monitor({ output = mon.name, mode = forced, position = position, scale = omarchy_monitor_scale })"
+      print "    hl.monitor({ output = mon.name, mode = forced, position = position, scale = " scale " })"
       print "    return"
       print "  end"
     }' "$lua" >"$lua.new" && cat "$lua.new" >"$lua" && rm -f "$lua.new"

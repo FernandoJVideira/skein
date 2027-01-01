@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+# Show or change your login shell. Changing is meant to run in a terminal, it needs polkit authentication.
+#   skein-shell              print the name of the current login shell
+#   skein-shell zsh|bash     install it if needed and make it your login shell
+
+here="$(dirname "${BASH_SOURCE[0]}")"
+user="$(id -un)"
+
+if (($# == 0)); then
+  current="$(getent passwd "$user" | cut -d: -f7)"
+  echo "${current##*/}"
+  exit 0
+fi
+
+shell="$1"
+if [[ $shell != zsh && $shell != bash ]]; then
+  echo "Usage: skein-shell [zsh|bash]" >&2
+  exit 1
+fi
+
+# shellcheck source=lib/distro.sh
+source "$here/../lib/distro.sh" || exit 1
+distro_require_mutable || exit 1
+
+command -v "$shell" >/dev/null || distro_pkg_install "$shell" || exit 1
+
+path="$(grep -m1 "^/[^#]*/$shell\$" "${SKEIN_SHELLS:-/etc/shells}")"
+[[ -n $path ]] || { echo "$shell is not listed in /etc/shells" >&2; exit 1; }
+
+if [[ $shell == zsh && ! -e $HOME/.zshrc && ! -L $HOME/.zshrc ]]; then
+  install -m 644 "$here/../default/zshrc" "$HOME/.zshrc" || exit 1
+fi
+
+pkexec usermod -s "$path" "$user" || { echo "The shell was not changed." >&2; exit 1; }
+echo "Your shell is now $shell. Log out and in again for the change to show."

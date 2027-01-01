@@ -64,6 +64,7 @@ jq -nc \
   --argjson gaps "$(noflag hypr/window-no-gaps.lua)" \
   --argjson squareAspect "$(flag hypr/single-window-aspect-ratio.lua)" \
   --argjson touchpad "$touchpad" \
+  --arg capsKey "$("$here/skein-caps-key" 2>/dev/null)" \
   --arg layout "$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.tiledLayout // "dwindle"')" \
   --arg agent "$("$here/skein-default-agent" 2>/dev/null)" \
   --arg browser "$("$here/skein-default-browser" 2>/dev/null)" \
@@ -79,11 +80,13 @@ jq -nc \
   --argjson encrypted "$encrypted" \
   --arg distro "$distro" \
   --argjson mutable "$mutable" \
+  --arg shell "$("$here/skein-shell" 2>/dev/null)" \
+  --argjson vimKeys "$(flag zsh-vi-mode)" \
   --arg editable "$editable" \
   '{idle: $idle, nightlight: $nightlight, screensaver: $screensaver, weather: $weather,
     updateCheck: $updateCheck, crashCapture: $crashCapture, gaps: $gaps, squareAspect: $squareAspect,
-    touchpad: $touchpad, layout: $layout, agent: $agent, browser: $browser, terminal: $terminal,
+    touchpad: $touchpad, capsKey: $capsKey, layout: $layout, agent: $agent, browser: $browser, terminal: $terminal,
     editor: $editor, profile: $profile, profiles: ($profiles | split("\n") | map(select(. != ""))),
     version: $version, claudeHook: $claudeHook, touchscreen: $touchscreen,
     laptopDisplay: $laptopDisplay, mirror: $mirror, timezone: $timezone, encrypted: $encrypted,
-    distro: $distro, mutable: $mutable, editable: ($editable | split(" ") | map(select(. != "")))}'
+    distro: $distro, mutable: $mutable, shell: $shell, vimKeys: $vimKeys, editable: ($editable | split(" ") | map(select(. != "")))}'

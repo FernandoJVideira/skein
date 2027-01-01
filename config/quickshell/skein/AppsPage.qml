@@ -48,6 +48,30 @@ SettingsPage {
   }
 
   SettingsSection {
+    title: "Terminal"
+
+    // The window closes for the terminal and reads the real login shell when it opens again
+    ComboRow {
+      visible: root.sys.mutable ?? false
+      label: "Shell"
+      options: root.entries([["Zsh", "zsh"], ["Bash", "bash"]])
+      current: root.sys.shell ?? ""
+      onChosen: value => {
+        if (value !== current) {
+          root.terminal(`skein-shell ${value}`);
+        }
+      }
+    }
+
+    SwitchRow {
+      label: "Vim keys on the command line"
+      description: "Zsh only. Applies to new terminal windows"
+      checked: root.sys.vimKeys ?? false
+      onToggled: value => root.backend.set("vimKeys", value, "skein-toggle", ["zsh-vi-mode"])
+    }
+  }
+
+  SettingsSection {
     title: "Install and remove"
 
     ActionRow {
