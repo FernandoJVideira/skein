@@ -20,6 +20,7 @@ SettingsRow {
     TextInput {
       id: field
 
+      activeFocusOnTab: true
       anchors.fill: parent
       anchors.leftMargin: Skein.spaceS
       anchors.rightMargin: Skein.spaceS

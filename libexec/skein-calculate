@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+
+# skein-calculate <text>: the result of a sum or unit conversion on one line, or nothing.
+# qalc has functions that run commands and read files, so only numbers, known units and a few maths
+# functions get through.
+
+LC_ALL=C
+text=${1-}
+((${#text} <= 200)) || exit 0
+allowed='^[0-9A-Za-z+*/^%().,  -]+$'
+[[ $text =~ $allowed && $text == *[0-9]* ]] || exit 0
+
+words=" to in sqrt sin cos tan ln log abs round pi e
+  m km cm mm um nm nmi mi mile miles ft foot feet inch inches yd yard yards meter meters metre metres
+  kilometer kilometers kilometre kilometres centimeter centimeters millimeter millimeters
+  g kg mg t lb lbs oz gram grams kilogram kilograms tonne tonnes ton tons pound pounds ounce ounces
+  C F K oC oF degC degF celsius fahrenheit kelvin
+  s ms us ns min h d sec second seconds minute minutes hour hours day days week weeks month months year years
+  ha hectare hectares acre acres
+  l L ml mL cl dl gal gallon gallons pt pint pints qt quart quarts cup cups tbsp tsp liter liters litre litres
+  milliliter milliliters
+  mph kph knot knots
+  B bit bits byte bytes kB KB MB GB TB PB KiB MiB GiB TiB kb Mb Gb Tb
+  J kJ MJ cal kcal Wh kWh MWh joule joules calorie calories eV BTU
+  W kW MW GW hp watt watts
+  Pa kPa hPa MPa bar mbar psi atm mmHg
+  deg rad degree degrees radian radians turn "
+words=" ${words//$'\n'/ } "
+
+# qalc reads some of these as something else: C and F are coulomb and farad, lbs is pound-seconds
+rest=$text
+expression=""
+word_pattern='^([^A-Za-z]*)([A-Za-z]+)(.*)$'
+while [[ $rest =~ $word_pattern ]]; do
+  before=${BASH_REMATCH[1]} word=${BASH_REMATCH[2]} rest=${BASH_REMATCH[3]}
+  [[ $words == *" $word "* ]] || exit 0
+  case $word in
+  C | degC) word=oC ;;
+  F | degF) word=oF ;;
+  kph) word=km/h ;;
+  lbs) word=lb ;;
+  sec) word=s ;;
+  KB) word=kB ;;
+  BTU) word=Btu ;;
+  pint | pints) word=liquid_pint ;;
+  qt | quart | quarts) word=liquid_quart ;;
+  esac
+  expression+=$before$word
+done
+expression+=$rest
+
+# A number or a name alone is not a sum
+operator='[0-9A-Za-z).] *[-+*/^]|%|(sqrt|sin|cos|tan|ln|log|abs|round)'
+conversion='^(.*[0-9A-Za-z)]) +(to|in) +([A-Za-z].*)$'
+if [[ $expression =~ $conversion ]]; then
+  # The dash keeps the answer in one unit, not "3 mi + 188 yd"
+  expression="${BASH_REMATCH[1]} to -${BASH_REMATCH[3]}"
+elif ! [[ $text =~ $operator ]]; then
+  exit 0
+fi
+
+# An empty folder of its own, so your qalc settings are neither read nor written
+dir=$(mktemp -d) || exit 0
+trap 'rm -rf "$dir"' EXIT
+result=$(HOME=$dir XDG_CONFIG_HOME=$dir XDG_DATA_HOME=$dir XDG_CACHE_HOME=$dir QALCULATE_USER_DIR=$dir \
+  timeout 1 qalc -t -s "unicode 1" -s "upxrates 0" -nocurrencies -m 800 -- "$expression" 2>/dev/null) || exit 0
+
+# Unicode for units like °F, but a minus sign that can be pasted into code
+result=${result//−/-}
+
+# Errors, matrices, endless powers, and input that came back unchanged
+[[ -n $result && $result != *$'\n'* && $result != *error* && $result != *warning* && $result != *"["* ]] || exit 0
+[[ $result != *"^("* && ! $result =~ \^[0-9]{5} ]] || exit 0
+[[ ${result// /} != "${expression// /}" && ${result// /} != "${text// /}" ]] || exit 0
+printf '%s\n' "$result"

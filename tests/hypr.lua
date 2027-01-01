@@ -463,4 +463,117 @@ sh(string.format('PATH="%s/bin:$PATH" bash "%s/libexec/skein-settings-state" | j
 sh('rm "' .. state .. '"/caps-key-*.lua')
 sh(string.format('PATH="%s/bin:$PATH" bash "%s/libexec/skein-settings-state" | jq -e \'.capsKey == ""\' >/dev/null', work, root))
 
+-- Shortcuts, on a new computer and on one set up before search could find them
+local function shortcuts(first)
+  local w = hyprland()
+  local own = first .. read(root .. "/config/hypr/bindings.lua") .. 'hl.unbind("SUPER + CTRL + R")\n'
+  for _, name in ipairs({ "media", "tiling", "utilities", "extra" }) do
+    package.loaded["default.hypr.bindings." .. name] = nil
+  end
+  for _, name in ipairs({ "media", "tiling", "utilities" }) do
+    require("default.hypr.bindings." .. name)
+  end
+  assert(load(own))()
+  for keys, binds in pairs(w.binds) do
+    -- Alt+Tab focuses and raises, with a binding for each
+    if not keys:match("^ALT .*TAB$") then
+      check("one action on " .. keys, #binds, 1)
+    end
+  end
+  return w
+end
+local moved = {
+  "SUPER + SHIFT + CTRL + COMMA",
+  "SUPER + ALT + COMMA",
+  "SUPER + SHIFT + ALT + COMMA",
+  "SUPER + CTRL + ALT + R",
+  "SUPER + SHIFT + CTRL + R",
+  "SUPER + SHIFT + W",
+  "SUPER + CTRL + ALT + W",
+  "SUPER + CTRL + ALT + Z",
+}
+local new = shortcuts("")
+local zoom = {}
+for _ = 1, 5 do
+  new.binds["SUPER + CTRL + Z"][1].run()
+  table.insert(zoom, math.floor(new.config["cursor.zoom_factor"]))
+end
+check("zoom goes back after 4x", table.concat(zoom, ","), "2,3,4,1,2")
+local old = shortcuts('require("default.hypr.bindings.extra")\n')
+for _, keys in ipairs(moved) do
+  check("new computer, " .. keys, new.binds[keys], nil)
+  check("existing computer, " .. keys, old.binds[keys] ~= nil, true)
+end
+check("existing computer, own unbind wins", old.binds["SUPER + CTRL + R"], nil)
+check("no web apps for new computers", new.binds["SUPER + SHIFT + A"], nil)
+-- The migration that keeps those shortcuts, with stand-ins
+local dir = home .. "/migration"
+sh('mkdir -p "' .. dir .. '/bin" "' .. dir .. '/skein/libexec"')
+for name, text in pairs({
+  ["bin/sudo"] = '#!/bin/sh\necho "$*" >>"$HOME/sudo"\nexit 1\n',
+  ["bin/dnf"] = "#!/bin/sh\n",
+  ["bin/pacman"] = "#!/bin/sh\n",
+  ["skein/libexec/skein-refresh-bar"] = '#!/bin/sh\necho bar >>"$HOME/bar"\n',
+}) do
+  write(dir .. "/" .. name, text)
+  sh('chmod +x "' .. dir .. "/" .. name .. '"')
+end
+local line = 'require("default.hypr.bindings.extra")\n'
+for _, case in ipairs({ "file", "link", "missing" }) do
+  local mine = dir .. "/" .. case
+  local file = mine .. "/.config/hypr/bindings.lua"
+  sh('mkdir -p "' .. mine .. '/.config/hypr"')
+  if case == "link" then
+    write(mine .. "/managed", "-- mine\n\n")
+    sh('ln -s "' .. mine .. '/managed" "' .. file .. '"')
+  elseif case == "file" then
+    write(file, "-- mine\n\n")
+  end
+  for _ = 1, 2 do
+    sh(
+      string.format(
+        'HOME="%s" PATH="%s/bin:$PATH" SKEIN_PATH="%s/skein" bash "%s/migrations/1799200000.sh" 2>/dev/null',
+        mine,
+        dir,
+        dir,
+        root
+      )
+    )
+  end
+  check("bar refreshed, " .. case, read(mine .. "/bar"), "bar\nbar\n")
+  if case == "missing" then
+    check("a missing file stays missing", io.open(file), nil)
+  else
+    check("the line is added once, " .. case, read(file), line .. "-- mine\n\n")
+  end
+  if case == "link" then
+    sh('test -L "' .. file .. '"')
+  end
+  if case ~= "missing" then
+    -- One backup after two runs, with the file as it was
+    sh('[ "$(ls "' .. file .. '".bak.* | wc -l)" -eq 1 ] && printf -- "-- mine\\n\\n" | cmp -s - "' .. file .. '".bak.*')
+  end
+end
+
+-- Without a backup the file is left as it is
+local mine = dir .. "/nobackup"
+local file = mine .. "/.config/hypr/bindings.lua"
+sh('mkdir -p "' .. mine .. '/.config/hypr" "' .. mine .. '/bin"')
+write(file, "-- mine\n")
+write(mine .. "/bin/cp", "#!/bin/sh\nexit 1\n")
+sh('chmod +x "' .. mine .. '/bin/cp"')
+sh(
+  string.format(
+    'HOME="%s" PATH="%s/bin:%s/bin:$PATH" SKEIN_PATH="%s/skein" bash "%s/migrations/1799200000.sh" 2>"%s/errors"',
+    mine,
+    mine,
+    dir,
+    dir,
+    root,
+    mine
+  )
+)
+check("not touched without a backup", read(file), "-- mine\n")
+check("and it says so", read(mine .. "/errors"):match("could not be backed up") ~= nil, true)
+
 os.exit(not failed)

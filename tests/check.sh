@@ -30,7 +30,8 @@
 #             repositories, and needs those the installer adds (distro/*/install/repositories.sh)
 #   zsh       zsh starts without errors or downloads from a read-only copy, with its keys, options and aliases,
 #             and choosing a shell keeps your ~/.zshrc
-#   desktop   the network state is right without iw, old menu names lead to their new places, reminders work
+#   desktop   the network state is right without iw, old menu names lead to their new places, reminders work,
+#             and the list of Settings' rows matches its pages
 #   shell     Skein's shell starts on a virtual screen, answers, opens every page of Settings, and
 #             logs no errors in its code. With AI off it never asks for agents or their usage. It runs from a copy
 #             of Skein that nothing may change
@@ -693,10 +694,34 @@ greeter_upgrade() {
     problem "skein-greeter upgrade changes a command that is yours: $(<"$config")"
 }
 
+# A dismissed password window must reach Settings as a failure; a missing notification must not
+user_scripts() {
+  local dir="$work/users" script status
+  mkdir -p "$dir/bin" "$dir/libexec"
+  cp libexec/skein-user-fullname libexec/skein-user-admin libexec/skein-user-delete "$dir/libexec"
+  printf '#!/bin/sh\nexit 0\n' >"$dir/libexec/skein-greeter"
+  printf '#!/bin/sh\nexit "$PKEXEC"\n' >"$dir/bin/pkexec"
+  printf '#!/bin/sh\necho >>"%s"\nexit 1\n' "$dir/notified" >"$dir/bin/notify-send"
+  # uid 1000 for the account to delete, which is not the one running this
+  printf '#!/bin/sh\n[ "$1" = -un ] && echo me || echo 1000\n' >"$dir/bin/id"
+  chmod +x "$dir/bin"/* "$dir/libexec"/*
+
+  for script in "fullname someone Name" "admin someone on" "delete someone"; do
+    for status in 126 0; do
+      rm -f "$dir/notified"
+      # shellcheck disable=SC2086
+      env HOME="$dir" PKEXEC="$status" PATH="$dir/bin:$PATH" bash "$dir/libexec/skein-user-"$script >/dev/null 2>&1
+      [[ $? == "$status" ]] || problem "skein-user-${script%% *} does not end with pkexec's $status"
+      [[ $status == 0 || ! -e $dir/notified ]] || problem "skein-user-${script%% *} reports success after a failure"
+    done
+  done
+}
+
 check_state() {
   in_empty_home state-session.sh
   cursor_migration
   greeter_upgrade
+  user_scripts
 }
 
 check_zsh() {
@@ -707,8 +732,10 @@ check_zsh() {
 }
 
 check_desktop() {
-  need jq || return
+  need jq python3 || return
   bash tests/desktop.sh || bad=1
+  bash tests/search.sh || bad=1
+  python3 tests/settings-index.py || bad=1
 }
 
 check_ai() {
@@ -820,7 +847,7 @@ STUB
   echo 'output HEADLESS-1 resolution 1920x1080' >"$work/sway.conf"
 
   # Nothing of the session this is started from: its screen, its settings, its programs
-  env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$runtime" LANG=C.UTF-8 QT_QPA_PLATFORM=wayland \
+  env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$runtime" LANG=C.UTF-8 QT_QPA_PLATFORM=wayland CI="${CI:-}" \
     WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 \
     dbus-run-session bash "$root/tests/shell-session.sh" "$work" || bad=1
 

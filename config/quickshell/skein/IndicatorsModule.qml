@@ -82,7 +82,7 @@ Item {
     Indicator {
       glyph: Skein.glyph(0xf0ec2)
       active: root.recording
-      tooltip: active ? "Stop recording" : "Screen Recording"
+      tooltip: active ? "Stop recording" : "Screen recording"
       onLeftClicked: Skein.run(root.recording ? "skein-exec skein-capture-screenrecording --stop-recording" : "qs -c skein ipc call bar panel capture")
     }
 
@@ -96,7 +96,7 @@ Item {
     Indicator {
       glyph: Skein.glyph(0xf050e)
       active: root.nightLight
-      tooltip: active ? "Day Light" : "Night Light"
+      tooltip: active ? "Day light" : "Night light"
       onLeftClicked: {
         Skein.run("skein-exec skein-toggle-nightlight");
         refreshTimer.restart();
@@ -106,14 +106,14 @@ Item {
     Indicator {
       glyph: Skein.glyph(0xf009b)
       active: Skein.silenced
-      tooltip: active ? "Allow Notifications" : "Silence Notifications"
+      tooltip: active ? "Allow notifications" : "Do not disturb"
       onLeftClicked: Skein.run("skein-exec skein-toggle-notification-silencing")
     }
 
     Indicator {
       glyph: Skein.glyph(0xf0176)
       active: root.stayAwake
-      tooltip: active ? "Allow Idle Lock & Screensaver" : "Stay Awake"
+      tooltip: active ? "Allow idle lock & screensaver" : "Stay awake"
       onLeftClicked: {
         Skein.run("skein-exec skein-toggle-idle");
         refreshTimer.restart();

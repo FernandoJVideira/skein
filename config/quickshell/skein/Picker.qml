@@ -3,6 +3,9 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import "Actions.js" as Actions
+import "SearchRank.js" as Rank
+import "SettingsIndex.js" as SettingsIndex
 
 // Launcher and dmenu-style picker (replaces Wofi).
 // Opened over IPC by skein-launch-picker, which waits for the choice on a FIFO.
@@ -31,8 +34,23 @@ Scope {
   property int pendingSelect: -1
   property string scope: "all" // all | apps | files | actions | clipboard
   property var fileResults: []
-  property string fileQuery: ""
+  property string fileState: "" // "" | searching | done | missing
+  property var fileSearch: null
+  property var sumSearch: null
+  property var sum: ({
+      query: "",
+      result: ""
+    })
   property var clipItems: []
+  property var ownActions: []
+  property var history: []
+  property string agent: ""
+  // The selected row stays selected when late results change the list, once you have moved to it
+  property bool moved: false
+  property string selectedKey: ""
+  property var pointer: null
+
+  readonly property string historyFile: `${Quickshell.env("XDG_STATE_HOME") || `${Skein.home}/.local/state`}/skein/search-history.json`
 
   readonly property var scopes: [
     {
@@ -57,64 +75,7 @@ Scope {
     }
   ]
 
-  // Nothing here is destructive; shutting down goes through the power menu, which confirms
-  readonly property var actionItems: [
-    {
-      label: "Settings",
-      glyph: "\uf013",
-      cmd: ["qs", "-c", "skein", "ipc", "call", "settings", "toggle"]
-    },
-    {
-      label: "Lock Screen",
-      glyph: "\uf023",
-      cmd: [`${Skein.skeinPath}/libexec/skein-system-lock`]
-    },
-    {
-      label: "Take Screenshot",
-      glyph: "\uf030",
-      cmd: [`${Skein.skeinPath}/libexec/skein-capture-screenshot`]
-    },
-    {
-      label: "Record the Screen",
-      needs: "recorder",
-      glyph: "\uf03d",
-      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "screenrecord"]
-    },
-    {
-      label: "Share…",
-      needs: "localsend",
-      glyph: "\uf1e0",
-      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "share"]
-    },
-    {
-      label: "Convert a Picture or Video…",
-      needs: "ffmpeg",
-      glyph: "\uf0ec",
-      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "transcode"]
-    },
-    {
-      label: "Set a Reminder",
-      glyph: "\uf017",
-      cmd: [`${Skein.skeinPath}/libexec/skein-menu`, "reminder"]
-    },
-    {
-      label: "Power Menu",
-      glyph: "\uf011",
-      cmd: ["qs", "-c", "skein", "ipc", "call", "bar", "panel", "menu"]
-    },
-    {
-      label: "Clear Clipboard History",
-      glyph: "\uf1f8",
-      cmd: [`${Skein.skeinPath}/libexec/skein-clipboard`, "clear"]
-    }
-  ]
-
   readonly property var spotRows: root.spotBuild()
-  onSpotRowsChanged: {
-    if (root.pendingSelect < 0) {
-      spotList.currentIndex = root.stepSelection(-1, 1);
-    }
-  }
 
   readonly property var filtered: {
     const q = root.query.toLowerCase();
@@ -124,18 +85,62 @@ Scope {
     return root.items.filter(item => item.plain.toLowerCase().includes(q));
   }
 
-  function rankByName(list: var, q: string): var {
-    if (q === "") {
-      return list;
+  function appRows(): var {
+    return root.items.map(item => ({
+          type: "app",
+          kind: "app",
+          label: item.label,
+          glyph: "",
+          icon: item.icon,
+          sub: "",
+          id: item.id
+        }));
+  }
+
+  function settingRows(): var {
+    return Rank.settingRows(Rank.usable(SettingsIndex.entries, Skein.ai, Skein.tools), SettingsIndex.pages);
+  }
+
+  function actionRows(): var {
+    return Rank.usable(Actions.list(Skein.updateCommand).concat(root.ownActions), Skein.ai, Skein.tools).map(entry => ({
+          type: "action",
+          kind: "action",
+          id: entry.id,
+          label: entry.text,
+          words: entry.words ?? "",
+          glyph: entry.glyph ?? "\uf0e7",
+          icon: "",
+          sub: "",
+          command: entry.command,
+          ask: entry.ask ?? ""
+        }));
+  }
+
+  // A file name can hold a line break, and a row has one line. The path keeps it.
+  function oneLine(text: var): string {
+    return String(text ?? "").replace(/[\r\n\u2028\u2029]+/g, " ");
+  }
+
+  function note(label: string): var {
+    return {
+      type: "empty",
+      label: label
+    };
+  }
+
+  function fileNote(q: string): string {
+    if (root.fileState === "searching") {
+      return "Searching…";
     }
-    const starts = list.filter(item => item.label.toLowerCase().startsWith(q));
-    const rest = list.filter(item => !item.label.toLowerCase().startsWith(q) && item.label.toLowerCase().includes(q));
-    return starts.concat(rest);
+    if (root.fileState === "missing") {
+      return "File search needs fd, which is not installed";
+    }
+    return q.length < 2 ? "" : "No files found";
   }
 
   function spotBuild(): var {
-    const q = root.query.trim().toLowerCase();
-    const match = text => q === "" || text.toLowerCase().includes(q);
+    const q = root.query.trim();
+    const lower = q.toLowerCase();
 
     if (!root.apps) {
       const menu = root.filtered.map((item, i) => ({
@@ -147,12 +152,7 @@ Scope {
             sub: item.trailing,
             fi: i
           }));
-      return menu.length > 0 ? menu : [
-        {
-          type: "empty",
-          label: "No results"
-        }
-      ];
+      return menu.length > 0 ? menu : [root.note("No results")];
     }
 
     if (root.scope === "all" && q === "") {
@@ -166,24 +166,9 @@ Scope {
           }));
     }
 
-    const apps = root.rankByName(root.items.map(item => ({
-            type: "app",
-            label: item.label,
-            glyph: "",
-            icon: item.icon,
-            sub: "",
-            id: item.id
-          })).filter(item => match(item.label)), q);
-    const actions = root.actionItems.filter(item => (!item.needs || Skein.tools.includes(item.needs)) && match(item.label)).map(item => ({
-          type: "action",
-          label: item.label,
-          glyph: item.glyph,
-          icon: "",
-          sub: "",
-          cmd: item.cmd
-        }));
-    const files = root.fileResults;
-    const clips = root.clipItems.filter(item => match(item.text)).map(item => ({
+    const apps = () => Rank.rank(root.appRows(), q, root.history);
+    const actions = () => Rank.rank(root.actionRows(), q, root.history);
+    const clips = () => root.clipItems.filter(item => lower.split(/\s+/).every(term => item.text.toLowerCase().includes(term))).map(item => ({
           type: "clip",
           label: item.text,
           glyph: "\uf0ea",
@@ -191,45 +176,94 @@ Scope {
           sub: "",
           id: item.id
         }));
-    const section = (title, list, max) => list.length > 0 ? [
-      {
-        type: "header",
-        label: title
-      }
-    ].concat(list.slice(0, max)) : [];
 
+    const sum = root.sum.query === q ? root.sum.result : "";
     let rows = [];
     switch (root.scope) {
     case "apps":
-      rows = apps;
+      rows = apps();
       break;
     case "files":
-      rows = files;
+      rows = root.fileResults;
       break;
     case "actions":
-      rows = actions;
+      rows = actions();
       break;
     case "clipboard":
-      rows = clips;
+      rows = clips();
       break;
     default:
-      rows = section("Applications", apps, 4).concat(section("Actions", actions, 2), section("Files", files, 5), section("Clipboard", clips, 3));
+      rows = Rank.sections([
+        {
+          title: "Applications",
+          rows: apps(),
+          max: 4
+        },
+        {
+          title: "Settings",
+          rows: Rank.rank(root.settingRows(), q, root.history),
+          max: 4
+        },
+        {
+          title: "Actions",
+          rows: actions(),
+          max: 2
+        },
+        {
+          title: "Files",
+          rows: root.fileResults,
+          max: 5
+        },
+        {
+          title: "Clipboard",
+          rows: clips(),
+          max: 3
+        }
+      ], q, root.history, root.fileNote(q), sum !== "");
+      if (sum !== "") {
+        rows.unshift({
+          type: "sum",
+          label: sum,
+          glyph: "\uf1ec",
+          icon: "",
+          sub: "Copy"
+        });
+      }
+      if (Skein.ai) {
+        const name = root.agent === "" ? "an agent" : root.agent.charAt(0).toUpperCase() + root.agent.slice(1);
+        rows.push({
+          type: "ask",
+          label: `Ask ${name}: ${q}`,
+          glyph: "\uf0e5",
+          icon: "",
+          sub: ""
+        });
+      }
     }
 
     if (rows.length === 0) {
-      const hint = root.scope === "files" && q.length < 2 ? "Type to search your files" : "No results";
-      return [
-        {
-          type: "empty",
-          label: hint
-        }
-      ];
+      let hint = "No results";
+      if (root.scope === "files") {
+        hint = q.length < 2 ? "Type to search your files" : root.fileNote(q);
+      }
+      return [root.note(hint)];
     }
     return rows;
   }
 
   function selectable(row: var): bool {
-    return row !== undefined && row.type !== "header" && row.type !== "empty";
+    return Rank.selectable(row);
+  }
+
+  // Move to a row by hand: it stays selected while the list changes
+  function select(index: int): void {
+    spotList.currentIndex = index;
+    root.moved = true;
+    root.selectedKey = Rank.keyOf(root.spotRows[index]);
+  }
+
+  function step(dir: int): void {
+    root.select(root.stepSelection(spotList.currentIndex, dir));
   }
 
   // Next selectable row from `from` in direction `dir` (+1/-1), staying put at the ends
@@ -257,7 +291,12 @@ Scope {
       spotInput.text = "";
       return;
     case "app":
+      root.remember(row);
       Quickshell.execDetached(["uwsm-app", "--", `${row.id}.desktop`]);
+      break;
+    case "setting":
+      root.remember(row);
+      Quickshell.execDetached(["qs", "-c", "skein", "ipc", "call", "settings"].concat(row.isPage ? ["page", row.page] : ["row", row.page, row.section, row.label]));
       break;
     case "file":
       Quickshell.execDetached(["xdg-open", row.path]);
@@ -265,43 +304,114 @@ Scope {
     case "clip":
       Quickshell.execDetached([`${Skein.skeinPath}/libexec/skein-clipboard`, "copy", row.id]);
       break;
+    case "sum":
+      Quickshell.execDetached(["bash", "-c", 'printf %s "$1" | wl-copy && notify-send -u low "Copied to the clipboard"', "_", row.label]);
+      break;
+    case "ask":
+      Quickshell.execDetached([`${Skein.skeinPath}/libexec/skein-agent`, "--pick", "--prompt", root.query.trim()]);
+      break;
     case "action":
-      Quickshell.execDetached(row.cmd);
+      if (row.id === "forget") {
+        root.history = [];
+        root.saveHistory();
+        break;
+      }
+      root.remember(row);
+      if (row.ask !== "") {
+        Skein.askMenu(row.id);
+      } else {
+        Skein.run(row.command);
+      }
       break;
     }
     root.active = false;
   }
 
+  function remember(row: var): void {
+    root.history = Rank.record(root.history, row.kind, row.id, Date.now());
+    root.saveHistory();
+  }
+
+  // mktemp makes the file for you alone, and the rename replaces the old one in one step
+  function saveHistory(): void {
+    Quickshell.execDetached(["bash", "-c", 'mkdir -p "${1%/*}" && new=$(mktemp "$1.XXXXXX") && printf %s "$2" >"$new" && mv -f "$new" "$1"', "_", root.historyFile, Rank.dump(root.history)]);
+  }
+
   function setScope(name: string): void {
     root.scope = name;
     spotInput.text = "";
+    root.startLookups();
     root.searchFiles();
   }
 
-  function searchFiles(): void {
+  function filesWanted(): bool {
+    return root.apps && root.query.trim().length >= 2 && (root.scope === "all" || root.scope === "files");
+  }
+
+  // Results of the old text go at once, and the search that looks for them stops
+  function startLookups(): void {
+    for (const old of [root.fileSearch, root.sumSearch]) {
+      if (old) {
+        old.running = false;
+        old.destroy();
+      }
+    }
+    root.fileSearch = null;
+    root.sumSearch = null;
+    root.fileResults = [];
+    root.fileState = root.filesWanted() ? "searching" : "";
+  }
+
+  function lookUp(script: string, done: var): var {
     const q = root.query.trim();
-    fileProc.running = false;
-    if (!root.apps || q.length < 2 || (root.scope !== "all" && root.scope !== "files")) {
-      root.fileResults = [];
+    const proc = lookup.createObject(root, {
+      command: [`${Skein.skeinPath}/libexec/${script}`, q],
+      query: q,
+      done: done
+    });
+    proc.running = true;
+    return proc;
+  }
+
+  function searchFiles(): void {
+    if (!root.filesWanted() || root.fileSearch) {
       return;
     }
-    root.fileQuery = q;
-    fileProc.command = ["bash", "-c", 'plocate -i -b -l 20000 -- "$1" 2>/dev/null | grep -E "^$HOME/" | grep -vE "/(\\.|node_modules/|site-packages/|miniconda3/)" | awk \'{ print length($0) "\\t" $0 }\' | sort -n | head -n 30 | cut -f2- | while IFS= read -r path; do if [ -d "$path" ]; then printf "d\\t%s\\n" "$path"; else printf "f\\t%s\\n" "$path"; fi; done', "_", q];
-    fileProc.running = true;
+    root.fileState = "searching";
+    root.fileSearch = root.lookUp("skein-search-files", (query, output, code) => {
+      root.fileSearch = null;
+      if (query === root.query.trim()) {
+        root.fileResults = root.parseFiles(output);
+        root.fileState = code === 127 ? "missing" : "done";
+      }
+    });
+  }
+
+  function calculate(): void {
+    // The script decides what is a sum; without a digit there is none
+    if (!root.apps || root.scope !== "all" || root.sumSearch || !/[0-9]/.test(root.query)) {
+      return;
+    }
+    root.sumSearch = root.lookUp("skein-calculate", (query, output, code) => {
+      root.sumSearch = null;
+      root.sum = {
+        query: query,
+        result: output.trim()
+      };
+    });
   }
 
   function parseFiles(text: string): var {
-    const home = Quickshell.env("HOME");
-    return text.split("\n").filter(line => line !== "").map(line => {
-      const [kind, path] = line.split("\t");
+    return text.split("\0").filter(line => line !== "").map(line => {
+      const isFolder = line.endsWith("/");
+      const path = isFolder ? line.slice(0, -1) : line;
       const cut = path.lastIndexOf("/");
-      const folder = path.slice(0, cut).replace(home, "~");
       return {
         type: "file",
         label: path.slice(cut + 1),
-        glyph: kind === "d" ? "\uf07b" : "\uf15b",
+        glyph: isFolder ? "\uf07b" : "\uf15b",
         icon: "",
-        sub: folder,
+        sub: path.slice(0, cut).replace(Skein.home, "~"),
         path: path
       };
     });
@@ -396,21 +506,53 @@ Scope {
     function onValuesChanged(): void {
       if (root.active && root.mode === "drun") {
         root.items = root.appItems();
-        spotList.currentIndex = root.stepSelection(-1, 1);
       }
     }
   }
 
-  Process {
-    id: fileProc
+  Component {
+    id: lookup
 
-    stdout: StdioCollector {
-      onStreamFinished: {
-        // Ignore a search that was already replaced by a newer query
-        if (root.fileQuery === root.query.trim()) {
-          root.fileResults = root.parseFiles(text);
-        }
+    Process {
+      id: proc
+
+      property string query
+      property var done
+
+      stdout: StdioCollector {
+        id: collected
       }
+      onExited: code => {
+        proc.done(proc.query, collected.text, code);
+        proc.destroy();
+      }
+    }
+  }
+
+  FileView {
+    id: historyView
+
+    path: root.historyFile
+    printErrors: false
+    onLoaded: root.history = Rank.load(text())
+    onLoadFailed: root.history = []
+  }
+
+  FileView {
+    id: ownFile
+
+    path: `${Quickshell.env("XDG_CONFIG_HOME") || `${Skein.home}/.config`}/skein/menu-items`
+    printErrors: false
+    onLoaded: root.ownActions = Actions.own(text())
+    onLoadFailed: root.ownActions = []
+  }
+
+  Process {
+    id: agentProc
+
+    command: [`${Skein.skeinPath}/libexec/skein-default-agent`]
+    stdout: StdioCollector {
+      onStreamFinished: root.agent = text.trim()
     }
   }
 
@@ -427,7 +569,10 @@ Scope {
     id: fileTimer
 
     interval: 140
-    onTriggered: root.searchFiles()
+    onTriggered: {
+      root.searchFiles();
+      root.calculate();
+    }
   }
 
   IpcHandler {
@@ -447,10 +592,17 @@ Scope {
       root.loadItems(itemsFile);
       root.pendingSelect = preselect > 0 && preselect <= root.items.length ? preselect - 1 : -1;
       root.scope = "all";
-      root.fileResults = [];
+      root.startLookups();
+      root.moved = false;
+      root.pointer = null;
       if (root.apps) {
         clipProc.running = false;
         clipProc.running = true;
+        historyView.reload();
+        ownFile.reload();
+        if (Skein.ai) {
+          agentProc.running = true;
+        }
       }
       Skein.refreshTools();
       root.active = true;
@@ -594,7 +746,7 @@ Scope {
           anchors.verticalCenter: parent.verticalCenter
           x: spotInput.x
           visible: spotInput.text === ""
-          text: root.apps ? "Skein Search" : root.prompt
+          text: root.apps ? "Search" : root.prompt
           color: Skein.muted
           font.family: Skein.fontFamily
           font.pointSize: Skein.textTitle
@@ -614,17 +766,19 @@ Scope {
           font.pointSize: Skein.textTitle
           clip: true
           onTextChanged: {
+            root.moved = false;
             root.query = text;
+            root.startLookups();
             fileTimer.restart();
             spotList.currentIndex = root.stepSelection(-1, 1);
           }
           onAccepted: root.spotActivate(root.spotRows[spotList.currentIndex])
 
           Keys.onEscapePressed: root.close()
-          Keys.onDownPressed: spotList.currentIndex = root.stepSelection(spotList.currentIndex, 1)
-          Keys.onUpPressed: spotList.currentIndex = root.stepSelection(spotList.currentIndex, -1)
-          Keys.onTabPressed: spotList.currentIndex = root.stepSelection(spotList.currentIndex, 1)
-          Keys.onBacktabPressed: spotList.currentIndex = root.stepSelection(spotList.currentIndex, -1)
+          Keys.onDownPressed: root.step(1)
+          Keys.onUpPressed: root.step(-1)
+          Keys.onTabPressed: root.step(1)
+          Keys.onBacktabPressed: root.step(-1)
           Keys.onPressed: event => {
             if (event.modifiers & Qt.ControlModifier) {
               const number = event.key - Qt.Key_0;
@@ -632,16 +786,16 @@ Scope {
                 root.setScope(root.scopes[number - 1].id);
                 event.accepted = true;
               } else if (event.key === Qt.Key_N || event.key === Qt.Key_J) {
-                spotList.currentIndex = root.stepSelection(spotList.currentIndex, 1);
+                root.step(1);
                 event.accepted = true;
               } else if (event.key === Qt.Key_P || event.key === Qt.Key_K) {
-                spotList.currentIndex = root.stepSelection(spotList.currentIndex, -1);
+                root.step(-1);
                 event.accepted = true;
               }
             } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
               const dir = event.key === Qt.Key_PageDown ? 1 : -1;
               for (let n = 0; n < 8; n++) {
-                spotList.currentIndex = root.stepSelection(spotList.currentIndex, dir);
+                root.step(dir);
               }
               event.accepted = true;
             } else if (event.key === Qt.Key_Backspace && text === "" && root.scope !== "all") {
@@ -689,6 +843,12 @@ Scope {
           clip: true
           model: root.spotRows
           currentIndex: 0
+          // A new list starts at its first row, unless you had moved to a row that is still there
+          onModelChanged: {
+            if (root.pendingSelect < 0) {
+              currentIndex = Rank.keep(root.spotRows, root.moved ? root.selectedKey : "");
+            }
+          }
           highlightMoveDuration: 0
           highlightRangeMode: ListView.NoHighlightRange
           boundsBehavior: Flickable.StopAtBounds
@@ -763,7 +923,7 @@ Scope {
                 width: parent.width - x - (rowSub.visible ? Math.min(rowSub.implicitWidth, parent.width * 0.4) + 30 : 14)
                 elide: Text.ElideRight
                 textFormat: (srow.modelData.rich ?? "") !== "" ? Text.RichText : Text.PlainText
-                text: (srow.modelData.rich ?? "") !== "" ? srow.modelData.rich : (srow.modelData.label ?? "")
+                text: (srow.modelData.rich ?? "") !== "" ? srow.modelData.rich : root.oneLine(srow.modelData.label)
                 color: Skein.foreground
                 font.family: Skein.fontFamily
                 font.pointSize: Skein.textTitle
@@ -780,7 +940,7 @@ Scope {
                 width: Math.min(implicitWidth, parent.width * 0.4)
                 elide: Text.ElideLeft
                 horizontalAlignment: Text.AlignRight
-                text: srow.modelData.sub ?? ""
+                text: root.oneLine(srow.modelData.sub)
                 color: Skein.muted
                 font.family: Skein.fontFamily
                 font.pointSize: Skein.textTitle
@@ -791,7 +951,19 @@ Scope {
               anchors.fill: parent
               enabled: !srow.plain
               hoverEnabled: true
-              onEntered: spotList.currentIndex = srow.index
+              onEntered: {
+                if (!root.apps) {
+                  root.select(srow.index);
+                }
+              }
+              // In search, only a pointer that really moved selects: rows also appear under a still one
+              onPositionChanged: mouse => {
+                const at = mapToItem(null, mouse.x, mouse.y);
+                if (root.pointer !== null && (at.x !== root.pointer.x || at.y !== root.pointer.y)) {
+                  root.select(srow.index);
+                }
+                root.pointer = at;
+              }
               onClicked: root.spotActivate(srow.modelData)
             }
           }

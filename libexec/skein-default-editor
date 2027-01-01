@@ -56,7 +56,7 @@ if [[ $have == false ]]; then
 fi
 
 mkdir -p "$(dirname "$editor_file")"
-printf '%s\n' "$command" >"$editor_file"
+printf '%s\n' "$command" >"$editor_file" || exit 1
 
 # Terminal editors also become $EDITOR for the next login, so git and friends follow
 case "$selection" in

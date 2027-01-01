@@ -94,6 +94,10 @@ Panel {
       hoverEnabled: true
       onClicked: row.chosen()
     }
+
+    FocusRing {
+      onTriggered: row.chosen()
+    }
   }
 
   component Section: Column {
@@ -256,6 +260,15 @@ Panel {
       MouseArea {
         anchors.fill: parent
         onClicked: {
+          if (root.sink?.audio) {
+            root.sink.audio.muted = !root.sink.audio.muted;
+          }
+        }
+      }
+
+      FocusRing {
+        anchors.margins: -3
+        onTriggered: {
           if (root.sink?.audio) {
             root.sink.audio.muted = !root.sink.audio.muted;
           }

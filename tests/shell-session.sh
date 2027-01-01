@@ -32,13 +32,52 @@ shell=$!
 wait_for 30 qs -c skein ipc call picker isOpen || fail "the shell does not answer"
 # skein-restart-bar asks like this, so the option must exist in this Quickshell
 [[ $(timeout 60 qs -c skein ipc --any-display call lock isLocked) == false ]] || fail "the shell does not say whether it is locked"
+# The keyboard walk needs something that can press keys; GitHub's checks must have it
+keys=$(command -v wtype)
+[[ $keys || -z ${CI:-} ]] || fail "wtype is missing, so the keyboard walk cannot run"
+# The first key of a new virtual keyboard is lost: one stays for the whole session, and each call waits
+press() { wtype -s 120 "$@"; }
+picker_open() { timeout 60 qs -c skein ipc call picker isOpen; }
+if [[ $keys ]]; then
+  wtype -s 600000 &
+  # Escape closing the search window shows that keys arrive
+  timeout 60 qs -c skein ipc call picker open drun Search 640 480 false 0 "" "" "" || fail "the search window does not open"
+  sleep 2
+  [[ $(picker_open) == true ]] || fail "the search window is not open"
+  press -k Escape
+  sleep 1
+  [[ $(picker_open) == false ]] || fail "the keys pressed here do not arrive"
+fi
+tabs=()
+for _ in {1..30}; do tabs+=(-k Tab); done
 # Settings is the largest part, and each of its pages is only read when it is opened
 for page in config/quickshell/skein/*Page.qml; do
   page="$(basename "$page" Page.qml)"
   [[ $page == Settings ]] && continue # what the pages are made of
   timeout 60 qs -c skein ipc call settings page "${page,}" || fail "the Settings page $page does not open"
   sleep 1
+  # Walks the page's controls
+  [[ -z $keys ]] || press "${tabs[@]}"
 done
+# One row, a row that is not there, and a page that is not there
+for row in "dock:Dock:Show dock" "display::No such row" "nosuchpage::No such row"; do
+  IFS=: read -r page section label <<<"$row"
+  timeout 60 qs -c skein ipc call settings row "$page" "$section" "$label" || fail "the Settings row $row cannot be asked for"
+  sleep 3 # longer than it waits for the row
+done
+# Search, clear it, walk the pages, then open a dropdown and close it. Space goes to a dropdown only:
+# on other controls it would change the system
+if [[ $keys ]]; then
+  timeout 60 qs -c skein ipc call settings page display
+  sleep 1
+  press night
+  press -k Escape
+  press -k Down
+  timeout 60 qs -c skein ipc call settings row appearance Wallpaper Fill
+  sleep 2
+  press -k space -k Down -k Escape
+  press -k Escape
+fi
 # Panels of items on the bar and off it; check.sh looks for errors in the shell's log
 for panel in menu calendar controlcenter audio bluetooth capture reminder; do
   timeout 60 qs -c skein ipc call bar panel "$panel" || fail "the panel $panel cannot be asked for"

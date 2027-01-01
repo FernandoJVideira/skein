@@ -20,4 +20,4 @@ if [[ $state == on ]]; then
   pkexec usermod -aG wheel "$name"
 else
   pkexec gpasswd -d "$name" wheel
-fi && notify-send -u low "Users" "$name: administrator $state"
+fi && { notify-send -u low "Users" "$name: administrator $state" || true; }

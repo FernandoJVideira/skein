@@ -8,11 +8,8 @@ o.bind("SUPER + SHIFT + B", "Browser", { skein = "browser" })
 o.bind("SUPER + SHIFT + ALT + B", "Browser (private)", { skein = "browser --private" })
 o.bind("SUPER + SHIFT + N", "Editor", { skein = "editor" })
 
--- Web app bindings.
-o.bind("SUPER + SHIFT + M", "Google Maps", { webapp = "https://maps.google.com/", focus = true })
-o.bind("SUPER + SHIFT + A", "ChatGPT", { webapp = "https://chatgpt.com" })
-o.bind("SUPER + SHIFT + ALT + A", "Grok", { webapp = "https://grok.com" })
-o.bind("SUPER + SHIFT + Y", "YouTube", { webapp = "https://youtube.com/" })
+-- Web apps open in a window of their own. For example:
+-- o.bind("SUPER + SHIFT + Y", "YouTube", { webapp = "https://youtube.com/" })
 
 -- Add/overwrite extra bindings below.
 hl.unbind("SUPER + L")

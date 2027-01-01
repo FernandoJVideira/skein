@@ -3,9 +3,9 @@
 # Toggle notification do-not-disturb mode
 
 if [[ $(qs -c skein ipc call notifications toggleSilenced) == true ]]; then
-  notify-send -u low "󰂛    Silenced notifications"
+  notify-send -u low "󰂛    Do not disturb is on"
 else
-  notify-send -u low "󰂚    Enabled notifications"
+  notify-send -u low "󰂚    Do not disturb is off"
 fi
 
 "$(dirname "${BASH_SOURCE[0]}")/skein-bar-refresh" notification-silencing

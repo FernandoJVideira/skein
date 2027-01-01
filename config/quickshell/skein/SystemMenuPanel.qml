@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
+import "Actions.js" as Actions
 
 // The system menu under Skein's logo, with the user's own entries. Log out, restart and shut down ask first.
 Panel {
@@ -8,64 +10,9 @@ Panel {
 
   // "group" starts a new group; "ask" and "action" make an entry a question before it runs
   readonly property var entries: builtin.concat(own, session)
-  readonly property var builtin: [
-    {
-      text: "About this computer",
-      command: "qs -c skein ipc call settings page system"
-    },
-    {
-      text: "Settings…",
-      command: "qs -c skein ipc call settings open",
-      keys: "Super ,"
-    },
-    {
-      text: "Software update",
-      command: Skein.updateCommand,
-      update: true
-    },
-    {
-      text: "Keyboard shortcuts",
-      command: "skein-exec skein-menu-keybindings",
-      keys: "Super K",
-      group: true
-    },
-    {
-      text: "Capture…",
-      command: "qs -c skein ipc call bar panel capture",
-      keys: "Super Ctrl C"
-    }
-  ]
-  readonly property var session: [
-    {
-      text: "Lock screen",
-      command: "skein-exec skein-system-lock",
-      keys: "Super Ctrl L",
-      group: true
-    },
-    {
-      text: "Sleep",
-      // hypridle, which locks before sleep, can be stopped
-      command: "skein-exec skein-system-lock && systemctl suspend"
-    },
-    {
-      text: "Log out…",
-      command: "skein-exec skein-system-logout",
-      ask: "Log out now?",
-      action: "Log out"
-    },
-    {
-      text: "Restart…",
-      command: "skein-exec skein-system-reboot",
-      ask: "Restart now?",
-      action: "Restart"
-    },
-    {
-      text: "Shut down…",
-      command: "skein-exec skein-system-shutdown",
-      ask: "Shut down now?",
-      action: "Shut down"
-    }
-  ]
+  readonly property var actions: Actions.list(Skein.updateCommand)
+  readonly property var builtin: actions.filter(entry => entry.menu === "top")
+  readonly property var session: actions.filter(entry => entry.menu === "session")
 
   property var own: [] // from menu-items
   // The most the entries may take before they scroll
@@ -97,20 +44,13 @@ Panel {
     }
   }
 
-  // "Label<TAB>command" a line
-  function readOwn(content: string): void {
-    const result = [];
-    for (const line of content.split("\n")) {
-      const match = line.match(/^\t*([^\t]+)\t+(.*?)\t*$/);
-      if (match && match[2] !== "" && !match[1].startsWith("#")) {
-        result.push({
-          text: match[1],
-          command: match[2],
-          group: result.length === 0
-        });
-      }
+  // Search sends Log out, Restart and Shut down here to be asked about
+  function takeQuestion(): void {
+    const entry = session.find(e => e.id === Skein.menuQuestion);
+    if (entry) {
+      Skein.menuQuestion = "";
+      activate(entry);
     }
-    own = result;
   }
 
   // Scroll so the keyboard selection stays visible
@@ -175,13 +115,20 @@ Panel {
   }
 
   panelWidth: Math.min(Skein.px(260), screen.width - 2 * Skein.spaceS)
-  onOpenChanged: if (open) {
+  onOpenChanged: if (!open) {
+    // The request to open may have closed a menu that was already open. One on another screen stays closed.
+    const focused = Hyprland.focusedMonitor?.name;
+    if (Skein.menuQuestion !== "" && (!focused || root.screen.name === focused)) {
+      Qt.callLater(() => root.open = true);
+    }
+  } else {
     selected = -1;
     question = null;
     updateNote = "";
     updateProc.running = true;
     flick.contentY = 0;
     ownFile.reload();
+    takeQuestion();
     Qt.callLater(keys.forceActiveFocus);
   }
 
@@ -190,7 +137,7 @@ Panel {
 
     path: `${Quickshell.env("XDG_CONFIG_HOME") || `${Skein.home}/.config`}/skein/menu-items`
     printErrors: false
-    onLoaded: root.readOwn(text())
+    onLoaded: root.own = Actions.own(text())
     onLoadFailed: root.own = []
   }
 

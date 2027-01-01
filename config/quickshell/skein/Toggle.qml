@@ -6,6 +6,7 @@ Rectangle {
 
   property bool checked: false
   property bool usable: true // not `enabled`: a disabled item would let clicks through to what is below
+  property bool focusable: true // false where the row around it is the keyboard stop
 
   signal toggled(bool value)
 
@@ -43,5 +44,11 @@ Rectangle {
     onClicked: if (root.usable) {
       root.toggled(!root.checked);
     }
+  }
+
+  FocusRing {
+    anchors.margins: -3
+    usable: root.usable && root.focusable
+    onTriggered: root.toggled(!root.checked)
   }
 }

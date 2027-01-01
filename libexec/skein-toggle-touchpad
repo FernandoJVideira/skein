@@ -15,16 +15,16 @@ if [[ -z $device ]]; then
 fi
 
 enable() {
-  hyprctl eval "hl.device({ name = \"$device\", enabled = true })" >/dev/null
+  hyprctl eval "hl.device({ name = \"$device\", enabled = true })" >/dev/null || return
   rm -f "$STATE_FILE"
-  notify-send -u low "󰟸    Touchpad enabled"
+  notify-send -u low "󰟸    Touchpad enabled" || true
 }
 
 disable() {
-  hyprctl eval "hl.device({ name = \"$device\", enabled = false })" >/dev/null
+  hyprctl eval "hl.device({ name = \"$device\", enabled = false })" >/dev/null || return
   mkdir -p "$(dirname "$STATE_FILE")"
   printf 'hl.device({ name = "%s", enabled = false })\n' "$device" >"$STATE_FILE"
-  notify-send -u low "󰟸    Touchpad disabled"
+  notify-send -u low "󰟸    Touchpad disabled" || true
 }
 
 case "${1:-toggle}" in

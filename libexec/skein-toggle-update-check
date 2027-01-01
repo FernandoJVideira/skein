@@ -11,11 +11,11 @@ readonly unit="skein-update-check.timer"
 skein_run skein-toggle "$flag"
 
 if skein_run skein-toggle-enabled "$flag"; then
-  systemctl --quiet --user stop "$unit"
-  notify-send -u low "󰏗    Update checks disabled"
+  systemctl --quiet --user stop "$unit" && { notify-send -u low "󰏗    Update checks disabled" || true; }
 else
-  systemctl --quiet --user start "$unit"
-  notify-send -u low "󰏗    Update checks enabled"
+  systemctl --quiet --user start "$unit" && { notify-send -u low "󰏗    Update checks enabled" || true; }
 fi
 
+status=$?
 skein_run skein-bar-refresh update
+exit "$status"

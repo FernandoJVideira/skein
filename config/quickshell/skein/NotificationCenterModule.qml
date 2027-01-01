@@ -12,7 +12,7 @@ BarItem {
   text: `${Skein.glyph(Skein.silenced ? 0xf009b : 0xf009a)}${count > 0 ? ` ${count}` : ""}`
   padded: count > 0
   alert: false
-  tooltip: Skein.silenced ? "Do Not Disturb" : (count > 0 ? `${count} notification${count === 1 ? "" : "s"}` : "No notifications")
+  tooltip: Skein.silenced ? "Do not disturb" : (count > 0 ? `${count} notification${count === 1 ? "" : "s"}` : "No notifications")
   onLeftClicked: panel.toggle()
   onRightClicked: Skein.silenced = !Skein.silenced
 

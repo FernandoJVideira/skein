@@ -1,15 +1,35 @@
 import QtQuick
 import "MonitorLayout.js" as Layout
 
-// Drag monitors next to each other; a drop emits every monitor's position.
+// Drag monitors next to each other, or focus one and press Shift and an arrow; either emits every monitor's position.
 Item {
   id: root
 
   property var displays: []
   property string dragName: ""
   property var dragPos: null // snapped {x, y} in logical pixels while dragging
+  property string focusName: "" // the tile to focus again once the new positions arrive
 
   signal committed(var placements)
+
+  // Puts one monitor on that side of all the others
+  function moveBeside(name: string, key: int): void {
+    const rect = rects.find(r => r.name === name);
+    const others = rects.filter(r => r.name !== name);
+    if (others.length === 0) {
+      return;
+    }
+    const left = Math.min(...others.map(r => r.x));
+    const top = Math.min(...others.map(r => r.y));
+    const pos = {
+      x: key === Qt.Key_Left ? left - rect.w : (key === Qt.Key_Right ? Math.max(...others.map(r => r.x + r.w)) : left),
+      y: key === Qt.Key_Up ? top - rect.h : (key === Qt.Key_Down ? Math.max(...others.map(r => r.y + r.h)) : top)
+    };
+    if (pos.x !== rect.x || pos.y !== rect.y) {
+      focusName = name;
+      committed(Layout.placements(rects, name, pos));
+    }
+  }
 
   readonly property var rects: Layout.logicalRects(displays)
   readonly property int margin: 12
@@ -59,6 +79,29 @@ Item {
         border.width: 1
         border.color: Qt.alpha(Skein.accent, dragging ? 1 : 0.6)
         z: dragging ? 1 : 0
+
+        activeFocusOnTab: true
+        Component.onCompleted: if (root.focusName === modelData.name) {
+          root.focusName = "";
+          forceActiveFocus(Qt.TabFocusReason);
+        }
+        Keys.onPressed: event => {
+          // Shift, because plain Up and Down walk through the controls and would move real displays
+          if ((event.modifiers & Qt.ShiftModifier) && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
+            root.moveBeside(modelData.name, event.key);
+            event.accepted = true;
+          }
+        }
+
+        Rectangle {
+          anchors.fill: parent
+          anchors.margins: -3
+          visible: tile.activeFocus
+          radius: tile.radius
+          color: "transparent"
+          border.width: 2
+          border.color: Skein.accent
+        }
 
         Column {
           anchors.centerIn: parent
@@ -157,7 +200,7 @@ Item {
     anchors.topMargin: Skein.spaceS
     anchors.right: canvas.right
     wrapMode: Text.WordWrap
-    text: "Drag a display next to another. It applies immediately."
+    text: "Drag a display next to another, or focus it with Tab and press Shift and an arrow. It applies immediately."
     color: Skein.muted
     font.family: Skein.fontFamily
     font.pointSize: Skein.textSmall

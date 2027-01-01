@@ -2,4 +2,6 @@
 
 echo -e "Unblocking bluetooth...\n"
 rfkill unblock bluetooth
+status=$?
 rfkill list bluetooth
+exit "$status"

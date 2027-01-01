@@ -39,7 +39,7 @@ SettingsPage {
   }
 
   function setDns(provider: string, servers: string): void {
-    Quickshell.execDetached([`${Skein.skeinPath}/libexec/skein-network-dns`, info.connection, provider, ...(servers ? [servers] : [])]);
+    root.backend.run("skein-network-dns", [info.connection, provider, ...(servers ? [servers] : [])]);
     infoTimer.restart();
   }
 

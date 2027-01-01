@@ -313,6 +313,15 @@ Singleton {
 
   signal refreshRequested(string module)
   signal panelRequested(string name)
+  // The logo menu asks the question of this action (Actions.js) when it opens next
+  property string menuQuestion: ""
+
+  function askMenu(id: string): void {
+    menuQuestion = id;
+    questionExpiry.restart();
+    panelRequested("menu");
+  }
+
   // A bar panel just opened: every other one closes
   signal panelOpening(var panel)
   // A dropdown wants its list shown above everything (Settings window): owner gets chosen(value)
@@ -351,6 +360,13 @@ Singleton {
         root.accent = parseColor(match[2].trim());
       }
     }
+  }
+
+  Timer {
+    id: questionExpiry
+
+    interval: 2000
+    onTriggered: root.menuQuestion = ""
   }
 
   FontLoader {
@@ -407,7 +423,7 @@ Singleton {
 
     running: true
     command: ["bash", "-c", `
-      for tool in flatpak tesseract; do command -v $tool >/dev/null && echo $tool; done
+      for tool in flatpak tesseract tmux fd; do command -v $tool >/dev/null && echo $tool; done
       command -v ffmpeg >/dev/null && command -v magick >/dev/null && echo ffmpeg
       { command -v localsend || command -v localsend_app; } >/dev/null && echo localsend
       { command -v gpu-screen-recorder || flatpak info com.dec05eba.gpu_screen_recorder; } >/dev/null 2>&1 && echo recorder

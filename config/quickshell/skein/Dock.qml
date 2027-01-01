@@ -820,7 +820,7 @@ Scope {
                   });
                   if (item.special === "trash") {
                     entries.push({
-                      text: "Empty Trash",
+                      text: "Empty trash",
                       action: "empty-trash",
                       enabled: root.trashFull
                     });

@@ -4,4 +4,6 @@
 
 echo -e "Unblocking wifi...\n"
 rfkill unblock wifi
+status=$?
 rfkill list wifi
+exit "$status"

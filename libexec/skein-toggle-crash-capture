@@ -13,9 +13,7 @@ fi
 "$(dirname "${BASH_SOURCE[0]}")/skein-toggle" "$flag"
 
 if "$(dirname "${BASH_SOURCE[0]}")/skein-toggle-enabled" "$flag"; then
-  systemctl --quiet --user stop "$unit"
-  notify-send -u low "󱚡    Crash capture disabled"
+  systemctl --quiet --user stop "$unit" && { notify-send -u low "󱚡    Crash capture disabled" || true; }
 else
-  systemctl --quiet --user start "$unit"
-  notify-send -u low "󱚡    Crash capture enabled"
+  systemctl --quiet --user start "$unit" && { notify-send -u low "󱚡    Crash capture enabled" || true; }
 fi

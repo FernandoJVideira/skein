@@ -44,4 +44,10 @@ Item {
       }
     }
   }
+
+  FocusRing {
+    anchors.margins: -2
+    steps: true
+    onStepped: direction => root.moved(Math.max(0, Math.min(1, root.value / root.maximum + direction * 0.05)) * root.maximum)
+  }
 }

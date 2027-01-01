@@ -35,5 +35,11 @@ SettingsRow {
       cursorShape: Qt.PointingHandCursor
       onClicked: root.toggled(!root.checked)
     }
+
+    FocusRing {
+      anchors.margins: -3
+      usable: root.enabled
+      onTriggered: root.toggled(!root.checked)
+    }
   }
 }

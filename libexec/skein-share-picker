@@ -26,13 +26,13 @@ enable)
     echo "$conf already sets another picker; leaving it alone" >&2
     exit 1
   fi
-  printf '%s\nscreencopy {\n  custom_picker_binary = %s\n}\n' "$marker" "$self" >"$conf"
+  printf '%s\nscreencopy {\n  custom_picker_binary = %s\n}\n' "$marker" "$self" >"$conf" || exit 1
   restart_portal
   exit 0
   ;;
 disable)
   if [[ -f $conf ]] && grep -q "$marker" "$conf"; then
-    rm -f "$conf"
+    rm -f "$conf" || exit 1
     restart_portal
   fi
   exit 0

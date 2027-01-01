@@ -293,6 +293,17 @@ Panel {
       onClicked: entry.clicked()
     }
 
+    // Space switches, Enter opens
+    FocusRing {
+      onTriggered: enter => {
+        if (enter || !entry.switchable) {
+          entry.clicked();
+        } else if (entry.usable) {
+          entry.toggled(!entry.checked);
+        }
+      }
+    }
+
     Glyph {
       id: entryGlyph
 
@@ -354,6 +365,7 @@ Panel {
       anchors.verticalCenter: parent.verticalCenter
       checked: entry.checked
       usable: entry.usable
+      focusable: false
       opacity: usable ? 1 : 0.4
       onToggled: value => entry.toggled(value)
     }
@@ -386,6 +398,12 @@ Panel {
         anchors.margins: -Skein.spaceS
         cursorShape: line.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: line.glyphClicked()
+      }
+
+      FocusRing {
+        anchors.margins: -Skein.spaceXs
+        visible: line.clickable
+        onTriggered: line.glyphClicked()
       }
     }
 
@@ -666,6 +684,10 @@ Panel {
                   anchors.margins: -4
                   cursorShape: Qt.PointingHandCursor
                   onClicked: appRow.modelData.audio.muted = !appRow.modelData.audio.muted
+                }
+
+                FocusRing {
+                  onTriggered: appRow.modelData.audio.muted = !appRow.modelData.audio.muted
                 }
               }
 

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Settings > Power & Lock: power profile, idle lock and screensaver.
+// Settings > Power & lock: power profile, idle lock and screensaver.
 SettingsPage {
   id: root
 
