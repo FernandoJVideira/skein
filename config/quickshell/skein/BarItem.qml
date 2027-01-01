@@ -29,7 +29,7 @@ MouseArea {
     id: label
 
     anchors.centerIn: parent
-    visible: image.status !== Image.Ready
+    visible: image.item?.status !== Image.Ready
     text: root.text
     textFormat: Text.PlainText
     color: root.alert ? Skein.alert : Skein.foreground
@@ -38,19 +38,24 @@ MouseArea {
     font.pointSize: Skein.textBody
   }
 
-  ControlsImpl.IconImage {
+  // Without a source, IconImage searches every icon folder, so it is only loaded with one.
+  Loader {
     id: image
 
     anchors.centerIn: parent
-    visible: status === Image.Ready
-    width: Math.min(Math.round(Skein.textBody * 1.6), root.height)
-    height: width
-    source: root.logo
-    sourceSize: Qt.size(2 * width, 2 * height) // enough pixels for a high-density screen
-    fillMode: Image.PreserveAspectFit
-    smooth: true
-    color: label.color
-    opacity: label.opacity
+    active: root.logo.toString() !== ""
+    visible: item?.status === Image.Ready
+
+    sourceComponent: ControlsImpl.IconImage {
+      width: Math.min(Math.round(Skein.textBody * 1.6), root.height)
+      height: width
+      source: root.logo
+      sourceSize: Qt.size(2 * width, 2 * height) // enough pixels for a high-density screen
+      fillMode: Image.PreserveAspectFit
+      smooth: true
+      color: label.color
+      opacity: label.opacity
+    }
   }
 
   Tooltip {

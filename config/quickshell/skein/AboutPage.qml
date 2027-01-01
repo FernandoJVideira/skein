@@ -48,7 +48,7 @@ SettingsPage {
     width: parent.width
     height: Math.round(130 * Skein.textScale)
 
-    ControlsImpl.IconImage {
+    Loader {
       id: logo
 
       anchors.left: parent.left
@@ -56,11 +56,15 @@ SettingsPage {
       anchors.verticalCenter: parent.verticalCenter
       width: Math.round(96 * Skein.textScale)
       height: width
-      source: root.info.logo ? `file://${root.info.logo}` : ""
-      sourceSize: Qt.size(256, 256)
-      fillMode: Image.PreserveAspectFit
-      smooth: true
-      color: Skein.accent
+      active: !!root.info.logo
+
+      sourceComponent: ControlsImpl.IconImage {
+        source: `file://${root.info.logo}`
+        sourceSize: Qt.size(256, 256)
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        color: Skein.accent
+      }
     }
 
     Column {
