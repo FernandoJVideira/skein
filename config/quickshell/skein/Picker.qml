@@ -98,7 +98,7 @@ Scope {
   }
 
   function settingRows(): var {
-    return Rank.settingRows(Rank.usable(SettingsIndex.entries, Skein.ai, Skein.tools), SettingsIndex.pages);
+    return Rank.settingRows(Rank.usable(SettingsIndex.entries, Skein.ai, DockConfig.searchTools), SettingsIndex.pages);
   }
 
   function actionRows(): var {

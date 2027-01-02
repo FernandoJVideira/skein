@@ -588,15 +588,14 @@ Scope {
                     }
                   }
 
-                  // Open-window dot, on the edge side of the icon
+                  // A short line on the edge side of an open app, brighter for the one in use
                   Rectangle {
-                    visible: cell.running && DockConfig.showIndicators
-                    width: 5
-                    height: 5
-                    radius: width / 2
-                    color: Skein.accent
-                    x: win.edge === "left" ? 1 : (win.edge === "right" ? parent.width - 6 : (parent.width - 5) / 2)
-                    y: win.edge === "bottom" ? parent.height - 6 : (parent.height - 5) / 2
+                    visible: cell.running && DockConfig.showIndicators && !cell.isDragged
+                    width: win.vertical ? 2 : Skein.spaceM
+                    height: win.vertical ? Skein.spaceM : 2
+                    color: cell.modelData.windows?.some(w => w.activated) ? Skein.foreground : Skein.muted
+                    x: win.edge === "left" ? 2 : (win.edge === "right" ? parent.width - width - 2 : (parent.width - width) / 2)
+                    y: win.edge === "bottom" ? parent.height - height - 3 : (parent.height - height) / 2
                   }
 
                   // Name label while the pointer is over the icon

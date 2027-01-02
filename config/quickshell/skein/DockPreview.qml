@@ -10,8 +10,8 @@ Item {
 
   readonly property string position: settings.position ?? "bottom"
   readonly property bool vertical: position !== "bottom"
-  readonly property real unit: (settings.iconSize ?? 48) * 0.4
-  readonly property real bigUnit: settings.magnify ? Math.max(unit, (settings.magnifySize ?? 72) * 0.4) : unit
+  readonly property real unit: (settings.iconSize ?? 48) * 0.25
+  readonly property real bigUnit: settings.magnify ? Math.max(unit, (settings.magnifySize ?? 72) * 0.25) : unit
   readonly property bool hides: settings.autoHide === true
 
   // Up to four of your pinned apps, then what else the dock would show
@@ -55,13 +55,13 @@ Item {
   }
 
   width: parent ? parent.width : 0
-  height: 120
+  height: 84
 
   // The "desktop" behind the dock
   Rectangle {
     anchors.fill: parent
     radius: Skein.radiusInner
-    color: Qt.alpha(Skein.accent, 0.18)
+    color: Skein.card
     clip: true
 
     Rectangle {
@@ -127,7 +127,7 @@ Item {
               x: root.vertical ? (position === "right" ? cell.width - width : 0) : 0
               y: root.vertical ? 0 : cell.height - height
               radius: Skein.radiusInner
-              color: cell.modelData.kind === "folder" ? Skein.selected : Qt.alpha(Skein.accent, cell.modelData.running ? 0.4 : 0.65)
+              color: cell.modelData.kind === "folder" ? Skein.selected : (cell.modelData.running ? Skein.track : Skein.muted)
 
               Image {
                 anchors.fill: parent
@@ -148,15 +148,14 @@ Item {
               }
             }
 
-            // Open apps carry a dot
+            // Open apps carry a short line, brighter for the one in use
             Rectangle {
               visible: root.settings.showIndicators === true && cell.modelData.kind === "app" && (cell.index === 0 || cell.index === 1 || cell.modelData.running === true)
-              width: 3
-              height: 3
-              radius: width / 2
-              color: Skein.foreground
-              x: root.vertical ? (root.position === "right" ? cell.width + 1 : -4) : (cell.width - 3) / 2
-              y: root.vertical ? (cell.height - 3) / 2 : cell.height + 0
+              width: root.vertical ? 1 : 6
+              height: root.vertical ? 6 : 1
+              color: cell.index === 1 ? Skein.foreground : Skein.muted
+              x: root.vertical ? (root.position === "right" ? cell.width + 1 : -3) : (cell.size - width) / 2
+              y: root.vertical ? (cell.height - height) / 2 : cell.height + 2
             }
           }
         }

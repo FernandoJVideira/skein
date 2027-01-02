@@ -12,7 +12,7 @@ ROWS = {"ActionRow", "ButtonRow", "CheckRow", "ComboRow", "EditableRow", "InfoRo
 STATUS = {"Empty", "Limits", "No agent is installed", "No devices found", "Nothing kept in the dock yet",
           "Usage", "Usage is not available"}
 # The names in Skein.tools, which can hide a row
-NEEDS = {"", "ai", "fd", "ffmpeg", "flatpak", "localsend", "recorder", "tesseract", "tmux"}
+NEEDS = {"", "ai", "dock", "fd", "ffmpeg", "flatpak", "localsend", "recorder", "tesseract", "tmux"}
 # Rows made from a list in the page: (page, section) -> the property and how a label looks in it
 DATA = {("advanced", "Your own files"): ("files", r'\blabel: "([^"]+)"'),
         ("system", "Help"): ("help", r'\["([^"]+)", "http')}
@@ -87,6 +87,8 @@ for page, section, label, words, needs in entries:
         problems.append(f"{name}: words are written in lower case")
     if needs not in NEEDS:
         problems.append(f"{name}: needs {needs!r} would hide it")
+    if page == "dock" and needs != ("" if label == "Show dock" else "dock"):
+        problems.append(f"{name}: only Show dock is offered while the Dock is off")
 
 for page, list_ in found.items():
     for title, expr in list_:

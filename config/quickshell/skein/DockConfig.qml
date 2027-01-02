@@ -32,6 +32,9 @@ Singleton {
   readonly property string script: `${Skein.skeinPath}/libexec/skein-dock`
   readonly property string packTool: `${Skein.skeinPath}/libexec/skein-icon-pack`
 
+  // What search may offer: Skein.tools, and "dock" while the Dock is on
+  readonly property var searchTools: enabled ? Skein.tools.concat("dock") : Skein.tools
+
   onIconPackChanged: {
     indexProc.running = false;
     indexProc.running = true;

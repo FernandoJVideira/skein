@@ -59,8 +59,27 @@ for page in config/quickshell/skein/*Page.qml; do
   # Walks the page's controls
   [[ -z $keys ]] || press "${tabs[@]}"
 done
+# The Dock page with the Dock off and on, then at a row folded away under More
+libexec="$HOME/.local/share/skein/libexec"
+for on in false true; do
+  "$libexec/skein-dock" set enabled "$on" || fail "the Dock cannot be set"
+  sleep 1
+  timeout 60 qs -c skein ipc call settings page appearance
+  timeout 60 qs -c skein ipc call settings page dock || fail "the Dock page does not open"
+  sleep 1
+  [[ -z $keys ]] || press "${tabs[@]}"
+done
+timeout 60 qs -c skein ipc call settings page appearance
+timeout 60 qs -c skein ipc call settings row dock "" Trash || fail "a row under More cannot be asked for"
+sleep 3
+if [[ $keys ]]; then
+  # The row has the keyboard only if More unfolded; the file is the throwaway home's
+  press -k space
+  wait_for 10 jq -e '.showTrash == false' "$HOME/.config/skein/dock.json" || fail "the row under More is not reached"
+fi
+"$libexec/skein-dock" set enabled false
 # One row, a row that is not there, and a page that is not there
-for row in "dock:Dock:Show dock" "display::No such row" "nosuchpage::No such row"; do
+for row in "dock::Show dock" "display::No such row" "nosuchpage::No such row"; do
   IFS=: read -r page section label <<<"$row"
   timeout 60 qs -c skein ipc call settings row "$page" "$section" "$label" || fail "the Settings row $row cannot be asked for"
   sleep 3 # longer than it waits for the row
@@ -88,7 +107,6 @@ done
 background_is() {
   wait_for 20 bash -c '[[ $(qs -c skein ipc call background status) == "$0" ]]' "$1" || fail "the wallpaper is not $1"
 }
-libexec="$HOME/.local/share/skein/libexec"
 pictures="$HOME/.local/share/skein/themes/osaka-jade/backgrounds"
 mkdir -p "$HOME/.config/skein/current"
 background_is unloaded
