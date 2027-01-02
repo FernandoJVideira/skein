@@ -127,7 +127,7 @@ Scope {
     if (query.trim() === "") {
       return [];
     }
-    const shown = Index.entries.filter(e => e.needs === "" || (e.needs === "ai" ? Skein.ai : Skein.tools.includes(e.needs)));
+    const shown = Rank.usable(Index.entries, Skein.ai, DockConfig.searchTools);
     // Class by class, not sort(): QML's does not keep the order of equals
     return [0, 1, 2].reduce((rows, best) => rows.concat(shown.filter(e => Rank.matchClass(e.label, e.words, query) === best)), []).slice(0, 12);
   }
@@ -515,6 +515,10 @@ Scope {
         onTriggered: {
           const page = pageLoader.item;
           let row = page ? window.findRow(page.contentItem, "") : null;
+          // The row may be folded away
+          if (!row && page?.unfold) {
+            page.unfold();
+          }
           if (!row || row.height <= 0) {
             if (--root.wanted.tries <= 0) {
               root.wanted = null;

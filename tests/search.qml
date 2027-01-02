@@ -2,6 +2,7 @@
 import QtQml
 import "../config/quickshell/skein/Actions.js" as Actions
 import "../config/quickshell/skein/SearchRank.js" as Rank
+import "../config/quickshell/skein/SettingsIndex.js" as Index
 
 QtObject {
   property int failures: 0
@@ -158,6 +159,10 @@ QtObject {
       }
     ]);
     check("pages once, then rows", settings.map(r => [r.id, r.label, r.sub, r.isPage]), [["menubar", "Menu bar", "", true], ["menubar/Look/Position", "Position", "Menu bar › Look", false]]);
+
+    const dock = tools => Rank.usable(Index.entries, false, tools).filter(e => e.page === "dock").map(e => e.label);
+    check("with the Dock off only its switch is found", dock([]), ["Show dock"]);
+    check("with it on also a row under More", dock(["dock"]).includes("Magnified size"), true);
 
     Qt.exit(failures === 0 ? 0 : 1);
   }

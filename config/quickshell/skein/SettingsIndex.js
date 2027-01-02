@@ -1,7 +1,7 @@
 .pragma library
 
 // The pages and every fixed row of Settings, for search and for `ipc call settings row`. tests/settings-index.py checks it.
-// page: the key in Settings.qml; section: "" for the first row with that label; needs: "", "ai" or a name in Skein.tools.
+// page: the key in Settings.qml; section: "" for the first row with that label; needs: "", "ai", "dock" (the Dock is on) or a name in Skein.tools.
 // The order of entries decides between rows with the same label, so the "advanced" ones come last.
 // The pages of the sidebar, and "dock"
 var pages = [
@@ -73,23 +73,24 @@ var entries = [
     {page: "menubar", section: "Custom items", label: "Edit by hand", words: "bar-items.json custom", needs: ""},
     {page: "menubar", section: "Custom items", label: "Your own menu entries", words: "custom menu commands", needs: ""},
     {page: "menubar", section: "Reset", label: "Reset the menu bar", words: "restore default bar", needs: ""},
-    {page: "dock", section: "Dock", label: "Show dock", words: "enable taskbar", needs: ""},
-    {page: "dock", section: "Dock", label: "Automatically hide", words: "autohide", needs: ""},
-    {page: "dock", section: "Dock", label: "Position on screen", words: "left right bottom", needs: ""},
-    {page: "dock", section: "Dock", label: "Size", words: "dock icon size", needs: ""},
-    {page: "dock", section: "Dock", label: "Magnification", words: "zoom hover", needs: ""},
-    {page: "dock", section: "Dock", label: "Magnified size", words: "zoom", needs: ""},
-    {page: "dock", section: "Dock", label: "Show running apps", words: "open applications taskbar", needs: ""},
-    {page: "dock", section: "Dock", label: "Show indicators for open apps", words: "dots running", needs: ""},
-    {page: "dock", section: "Dock", label: "Downloads folder", words: "files", needs: ""},
-    {page: "dock", section: "Dock", label: "Trash", words: "bin rubbish", needs: ""},
-    {page: "dock", section: "Icon pack", label: "Add a pack from a link", words: "icons theme download url", needs: ""},
-    {page: "dock", section: "Icon pack", label: "Your own icon for one app", words: "custom app icon", needs: ""},
-    {page: "dock", section: "Add an app", label: "Search installed apps", words: "pin keep in dock add", needs: ""},
-    {page: "dock", section: "Custom launcher", label: "Name", words: "custom launcher", needs: ""},
-    {page: "dock", section: "Custom launcher", label: "Command", words: "custom launcher run", needs: ""},
-    {page: "dock", section: "Custom launcher", label: "Icon", words: "custom launcher image", needs: ""},
-    {page: "dock", section: "Custom launcher", label: "Add to the dock", words: "custom launcher shortcut", needs: ""},
+    {page: "dock", section: "", label: "Show dock", words: "enable taskbar", needs: ""},
+    {page: "dock", section: "", label: "Position", words: "screen left right bottom", needs: "dock"},
+    {page: "dock", section: "", label: "Size", words: "dock icon size", needs: "dock"},
+    {page: "dock", section: "", label: "Icons grow under the pointer", words: "magnification magnify zoom hover", needs: "dock"},
+    {page: "dock", section: "", label: "Hide until you reach the edge", words: "automatically hide autohide", needs: "dock"},
+    {page: "dock", section: "Apps", label: "Add an app…", words: "search installed apps pin keep in dock", needs: "dock"},
+    {page: "dock", section: "", label: "More", words: "dock options advanced", needs: "dock"},
+    {page: "dock", section: "", label: "Magnified size", words: "zoom magnification", needs: "dock"},
+    {page: "dock", section: "", label: "Show open apps", words: "running applications taskbar", needs: "dock"},
+    {page: "dock", section: "", label: "Line under open apps", words: "indicators dots running", needs: "dock"},
+    {page: "dock", section: "", label: "Downloads folder", words: "files", needs: "dock"},
+    {page: "dock", section: "", label: "Trash", words: "bin rubbish", needs: "dock"},
+    {page: "dock", section: "Icon pack", label: "Add a pack from a link", words: "icons theme download url", needs: "dock"},
+    {page: "dock", section: "Icon pack", label: "Your own icon for one app", words: "custom app icon", needs: "dock"},
+    {page: "dock", section: "Custom launcher", label: "Name", words: "custom launcher", needs: "dock"},
+    {page: "dock", section: "Custom launcher", label: "Command", words: "custom launcher run", needs: "dock"},
+    {page: "dock", section: "Custom launcher", label: "Icon", words: "custom launcher image", needs: "dock"},
+    {page: "dock", section: "Custom launcher", label: "Add to the dock", words: "custom launcher shortcut", needs: "dock"},
     {page: "windows", section: "Layout", label: "Workspace layout", words: "tiling dwindle scrolling", needs: ""},
     {page: "windows", section: "Layout", label: "Window gaps", words: "spacing margins borders", needs: ""},
     {page: "windows", section: "Layout", label: "Square single window", words: "aspect ratio one window", needs: ""},
