@@ -78,7 +78,7 @@ Settings > Apps > Terminal changes the shell (or `skein-exec skein-shell zsh|bas
 
 ## Neovim and tmux
 
-New installations get an [NvChad](https://nvchad.com) setup for Neovim that follows the current theme. It is copied once to `~/.config/nvim` and is yours from then on; the first start needs a network for its plugins. tmux starts with a description for every key, copies to the system clipboard and names the window's title. An update changes neither. The [FAQ](FAQ.md) tells how to get the Neovim setup on a computer that has LazyVim.
+New installations get an [NvChad](https://nvchad.com) setup for Neovim that follows the current theme. It is copied once to `~/.config/nvim` and is yours from then on; the first start needs a network for its plugins. tmux starts with a description for every key, copies to the system clipboard and names the window's title. An update changes neither. Your own additions for Kitty and tmux go in `~/.config/kitty/personal.conf` and `~/.config/tmux/personal.conf`, which new installations load last. The [FAQ](FAQ.md) tells how to get the Neovim setup on a computer that has LazyVim.
 
 ## Windows, screens and Caps Lock
 
