@@ -234,6 +234,35 @@ cmp "$HOME/menu.sh.before" "$extensions" || fail "the migration changes your men
 rm "$extensions" "$HOME/menu.sh.before"
 rm -f "$bar_qml".bak.*
 
+# A new computer's Kitty file, which a file of your own wins over, and which the font and size settings still change
+kitty_conf="$HOME/.config/kitty/kitty.conf"
+cmp "$package/config/kitty/kitty.conf" "$kitty_conf" || fail "the installed kitty.conf is not Skein's"
+for line in 'font_family JetBrainsMono Nerd Font' 'font_size 11.0' 'window_margin_width 21.75' 'cursor_shape beam' 'shell_integration no-cursor'; do
+  grep -qxF "$line" "$kitty_conf" || fail "kitty.conf lacks $line"
+done
+if grep -q opacity "$kitty_conf"; then fail "kitty.conf is see-through"; fi
+[[ $(tail -n 1 "$kitty_conf") == "globinclude personal.conf" ]] || fail "kitty.conf does not load personal.conf last"
+kitty_is() { # <size> <font> <margin>
+  command -v kitty >/dev/null || return 0
+  [[ $(kitty +runpy 'import sys; from kitty.config import load_config; o = load_config(sys.argv[-1]); print(o.font_size, o.font_family.family or o.font_family.system, o.window_margin_width.left)' "$kitty_conf" | tail -n 1) == "$1 $2 $3" ]]
+}
+kitty_is 11.0 'JetBrainsMono Nerd Font' 21.75 || fail "Kitty does not read the new values"
+printf 'font_size 14\nfont_family Mine Mono\nwindow_margin_width 3\n' >"${kitty_conf%/*}/personal.conf"
+kitty_is 14.0 'Mine Mono' 3.0 || fail "kitty's personal.conf does not win"
+rm "${kitty_conf%/*}/personal.conf"
+mkdir "$HOME/font-stubs"
+printf '#!/bin/sh\necho "Other Mono"\n' >"$HOME/font-stubs/fc-list"
+chmod +x "$HOME/font-stubs/fc-list"
+PATH="$HOME/font-stubs:$PATH" "$skein/libexec/skein-font-set" "Other Mono" >/dev/null || fail "the font cannot be set"
+[[ $("$skein/libexec/skein-font-current") == "Other Mono" ]] || fail "the font is not the one set"
+"$skein/libexec/skein-display-text-size" 16 || fail "the text size cannot be set"
+sed 's/^font_family .*/font_family Other Mono/; s/^font_size .*/font_size 14.5/' "$package/config/kitty/kitty.conf" |
+  cmp - "$kitty_conf" || fail "the font or size setting changes more than its line"
+"$skein/libexec/skein-display-text-size" reset || fail "the text size cannot be reset"
+awk '$1 == "font_size" { size[FILENAME] = $2 + 0 } END { exit !(size[ARGV[1]] == size[ARGV[2]]) }' \
+  "$package/config/kitty/kitty.conf" "$kitty_conf" || fail "reset does not give Kitty the size of a new computer"
+grep -qx 'size = 10.5' "$HOME/.config/alacritty/alacritty.toml" || fail "reset does not give Alacritty its own size"
+
 if grep -rIlF "$package" "$HOME"; then fail "these files name the package's own folder"; fi
 if find "$HOME" -type l -lname "$package*" ! -path "$skein" | grep .; then fail "these links go to the package's own folder"; fi
 if find "$HOME" ! -type l ! -perm -u+w | grep .; then fail "these copies are read-only"; fi

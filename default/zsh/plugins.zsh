@@ -6,6 +6,8 @@
   source $plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
   source $plugins/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh
   if [[ -f $HOME/.local/state/skein/toggles/zsh-vi-mode ]]; then
+    # It would otherwise compile itself next to its own file
+    ZVM_AUTO_COMPILE=false
     source $plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh
   fi
 

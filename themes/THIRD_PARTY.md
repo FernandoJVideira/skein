@@ -50,5 +50,5 @@ In default/zsh/plugins/, unchanged. Each keeps only the files used at run time a
 | fzf-tab | https://github.com/Aloxaf/fzf-tab | 24105b15714bfec37989ed5c5b6e60f572253019 | MIT (`LICENSE`; lib/zsh-ls-colors has its own) | modules/, lib/-ftb-build-module |
 | zsh-autosuggestions | https://github.com/zsh-users/zsh-autosuggestions | 85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5 | MIT (`LICENSE`) | src/ (already built into the main file), spec/ |
 | zsh-history-substring-search | https://github.com/zsh-users/zsh-history-substring-search | 14c8d2e0ffaee98f2df9850b19944f32546fdea5 | BSD 3-Clause (header of zsh-history-substring-search.zsh) | README |
-| zsh-vi-mode | https://github.com/jeffreytse/zsh-vi-mode | 91cafe4a09b6670cb8e761aa413e5f7b9e00816f | MIT (`LICENSE`) | README |
+| zsh-vi-mode | https://github.com/jeffreytse/zsh-vi-mode | d68a5186cdba5d1ddbc8ca8e3b9d4996f3cb2a73 | MIT (`LICENSE`) | README and guides, packs/, examples/, tests/, Makefile |
 | fast-syntax-highlighting | https://github.com/zdharma-continuum/fast-syntax-highlighting | 3d574ccf48804b10dca52625df13da5edae7f553 | BSD 3-Clause (`LICENSE`) | README and guides |

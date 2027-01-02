@@ -3,16 +3,17 @@
 # Scale text across the desktop (ported from Omarchy): the Quickshell shell, GTK apps and terminals.
 #   skein-display-text-size          print the current sizes
 #   skein-display-text-size <px>     set the text size (9 to 20 px)
-#   skein-display-text-size reset    back to the defaults (12 px, GTK factor 1.0, 10.5 pt terminals)
+#   skein-display-text-size reset    back to the defaults (12 px, GTK factor 1.0, Kitty 11 pt, other terminals 10.5 pt)
 #
 # One knob, anchored at 12 px: the shell font base size, GTK's text-scaling-factor
-# (quantized so the interface font lands on a whole point size) and the terminal font size (px * 10.5 / 12).
+# (quantized so the interface font lands on a whole point size) and each terminal's font size (px * its default size / 12).
 
 MIN=9
 MAX=20
 GKEY_SCHEMA="org.gnome.desktop.interface"
 GKEY_NAME="text-scaling-factor"
 TERM_DEFAULT_PT=10.5
+KITTY_DEFAULT_PT=11
 SHELL_DEFAULT_PX=12
 
 shell_config="${XDG_CONFIG_HOME:-$HOME/.config}/skein/shell.json"
@@ -50,14 +51,16 @@ set_factor() {
   gsettings set "$GKEY_SCHEMA" "$GKEY_NAME" "$1" 2>/dev/null || true
 }
 
-# Terminal point size for a text size, rounded to the nearest half point
+# Terminal point size for a text size and the terminal's default, rounded to the nearest half point
 term_pt_for() {
-  awk -v s="$1" -v p="$TERM_DEFAULT_PT" -v b="$SHELL_DEFAULT_PX" 'BEGIN { printf "%.1f", int(s * p / b * 2 + 0.5) / 2 }'
+  awk -v s="$1" -v p="$2" -v b="$SHELL_DEFAULT_PX" 'BEGIN { printf "%.1f", int(s * p / b * 2 + 0.5) / 2 }'
 }
 
 # Set the font size in the terminal configs that exist, and ask running terminals to reload
 set_terminal_size() {
-  local pt="$1"
+  local pt kitty_pt
+  pt="$(term_pt_for "$1" "$TERM_DEFAULT_PT")"
+  kitty_pt="$(term_pt_for "$1" "$KITTY_DEFAULT_PT")"
 
   if [[ -f ~/.config/alacritty/alacritty.toml ]]; then
     sed -i -E "s/^size[[:space:]]*=.*/size = $pt/" ~/.config/alacritty/alacritty.toml
@@ -66,9 +69,9 @@ set_terminal_size() {
   if [[ -f ~/.config/kitty/kitty.conf ]] || command -v kitty >/dev/null 2>&1; then
     mkdir -p ~/.config/kitty
     if grep -qE '^[[:space:]]*font_size[[:space:]]+' ~/.config/kitty/kitty.conf 2>/dev/null; then
-      sed --follow-symlinks -i -E "s/^[[:space:]]*font_size[[:space:]]+.*/font_size $pt/" ~/.config/kitty/kitty.conf
+      sed --follow-symlinks -i -E "s/^[[:space:]]*font_size[[:space:]]+.*/font_size $kitty_pt/" ~/.config/kitty/kitty.conf
     else
-      printf '\nfont_size %s\n' "$pt" >>~/.config/kitty/kitty.conf
+      printf '\nfont_size %s\n' "$kitty_pt" >>~/.config/kitty/kitty.conf
     fi
     pkill -USR1 kitty 2>/dev/null || true
   fi
@@ -96,7 +99,7 @@ case "${1:-}" in
 reset | default)
   write_shell_config 'del(.textSize)' || exit 1
   gsettings reset "$GKEY_SCHEMA" "$GKEY_NAME" 2>/dev/null || true
-  set_terminal_size "$TERM_DEFAULT_PT"
+  set_terminal_size "$SHELL_DEFAULT_PX"
   exit 0
   ;;
 esac
@@ -113,4 +116,4 @@ write_shell_config '.textSize = $size' --argjson size "$size" || exit 1
 factor="$(awk -v s="$size" -v b="$SHELL_DEFAULT_PX" -v f="$(gtk_font_pt)" 'BEGIN { printf "%.4f", int(f * s / b + 0.5) / f }')"
 set_factor "$factor"
 
-set_terminal_size "$(term_pt_for "$size")"
+set_terminal_size "$size"

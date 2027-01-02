@@ -19,7 +19,11 @@ stub() { # <name> <body>
 }
 # A download would show up here
 for cmd in git curl wget; do stub "$cmd" "echo $cmd \"\$*\" >>'$dir/downloads'; exit 1"; done
-for cmd in fzf fd eza bat zoxide nvim mise starship fastfetch dnf sudo; do stub "$cmd" 'exit 0'; done
+for cmd in fd eza bat zoxide nvim mise fastfetch dnf sudo; do stub "$cmd" 'exit 0'; done
+# The part of "fzf --zsh" that takes Ctrl+R, and a Starship that says it started
+stub fzf '[ "$1" != --zsh ] || printf "%s\n" "fzf-history-widget() { }" "zle -N fzf-history-widget" \
+  "for map in emacs viins vicmd; do bindkey -M \$map \"^R\" fzf-history-widget; done"'
+stub starship '[ "$1" != init ] || echo STARSHIP_STARTED=1'
 echo 'ID=fedora' >"$dir/os-release"
 cp "$skein/default/zshrc" "$home/.zshrc"
 
@@ -39,6 +43,8 @@ for option in appendhistory sharehistory histignoredups histignorespace histexpi
 done
 alias ls ll c sz update
 alias grep || print 'no grep alias'
+bindkey -M main '^R'
+print "starship=$STARSHIP_STARTED"
 print "d=$FROM_ZSHRC_D history=$HISTSIZE main=${${(z)$(bindkey -lL main)}[3]}"
 REPORT
 
@@ -54,7 +60,14 @@ for i in {1..300}; do
   [[ -e $1/done ]] && break
   sleep 0.1
 done
-[[ -e $1/done ]]
+[[ -e $1/done ]] || exit 1
+# Closing the terminal under a shell that is still drawing its prompt would be an error of its own
+zpty -w shell exit
+for i in {1..100}; do
+  while zpty -r -t shell junk 2>/dev/null; do :; done
+  zpty -t shell || break
+  sleep 0.1
+done
 DRIVE
 
 has() { grep -qxF -- "$1" "$dir/out" || fail "Vim keys $mode: missing '$1' in: $(<"$dir/out")"; }
@@ -80,11 +93,17 @@ for mode in off on; do
   has "sz='source ~/.zshrc'"
   has "update='sudo dnf upgrade --refresh'"
   has 'no grep alias'
+  has '"^R" fzf-history-widget'
+  has 'starship=1'
   grep -q '^unset ' "$dir/out" && fail "Vim keys $mode: $(grep '^unset ' "$dir/out")"
   [[ $mode == off ]] && main=emacs || main=viins
   has "d=1 history=100000 main=$main"
 done
 [[ ! -e $dir/downloads ]] || fail "zsh downloads: $(<"$dir/downloads")"
+
+# Another prompt style than Starship's turns it off
+[[ $("${clean[@]}" PROMPT_STYLE=plain zsh -d -i -c 'print "x$STARSHIP_STARTED"' </dev/null 2>&1) == x ]] ||
+  fail "Starship starts with PROMPT_STYLE=plain"
 
 # With the AI integration on, c stays the coding agent
 touch "$home/.local/state/skein/toggles/ai"

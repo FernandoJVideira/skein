@@ -58,6 +58,15 @@ outer -f /dev/null new-session -d -s terminal -x 100 -y 30 "tmux -L in$$ attach 
 inner source-file "$conf" || { echo "tmux keys: tmux cannot load $conf" >&2; failed=1; }
 until_true "no client attached" eval '[[ -n $(inner list-clients) ]]' || exit 1
 
+# Your own file wins over Skein's
+if (($# == 0)); then
+  mkdir -p "$HOME/.config/tmux"
+  echo 'set -g history-limit 1234' >"$HOME/.config/tmux/personal.conf"
+  inner source-file "$conf"
+  [[ $(inner show -gv history-limit) == 1234 ]] || { echo "tmux keys: personal.conf does not win" >&2; failed=1; }
+  rm "$HOME/.config/tmux/personal.conf"
+fi
+
 window
 split -h
 goes C-h "$first"
