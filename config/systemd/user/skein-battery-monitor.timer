@@ -1,6 +1,9 @@
 [Unit]
 Description=Skein Battery Monitor Timer
 PartOf=skein-session.target
+After=graphical-session.target
+# The default Before=timers.target makes an ordering loop with that After= when the session stops.
+DefaultDependencies=no
 # Wants= from skein-session.target does not inherit its condition, so
 # repeat it here to stop this from starting under non-Hyprland sessions.
 ConditionEnvironment=XDG_CURRENT_DESKTOP=Hyprland

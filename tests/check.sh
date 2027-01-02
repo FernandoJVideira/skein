@@ -8,7 +8,7 @@
 #   tokens    QML files take sizes, speeds, corners and colours from Skein.qml, and its text colours can be
 #             read in every theme. "tokens <file>..." looks for numbers in those files only. Part of qml
 #   scripts   the shell scripts parse, and ShellCheck has no warnings
-#   data      the Lua, Python, JSON and TOML files parse
+#   data      the Lua, Python, JSON and TOML files parse, and units that ask for the desktop start after the session
 #   qml       the QML files parse, qmllint has no warnings of the kinds it can judge, and every IconImage
 #             is in a Loader
 #   distro    every adapter in distro/ has what the rest of Skein uses, and nothing outside it names
@@ -95,6 +95,18 @@ check_scripts() {
   echo "  ${#scripts[@]} scripts"
 }
 
+# A unit without this order is judged before the session has said which desktop it is, and skipped
+session_units() {
+  local unit
+  for unit in config/systemd/user/*.{service,timer}; do
+    grep -q '^ConditionEnvironment=XDG_CURRENT_DESKTOP=' "$unit" || continue
+    grep -qE '^After=(.* )?graphical-session\.target( |$)' "$unit" ||
+      problem "$unit asks for the desktop without After=graphical-session.target"
+    [[ $unit != *.timer ]] || grep -qx 'DefaultDependencies=no' "$unit" ||
+      problem "$unit loops with timers.target without DefaultDependencies=no"
+  done
+}
+
 check_data() {
   need luac python3 jq || return
   local file count=0
@@ -115,6 +127,7 @@ check_data() {
     ((count++))
   done < <(files '*.toml')
   ((count)) || problem "found no data files"
+  session_units
   echo "  $count files"
 }
 
